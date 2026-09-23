@@ -143,18 +143,20 @@ export default function PackingList() {
     return { net: Number(calcNet).toFixed(2), gross: Number(calcGross).toFixed(2), totalPcs: calcQty };
   };
 
-  // ✅ Renk bazında size breakdown
+  // ✅ Artikel + Renk bazında size breakdown — aynı renk farklı artikellerde birleşmesin
   const sizeTotalsByColor = useMemo(() => {
-    const byColor = {}; // { color: { size: qty } }
+    const byArticleColor = {}; // { "artikel__renk": { article, color, sizes: { size: qty } } }
     boxes.forEach((b) => {
       const ord = orders.find(o => o.id === b.orderId);
+      const article = ord?.article || 'BİLİNMEYEN';
       const color = ord?.color || 'DİĞER';
+      const key = `${article}__${color}`;
       const rangeParts = b.range.split('-').map(Number);
       const start = rangeParts[0];
       const end = rangeParts[1] || start;
       if (isNaN(start)) return;
       const boxCount = (end - start + 1) || 1;
-      if (!byColor[color]) byColor[color] = {};
+      if (!byArticleColor[key]) byArticleColor[key] = { article, color, sizes: {} };
 
       if (b.type === 'LOT' && b.lotRatio) {
         const ratios = b.lotRatio.split('-').map(Number);
@@ -163,22 +165,22 @@ export default function PackingList() {
           const sz = sizes[i];
           if (!sz) return;
           const qty = r * Number(b.qtyPerBox || 0) * boxCount;
-          byColor[color][sz] = (byColor[color][sz] || 0) + qty;
+          byArticleColor[key].sizes[sz] = (byArticleColor[key].sizes[sz] || 0) + qty;
         });
       } else if (b.size) {
         const sz = b.size.toUpperCase().trim();
         const qty = Number(b.qtyPerBox || 0) * boxCount;
-        byColor[color][sz] = (byColor[color][sz] || 0) + qty;
+        byArticleColor[key].sizes[sz] = (byArticleColor[key].sizes[sz] || 0) + qty;
       }
     });
-    return byColor;
+    return byArticleColor;
   }, [boxes, orders]);
 
   // Geriye dönük uyumluluk için toplam
   const sizeTotals = useMemo(() => {
     const breakdown = {};
-    Object.values(sizeTotalsByColor).forEach(colorBreakdown => {
-      Object.entries(colorBreakdown).forEach(([sz, qty]) => {
+    Object.values(sizeTotalsByColor).forEach(group => {
+      Object.entries(group.sizes).forEach(([sz, qty]) => {
         breakdown[sz] = (breakdown[sz] || 0) + qty;
       });
     });
@@ -372,19 +374,19 @@ export default function PackingList() {
     const sizeHeaderRow = worksheet.addRow(['SIZE BREAKDOWN GRAND TOTALS']);
     sizeHeaderRow.font = { bold: true, size: 11 };
 
-    // Renk bazında yaz
-    Object.entries(sizeTotalsByColor).forEach(([color, breakdown]) => {
-      const colorRow = worksheet.addRow([`COLOR: ${color}`]);
-      colorRow.font = { bold: true, size: 10, color: { argb: 'FF1E3A5F' } };
+    // ✅ Artikel + Renk bazında yaz — aynı renk farklı artikellerde ayrı gösterilir
+    Object.values(sizeTotalsByColor).forEach(group => {
+      const groupRow = worksheet.addRow([`${group.article} — ${group.color}`]);
+      groupRow.font = { bold: true, size: 10, color: { argb: 'FF1E3A5F' } };
 
-      const activeSizeKeys = Object.keys(breakdown).sort((a, b) => {
+      const activeSizeKeys = Object.keys(group.sizes).sort((a, b) => {
         const indexA = SIZE_ORDER.indexOf(a);
         const indexB = SIZE_ORDER.indexOf(b);
         return (indexA === -1 ? 99 : indexA) - (indexB === -1 ? 99 : indexB);
       });
 
       activeSizeKeys.forEach(sz => {
-        const szRow = worksheet.addRow([`  ${getDisplayLabel(sz)}`, `${breakdown[sz]} PCS`]);
+        const szRow = worksheet.addRow([`  ${getDisplayLabel(sz)}`, `${group.sizes[sz]} PCS`]);
         szRow.getCell(1).font = { bold: true };
         szRow.getCell(1).alignment = { horizontal: 'left' };
       });
