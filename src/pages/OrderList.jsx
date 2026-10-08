@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { 
-  Search, Hash, CheckCircle, LayoutGrid, RefreshCcw, X, Calendar, Activity, Copy, Calculator, Scissors, Edit3, Trash2
+  Search, Hash, CheckCircle, LayoutGrid, RefreshCcw, X, Calendar, Activity, Copy, Calculator, Scissors, Edit3, Trash2, Printer
 } from 'lucide-react';
 import { getAllOrders, deleteOrder, checkOrderDeletable, checkFabricFullyReceived, supabase } from "../api/orderService";
 import { SIZE_ORDER } from '../constants/sizes';
@@ -94,7 +94,6 @@ export default function OrderList({ onEditOrder }) {
 
   const handleCloneOrder = async (originalOrder) => {
     try {
-      // ✅ Join'den gelen sanal alanları (fabric_order_items vb.) insert'ten çıkar
       const { id, created_at, updated_at, fabric_order_items, ...clonedData } = originalOrder;
       const finalData = {
         ...clonedData,
@@ -166,7 +165,6 @@ export default function OrderList({ onEditOrder }) {
     return stageMap[key] || 'KESİM BEKLİYOR';
   };
 
-  // ✅ Aktif siparişlerden benzersiz müşteri listesi — süzme butonları için
   const allCustomers = useMemo(() => {
     const active = orders.filter(o => !(o.status === 'archived' || o.is_archived === true));
     return [...new Set(active.map(o => o.customer).filter(Boolean))].sort((a, b) =>
@@ -191,8 +189,22 @@ export default function OrderList({ onEditOrder }) {
   return (
     <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-8 pb-32">
 
+      {/* 🖨️ PDF / YAZDIRMA İÇİN ÖZEL STİLLER */}
+      <style>{`
+        @media print {
+          body * { visibility: hidden; }
+          .printable-modal, .printable-modal * { visibility: visible; }
+          .printable-modal { 
+            position: fixed; left: 0; top: 0; width: 100%; height: 100%; 
+            background: white !important; z-index: 999999; border: none !important; box-shadow: none !important; 
+            border-radius: 0 !important; max-height: none !important; overflow: visible !important;
+          }
+          .no-print { display: none !important; }
+        }
+      `}</style>
+
       {/* 1. ÜST BAR */}
-      <div className="flex items-center justify-between pt-4">
+      <div className="flex items-center justify-between pt-4 no-print">
         <div>
           <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">Navy Blue ERP</p>
           <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tighter leading-none mt-1">İş Emirleri</h1>
@@ -203,7 +215,7 @@ export default function OrderList({ onEditOrder }) {
       </div>
 
       {/* 2. ARAMA */}
-      <div className="border border-slate-200 rounded-xl">
+      <div className="border border-slate-200 rounded-xl no-print">
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
           <input
@@ -217,7 +229,7 @@ export default function OrderList({ onEditOrder }) {
 
       {/* 2b. MÜŞTERİ SÜZME BUTONLARI */}
       {allCustomers.length > 0 && (
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap no-print">
           <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest shrink-0">Müşteri:</span>
           <button
             onClick={() => setCustomerFilter('')}
@@ -244,7 +256,7 @@ export default function OrderList({ onEditOrder }) {
       )}
 
       {/* 3. ANA LİSTE */}
-      <div className="grid gap-4">
+      <div className="grid gap-4 no-print">
         {filteredOrders.length === 0 ? (
           <div className="py-20 text-center border border-dashed border-slate-200 rounded-2xl text-slate-300 font-black uppercase tracking-widest text-xs">
             {customerFilter ? `${customerFilter} için sipariş bulunamadı` : 'Görüntülenecek aktif iş emri bulunamadı'}
@@ -335,12 +347,12 @@ export default function OrderList({ onEditOrder }) {
           });
         return (
         <div className="fixed inset-0 z-100 flex items-center justify-center p-0 md:p-6 bg-slate-900/60 backdrop-blur-sm" onClick={() => setSelectedOrderDetail(null)}>
-          <div className="relative bg-white w-full max-w-3xl h-full md:h-auto md:max-h-[92vh] rounded-none md:rounded-2xl shadow-2xl flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
+          <div className="printable-modal relative bg-white w-full max-w-3xl h-full md:h-auto md:max-h-[92vh] rounded-none md:rounded-2xl shadow-2xl flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
 
             {/* HEADER */}
             <div className="p-5 border-b border-slate-100 flex justify-between items-center shrink-0">
               <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Sipariş Detayı</span>
-              <button onClick={() => setSelectedOrderDetail(null)} className="p-2 bg-slate-100 text-slate-500 rounded-xl hover:bg-red-50 hover:text-red-500 transition-colors"><X size={18}/></button>
+              <button onClick={() => setSelectedOrderDetail(null)} className="no-print p-2 bg-slate-100 text-slate-500 rounded-xl hover:bg-red-50 hover:text-red-500 transition-colors"><X size={18}/></button>
             </div>
 
             <div className="flex-1 overflow-y-auto custom-scrollbar">
@@ -459,9 +471,22 @@ export default function OrderList({ onEditOrder }) {
               </div>
             </div>
 
-            {/* KAPAT */}
-            <div className="p-4 border-t border-slate-100 shrink-0">
-              <button onClick={() => setSelectedOrderDetail(null)} className="w-full py-3 text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:opacity-90 transition-opacity" style={{ background: NAVY }}>Kapat</button>
+            {/* MODAL FOOTER (PDF İNDİR VE KAPAT BUTONLARI) */}
+            <div className="p-4 border-t border-slate-100 shrink-0 flex gap-3 no-print">
+              <button 
+                onClick={() => window.print()} 
+                className="flex-1 py-3 text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:opacity-90 transition-opacity flex items-center justify-center gap-2 shadow-sm"
+                style={{ background: '#2563eb' }}
+              >
+                <Printer size={14} /> PDF İndir / Yazdır
+              </button>
+              <button 
+                onClick={() => setSelectedOrderDetail(null)} 
+                className="flex-1 py-3 text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:opacity-90 transition-opacity" 
+                style={{ background: NAVY }}
+              >
+                Kapat
+              </button>
             </div>
           </div>
         </div>
