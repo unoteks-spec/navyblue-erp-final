@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { X, FileDown, Loader2, Package } from 'lucide-react';
 import jsPDF from 'jspdf';
 
-export default function ShippingLabelModal({ boxes, consignee, onClose }) {
+export default function ShippingLabelModal({ boxes, consignee, onClose, hideWeights = false }) {
   const [isGenerating, setIsGenerating] = useState(false);
 
   const generateLabels = () => {
@@ -64,18 +64,26 @@ export default function ShippingLabelModal({ boxes, consignee, onClose }) {
 
     // Consignee isim
     const name = trToLatin((consignee.name || '---').toUpperCase());
-    const nameFS = name.length > 25 ? 11 : name.length > 18 ? 13 : 15;
-    pdf.setFontSize(nameFS);
-    const nameLines = pdf.splitTextToSize(name, leftW - 6);
-    pdf.text(nameLines.slice(0, 2), 3, 13);
-
-    // Consignee adres
-    pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(8);
     const addr = trToLatin((consignee.address || '').toUpperCase());
-    const addrLines = pdf.splitTextToSize(addr, leftW - 6);
-    const nameEnd = 13 + (nameLines.slice(0,2).length * nameFS * 0.38);
-    pdf.text(addrLines.slice(0, 2), 3, nameEnd + 2);
+    // Müşteri adı büyük: tek satıra sığacak en büyük punto (adres varsa biraz daha küçük tavan)
+    const maxNameFS = addr ? 24 : 30;
+    let nameFS = maxNameFS;
+    pdf.setFontSize(nameFS);
+    while (nameFS > 14 && pdf.getTextWidth(name) > leftW - 6) {
+      nameFS -= 1;
+      pdf.setFontSize(nameFS);
+    }
+    const nameLines = pdf.splitTextToSize(name, leftW - 6).slice(0, 1);
+    const nameY = 9 + nameFS * 0.3528;
+    pdf.text(nameLines, 3, nameY);
+
+    // Consignee adres (küçük)
+    if (addr) {
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(8);
+      const addrLines = pdf.splitTextToSize(addr, leftW - 6);
+      pdf.text(addrLines.slice(0, 2), 3, nameY + 4.5);
+    }
 
     // BOX NO (sağ üst)
     pdf.setFont('helvetica', 'bold');
@@ -184,20 +192,21 @@ export default function ShippingLabelModal({ boxes, consignee, onClose }) {
     pdf.setLineWidth(0.5);
     pdf.line(0, botY, leftW, botY);
 
-    // Ağırlık / gönderici ayırıcı
-    pdf.setLineWidth(0.3);
-    pdf.line(42, botY, 42, H);
-
-    pdf.setFont('helvetica', 'bold');
-    pdf.setFontSize(8);
-    pdf.text(`NET: ${label.net} KG`, 3, botY + 5);
-    pdf.text(`GRS: ${label.gross} KG`, 3, botY + 10);
-
+    // Ağırlık alanı sadece ağırlıklı çeki listesinde
+    const senderX = hideWeights ? 3 : 45;
+    if (!hideWeights) {
+      pdf.setLineWidth(0.3);
+      pdf.line(42, botY, 42, H);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(8);
+      pdf.text(`NET: ${label.net} KG`, 3, botY + 5);
+      pdf.text(`GRS: ${label.gross} KG`, 3, botY + 10);
+    }
 
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(8);
-    pdf.text('ALFA SPOR GIYIM SAN. TIC. LTD. STI.', 45, botY + 6);
-    pdf.text('BORNOVA, IZMIR, TURKEY', 45, botY + 11);
+    pdf.text('ALFA SPOR GIYIM SAN. TIC. LTD. STI.', senderX, botY + 6);
+    pdf.text('BORNOVA, IZMIR, TURKEY', senderX, botY + 11);
   };
 
   const downloadPDF = async () => {
@@ -227,7 +236,7 @@ export default function ShippingLabelModal({ boxes, consignee, onClose }) {
         <div style={{ display: 'grid', gridTemplateRows: `${topH}px 1fr ${botH}px`, borderRight: '2px solid #000' }}>
           <div style={{ padding: '4px 6px', borderBottom: '2px solid #000', overflow: 'hidden' }}>
             <div style={{ fontSize: 7, fontWeight: 700, marginBottom: 2 }}>CONSIGNEE / ALICI</div>
-            <div style={{ fontSize: 12, fontWeight: 900, lineHeight: 1.1, overflow: 'hidden' }}>{(consignee.name || '---').toUpperCase()}</div>
+            <div style={{ fontSize: 24, fontWeight: 900, lineHeight: 1.05, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{(consignee.name || '---').toUpperCase()}</div>
             <div style={{ fontSize: 8, lineHeight: 1.2, overflow: 'hidden' }}>{(consignee.address || '').toUpperCase()}</div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${gc}, 1fr)`, overflow: 'hidden' }}>
@@ -253,8 +262,8 @@ export default function ShippingLabelModal({ boxes, consignee, onClose }) {
             ))}
           </div>
           <div style={{ borderTop: '2px solid #000', display: 'flex', alignItems: 'center', padding: '0 6px', gap: 10, fontSize: 8 }}>
-            <span style={{ fontWeight: 900 }}>NET: {label.net} KG</span>
-            <span style={{ fontWeight: 900 }}>GRS: {label.gross} KG</span>
+            {!hideWeights && <span style={{ fontWeight: 900 }}>NET: {label.net} KG</span>}
+            {!hideWeights && <span style={{ fontWeight: 900 }}>GRS: {label.gross} KG</span>}
             <span style={{ fontSize: 7 }}>ALFA SPOR GIYIM — BORNOVA, IZMIR</span>
           </div>
         </div>
@@ -276,30 +285,30 @@ export default function ShippingLabelModal({ boxes, consignee, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-9999 bg-slate-900/95 overflow-y-auto p-4 md:p-8 no-print">
+    <div className="fixed inset-0 z-9999 bg-neutral-900/95 overflow-y-auto p-4 md:p-8 no-print">
       <div className="max-w-4xl mx-auto">
-        <div className="bg-white p-5 rounded-2xl shadow-xl mb-6 flex justify-between items-center sticky top-0 z-50 border border-slate-100">
+        <div className="bg-white p-5 rounded-2xl shadow-xl mb-6 flex justify-between items-center sticky top-0 z-50 border border-neutral-100">
           <div className="flex items-center gap-4">
-            <div className="w-10 h-10 bg-[#1e3a5f] text-white rounded-xl flex items-center justify-center"><Package size={20}/></div>
+            <div className="w-10 h-10 bg-[#1d1d1f] text-white rounded-xl flex items-center justify-center"><Package size={20}/></div>
             <div>
-              <h2 className="text-lg font-black text-slate-900 uppercase tracking-tighter leading-none">Koli Etiketleri</h2>
-              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">200×100mm · {labels.length / 2} koli × 2 kopya</p>
+              <h2 className="text-lg font-black text-neutral-900 uppercase tracking-tighter leading-none">Koli Etiketleri</h2>
+              <p className="text-[9px] font-bold text-neutral-400 uppercase tracking-widest mt-0.5">200×100mm · {labels.length / 2} koli × 2 kopya</p>
             </div>
           </div>
           <div className="flex gap-2">
             <button onClick={downloadPDF} disabled={isGenerating}
-              className="bg-[#1e3a5f] text-white px-6 py-2.5 rounded-xl font-black text-xs uppercase shadow-lg hover:bg-[#15293f] transition-all flex items-center gap-2 disabled:bg-slate-400">
+              className="bg-[#1d1d1f] text-white px-6 py-2.5 rounded-xl font-black text-xs uppercase shadow-lg hover:bg-[#000000] transition-all flex items-center gap-2 disabled:bg-neutral-400">
               {isGenerating ? <Loader2 className="animate-spin" size={14}/> : <FileDown size={14}/>}
               {isGenerating ? 'Hazırlanıyor...' : 'PDF İndir'}
             </button>
-            <button onClick={onClose} className="p-2.5 bg-slate-100 text-slate-400 rounded-xl hover:text-red-500 transition-colors"><X size={18}/></button>
+            <button onClick={onClose} className="p-2.5 bg-neutral-100 text-neutral-400 rounded-xl hover:text-red-500 transition-colors"><X size={18}/></button>
           </div>
         </div>
         <div className="space-y-2 pb-24">
           {labels.map((label, idx) => (
             <div key={idx}>
               <div className="shadow overflow-hidden"><PreviewLabel label={label}/></div>
-              <div className={`text-center text-[9px] font-black uppercase tracking-widest py-1 ${label._copy === 2 ? 'bg-slate-200 text-slate-500 mb-6' : 'bg-slate-100 text-slate-400'}`}>
+              <div className={`text-center text-[9px] font-black uppercase tracking-widest py-1 ${label._copy === 2 ? 'bg-neutral-200 text-neutral-500 mb-6' : 'bg-neutral-100 text-neutral-400'}`}>
                 Kopya {label._copy} / 2
               </div>
             </div>

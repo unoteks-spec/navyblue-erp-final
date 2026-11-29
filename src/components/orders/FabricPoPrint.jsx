@@ -2,11 +2,11 @@ import React, { useEffect, useRef } from 'react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
-const NAVY = [30, 58, 95];
-const GRAY_TEXT = [55, 65, 81];
-const GRAY_LIGHT = [156, 163, 175];
-const LIGHT_BG = [248, 249, 250];
-const HEADER_BG = [241, 245, 249];
+const NAVY = [29, 29, 31];
+const GRAY_TEXT = [58, 58, 60];
+const GRAY_LIGHT = [142, 142, 147];
+const LIGHT_BG = [245, 245, 247];
+const HEADER_BG = [245, 245, 247];
 
 export default function FabricPoPrint({ pos, onClose }) {
   const downloadStarted = useRef(false);
@@ -55,7 +55,7 @@ export default function FabricPoPrint({ pos, onClose }) {
 
       doc.setFont("Helvetica", "bold");
       doc.setFontSize(18);
-      doc.setTextColor(17, 24, 39);
+      doc.setTextColor(29, 29, 31);
       doc.text(`Kumas Satin Alma Formu  #${orderNos || poNos}`, 14, 28);
 
       // Kumaş PO numaraları küçük yazı ile altında
@@ -70,7 +70,7 @@ export default function FabricPoPrint({ pos, onClose }) {
       doc.text(dateStr, 196, 18, { align: 'right' });
 
 
-      doc.setDrawColor(229, 231, 235);
+      doc.setDrawColor(229, 229, 234);
       doc.setLineWidth(0.3);
       doc.line(14, 37, 196, 37);
 
@@ -137,7 +137,7 @@ export default function FabricPoPrint({ pos, onClose }) {
             ? `${Number(ce.unitPrice).toFixed(2)} ${ce.currency}/KG`
             : '—';
           tableRows.push([
-            { content: clearTurkishChars(kind.fabricKind).toUpperCase(), styles: { fontStyle: 'bold', textColor: [17, 24, 39] } },
+            { content: clearTurkishChars(kind.fabricKind).toUpperCase(), styles: { fontStyle: 'bold', textColor: [29, 29, 31] } },
             clearTurkishChars(kind.content).toUpperCase(),
             `${kind.gsm}`,
             `${kind.width}`,
@@ -148,7 +148,7 @@ export default function FabricPoPrint({ pos, onClose }) {
         } else {
           // Birden fazla renk — kalite başlık satırı (fiyatsız) + renk satırları (fiyatlı)
           tableRows.push([
-            { content: clearTurkishChars(kind.fabricKind).toUpperCase(), styles: { fontStyle: 'bold', textColor: [17, 24, 39], fillColor: HEADER_BG } },
+            { content: clearTurkishChars(kind.fabricKind).toUpperCase(), styles: { fontStyle: 'bold', textColor: [29, 29, 31], fillColor: HEADER_BG } },
             { content: clearTurkishChars(kind.content).toUpperCase(), styles: { fillColor: HEADER_BG } },
             { content: `${kind.gsm}`, styles: { fillColor: HEADER_BG, halign: 'center' } },
             { content: `${kind.width}`, styles: { fillColor: HEADER_BG, halign: 'center' } },
@@ -206,7 +206,7 @@ export default function FabricPoPrint({ pos, onClose }) {
         head: tableHeaders,
         body: tableRows,
         theme: 'plain',
-        styles: { font: 'Helvetica', fontStyle: 'normal', lineColor: [229, 231, 235], lineWidth: 0.2 },
+        styles: { font: 'Helvetica', fontStyle: 'normal', lineColor: [229, 229, 234], lineWidth: 0.2 },
         headStyles: {
           fillColor: false,
           textColor: GRAY_LIGHT,
@@ -221,7 +221,7 @@ export default function FabricPoPrint({ pos, onClose }) {
           fontSize: 9,
           textColor: GRAY_TEXT,
           lineWidth: { bottom: 0.2 },
-          lineColor: [229, 231, 235],
+          lineColor: [229, 229, 234],
           cellPadding: { top: 3, bottom: 3, left: 0, right: 0 },
         },
         columnStyles: {
@@ -238,7 +238,7 @@ export default function FabricPoPrint({ pos, onClose }) {
 
       // ── BİLGİ NOTU ──────────────────────────
       const finalY = doc.lastAutoTable.finalY + 14;
-      doc.setDrawColor(229, 231, 235);
+      doc.setDrawColor(229, 229, 234);
       doc.setLineWidth(0.3);
       doc.line(14, finalY, 196, finalY);
 
@@ -254,14 +254,14 @@ export default function FabricPoPrint({ pos, onClose }) {
 
       // ── İMZA BLOKLARI ───────────────────────
       const sigY = finalY + 36;
-      doc.setDrawColor(229, 231, 235);
+      doc.setDrawColor(229, 229, 234);
       doc.setLineWidth(0.3);
       doc.line(14, sigY, 90, sigY);
       doc.line(120, sigY, 196, sigY);
 
       doc.setFont("Helvetica", "bold");
       doc.setFontSize(9);
-      doc.setTextColor(17, 24, 39);
+      doc.setTextColor(29, 29, 31);
       doc.text("Siparisi Onaylayan", 14, sigY + 6);
       doc.text("Tedarikci Onayi", 120, sigY + 6);
 

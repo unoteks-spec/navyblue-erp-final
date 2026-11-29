@@ -4,7 +4,7 @@ import { ClipboardList, Search, FileSpreadsheet } from 'lucide-react';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 
-const NAVY = '#1e3a5f';
+const NAVY = '#1d1d1f';
 
 const STAGE_LABELS = {
   kesimhanede:   'KESİMHANE',
@@ -105,7 +105,7 @@ export default function WaybillHistory() {
     const titleCell = worksheet.getCell('A1');
     titleCell.value = 'İRSALİYE GEÇMİŞİ';
     titleCell.font = { size: 16, bold: true, color: { argb: 'FFFFFFFF' } };
-    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A5F' } };
+    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D1D1F' } };
     titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
 
     worksheet.addRow([]);
@@ -114,8 +114,8 @@ export default function WaybillHistory() {
     header.height = 22;
     header.eachCell((cell) => {
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
-      cell.font = { bold: true, color: { argb: 'FF9CA3AF' }, size: 9 };
-      cell.border = { bottom: { style: 'medium', color: { argb: 'FF1E3A5F' } } };
+      cell.font = { bold: true, color: { argb: 'FF8E8E93' }, size: 9 };
+      cell.border = { bottom: { style: 'medium', color: { argb: 'FF1D1D1F' } } };
       cell.alignment = { horizontal: 'center', vertical: 'middle' };
     });
 
@@ -137,7 +137,7 @@ export default function WaybillHistory() {
       });
       const r = worksheet.addRow(rowData);
       r.eachCell((cell, colNumber) => {
-        cell.border = { bottom: { style: 'thin', color: { argb: 'FFE5E7EB' } } };
+        cell.border = { bottom: { style: 'thin', color: { argb: 'FFE5E5EA' } } };
         cell.alignment = { horizontal: colNumber <= 2 ? 'left' : 'center', vertical: 'middle', wrapText: true };
       });
     });
@@ -148,18 +148,18 @@ export default function WaybillHistory() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto p-4 md:p-6 pb-32 space-y-8">
+    <div className="max-w-7xl mx-auto p-4 md:p-6 pb-32 space-y-8">
 
       {/* BAŞLIK */}
       <div className="flex items-center justify-between pt-4">
         <div>
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">{filtered.length} Artikel</p>
-          <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tighter leading-none mt-1">İrsaliye Geçmişi</h1>
+          <p className="text-[10px] font-black text-neutral-400 uppercase tracking-[0.3em]">{filtered.length} Artikel</p>
+          <h1 className="text-2xl md:text-3xl font-black text-neutral-900 tracking-tighter leading-none mt-1">İrsaliye Geçmişi</h1>
         </div>
         <button
           onClick={exportToExcel}
           disabled={filtered.length === 0}
-          className="flex items-center gap-2 bg-emerald-50 text-emerald-600 px-5 py-3 rounded-xl font-black text-[10px] uppercase border border-emerald-100 hover:bg-emerald-600 hover:text-white transition-all disabled:opacity-40 disabled:hover:bg-emerald-50 disabled:hover:text-emerald-600"
+          className="flex items-center gap-2 bg-neutral-100 text-neutral-700 px-5 py-3 rounded-xl font-black text-[10px] uppercase border border-neutral-200 hover:bg-neutral-700 hover:text-white transition-all disabled:opacity-40 disabled:hover:bg-neutral-100 disabled:hover:text-neutral-700"
         >
           <FileSpreadsheet size={16}/> Excel'e Aktar
         </button>
@@ -167,16 +167,16 @@ export default function WaybillHistory() {
 
       {/* ARAMA + ARŞİV TOGGLE */}
       <div className="flex flex-col md:flex-row gap-3">
-        <div className="border border-slate-200 rounded-xl p-3 relative flex-1">
-          <Search size={15} className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-400"/>
+        <div className="border border-neutral-200 rounded-xl p-3 relative flex-1">
+          <Search size={15} className="absolute left-6 top-1/2 -translate-y-1/2 text-neutral-400"/>
           <input type="text" value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Artikel, renk, müşteri, irsaliye no veya atölye ara..."
-            className="w-full pl-9 pr-4 py-2 bg-slate-50 rounded-lg outline-none text-[11px] font-bold"/>
+            className="w-full pl-9 pr-4 py-2 bg-neutral-50 rounded-lg outline-none text-[11px] font-bold"/>
         </div>
         <button
           onClick={() => setShowArchived(!showArchived)}
           className={`flex items-center gap-2 px-5 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all shrink-0 ${
-            showArchived ? 'text-white border-transparent' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-400'
+            showArchived ? 'text-white border-transparent' : 'bg-white text-neutral-500 border-neutral-200 hover:border-neutral-400'
           }`}
           style={showArchived ? { background: NAVY } : {}}
         >
@@ -186,13 +186,13 @@ export default function WaybillHistory() {
 
       {/* TABLO */}
       {loading ? (
-        <div className="text-center py-16 text-slate-300 font-black text-[10px] uppercase animate-pulse">Yükleniyor...</div>
+        <div className="text-center py-16 text-neutral-300 font-black text-[10px] uppercase animate-pulse">Yükleniyor...</div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-16 text-slate-200 font-black text-[10px] uppercase">Kayıt bulunamadı</div>
+        <div className="text-center py-16 text-neutral-200 font-black text-[10px] uppercase">Kayıt bulunamadı</div>
       ) : (
-        <div className="border border-slate-100 rounded-2xl overflow-hidden overflow-x-auto">
+        <div className="border border-neutral-100 rounded-2xl overflow-hidden overflow-x-auto">
           <table className="w-full text-left border-collapse">
-            <thead className="bg-slate-50 text-[9px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100">
+            <thead className="bg-neutral-50 text-[9px] font-black text-neutral-400 uppercase tracking-widest border-b border-neutral-100">
               <tr>
                 <th className="py-4 px-4 whitespace-nowrap">Artikel</th>
                 <th className="py-4 px-4 whitespace-nowrap">Renk</th>
@@ -203,34 +203,34 @@ export default function WaybillHistory() {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-50">
+            <tbody className="divide-y divide-neutral-50">
               {filtered.map((row, i) => (
-                <tr key={`${row.article}__${row.color}`} className={`hover:bg-slate-50/60 transition-colors ${row.isArchived ? 'opacity-60' : ''}`}>
+                <tr key={`${row.article}__${row.color}`} className={`hover:bg-neutral-50/60 transition-colors ${row.isArchived ? 'opacity-60' : ''}`}>
                   <td className="py-3 px-4 whitespace-nowrap">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-black text-slate-900 uppercase">{row.article || '—'}</span>
+                      <span className="text-sm font-black text-neutral-900 uppercase">{row.article || '—'}</span>
                       {row.isArchived && (
-                        <span className="text-[7px] font-black text-slate-400 bg-slate-50 px-1.5 py-0.5 rounded uppercase border border-slate-100">arşiv</span>
+                        <span className="text-[7px] font-black text-neutral-400 bg-neutral-50 px-1.5 py-0.5 rounded uppercase border border-neutral-100">arşiv</span>
                       )}
                     </div>
-                    {row.customer && <div className="text-[9px] text-slate-400 font-bold uppercase">{row.customer}</div>}
+                    {row.customer && <div className="text-[9px] text-neutral-400 font-bold uppercase">{row.customer}</div>}
                   </td>
                   <td className="py-3 px-4 whitespace-nowrap">
-                    <span className="text-[11px] font-bold text-slate-600 uppercase">{row.color || '—'}</span>
+                    <span className="text-[11px] font-bold text-neutral-600 uppercase">{row.color || '—'}</span>
                   </td>
                   {activeStages.map(s => {
                     const entries = row.stages[s] || [];
                     return (
                       <td key={s} className="py-3 px-4 text-center">
                         {entries.length === 0 ? (
-                          <span className="text-slate-200 text-[10px] font-black">—</span>
+                          <span className="text-neutral-200 text-[10px] font-black">—</span>
                         ) : (
                           <div className="flex flex-col gap-2">
                             {entries.map((w, j) => (
                               <div key={j}>
-                                <div className="text-[11px] font-black text-slate-900">{w.waybill_no}</div>
+                                <div className="text-[11px] font-black text-neutral-900">{w.waybill_no}</div>
                                 {w.sent_at && (
-                                  <div className="text-[9px] text-slate-400 font-bold">
+                                  <div className="text-[9px] text-neutral-400 font-bold">
                                     {new Date(w.sent_at).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
                                   </div>
                                 )}

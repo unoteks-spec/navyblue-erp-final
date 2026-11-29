@@ -17,24 +17,79 @@ import { saveAs } from 'file-saver';
 import ShippingLabelModal from '../components/orders/ShippingLabelModal';
 import { SIZE_ORDER } from '../constants/sizes';
 
-const NAVY = '#1e3a5f';
+const NAVY = '#1d1d1f';
+const WEIGHTED_ENABLED = false;
+
+// Beden sıralama: XXS, XS, S, M, L, XL... ve sayısal bedenler (3M, 6M, 12Y, 36, 38...) doğru sırada
+const LETTER_ORDER = ['XXXS', '3XS', 'XXS', '2XS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', 'XXXL', '3XL', '4XL', '5XL'];
+const SIZE_PREFIXES = ['B', 'K', 'C', 'J', 'S', 'Y', 'U', 'N'];
+const stripPrefix = (s) => (SIZE_PREFIXES.includes(s.charAt(0)) && s.length > 1 ? s.substring(1) : s);
+
+const sizeRank = (raw) => {
+  const sz = String(raw || '').toUpperCase().trim();
+  // 1) Standart harf bedenleri: tam eşleşme
+  const li = LETTER_ORDER.indexOf(sz);
+  if (li !== -1) return [0, li, 0, sz];
+  // 2) Sabit bedenler listesi (prefix'li / prefix'siz eşleşme)
+  let idx = SIZE_ORDER.indexOf(sz);
+  if (idx === -1) {
+    for (const p of SIZE_PREFIXES) {
+      idx = SIZE_ORDER.indexOf(p + sz);
+      if (idx !== -1) break;
+    }
+  }
+  if (idx === -1) idx = SIZE_ORDER.findIndex(k => stripPrefix(k) === sz);
+  if (idx !== -1) return [1, idx, 0, sz];
+  // 3) Sayısal bedenler: sayıya göre (3M, 12Y, 38 ...)
+  const num = parseFloat(sz);
+  if (!isNaN(num)) return [2, num, 0, sz];
+  return [3, 0, 0, sz];
+};
+
+const compareSizes = (a, b) => {
+  const ra = sizeRank(a), rb = sizeRank(b);
+  for (let i = 0; i < 3; i++) if (ra[i] !== rb[i]) return ra[i] - rb[i];
+  return ra[3].localeCompare(rb[3], 'tr-TR', { numeric: true });
+};
+
+// Koli aralığı gösterimi: "1-1" -> "1", "1-4" -> "1-4"
+const formatRange = (range) => {
+  const parts = String(range || '').split('-').map(x => x.trim());
+  if (parts.length === 2 && parts[0] !== '' && parts[0] === parts[1]) return parts[0];
+  return String(range || '');
+};
+
+// Taslak: sayfa değiştirilse / yenilense bile girilen çeki listesi kaybolmasın
+const DRAFT_KEY = 'navyblue_packing_draft_v1';
+const loadDraft = () => {
+  try { return JSON.parse(localStorage.getItem(DRAFT_KEY)) || {}; } catch { return {}; }
+};
 
 export default function PackingList() {
+  const [draft0] = useState(loadDraft);
   const [orders, setOrders] = useState([]);
-  const [consignee, setConsignee] = useState({ name: '', address: '' });
+  const [consignee, setConsignee] = useState(draft0.consignee || { name: '', address: '' });
   const [customers, setCustomers] = useState([]);
   const [unitWeights, setUnitWeights] = useState({});
   const [boxTare, setBoxTare] = useState(0.5); 
-  const [defaultDims, setDefaultDims] = useState('60x40x40');
+  const [defaultDims, setDefaultDims] = useState(draft0.defaultDims || '60x40x40');
   const [activeRefOrderId, setActiveRefOrderId] = useState(''); 
   const [showLabels, setShowLabels] = useState(false);
-  const [invoiceNo, setInvoiceNo] = useState('');
-  const [poNo, setPoNo] = useState('');
-  const [boxes, setBoxes] = useState([
+  const [invoiceNo, setInvoiceNo] = useState(draft0.invoiceNo || '');
+  const [poNo, setPoNo] = useState(draft0.poNo || '');
+  // null = henüz seçilmedi | 'weighted' = model ağırlıklı | 'unweighted' = ağırlıksız (toplu net/gross elle)
+  // Şimdilik sadece ağırlıksız tip aktif. Ağırlıklı tipi açmak için WEIGHTED_ENABLED = true yapmak yeterli.
+  const [listMode, setListMode] = useState(WEIGHTED_ENABLED ? null : 'unweighted');
+  const weighted = listMode === 'weighted';
+
+  // Müşteri / artikel butonlu süzme — satırlardaki sipariş listesini daraltır
+  const [custFilter, setCustFilter] = useState(draft0.custFilter || '');
+  const [artFilters, setArtFilters] = useState(draft0.artFilters || []);
+  const [boxes, setBoxes] = useState(draft0.boxes && draft0.boxes.length ? draft0.boxes : [
     { 
       id: Date.now(), 
       orderId: '', 
-      range: '1-1', 
+      range: '1', 
       type: 'SINGLE', 
       size: '', 
       lotRatio: '', 
@@ -79,25 +134,64 @@ export default function PackingList() {
       setOrders(data || []);
     };
     
-    const savedCust = localStorage.getItem('navyblue_saved_customers');
-    if (savedCust) setCustomers(JSON.parse(savedCust));
+    // Müşteri adresleri veritabanındaki 'customers' tablosundan gelir (Müşteriler sayfası)
+    supabase.from('customers').select('*').then(({ data }) => setCustomers(data || []));
 
     fetchOrders();
   }, []);
 
-  const handleSaveCustomer = () => {
-    if (!consignee.name.trim()) return;
-    const updated = [...customers.filter(c => c.name !== consignee.name), { name: consignee.name, address: consignee.address }];
-    setCustomers(updated);
-    localStorage.setItem('navyblue_saved_customers', JSON.stringify(updated));
-    alert("Müşteri hızlı seçim listesine kaydedildi!");
-  };
+  const orderCustomers = useMemo(
+    () => [...new Set(orders.map(o => o.customer).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr-TR')),
+    [orders]
+  );
+  const custOrders = useMemo(
+    () => (custFilter ? orders.filter(o => o.customer === custFilter) : orders),
+    [orders, custFilter]
+  );
+  const orderArticles = useMemo(
+    () => (custFilter ? [...new Set(custOrders.map(o => o.article).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr-TR')) : []),
+    [custOrders, custFilter]
+  );
+  const visibleOrders = useMemo(
+    () => (artFilters.length ? custOrders.filter(o => artFilters.includes(o.article)) : custOrders),
+    [custOrders, artFilters]
+  );
+  const chipCls = (active) => `px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${active ? 'text-white border-transparent' : 'bg-neutral-50 text-neutral-600 border-neutral-200 hover:border-neutral-400'}`;
 
-  const handleSelectCustomer = (e) => {
-    const cust = customers.find(c => c.name === e.target.value);
-    if (cust) {
-      setConsignee({ name: cust.name, address: cust.address });
+  // Alıcı alanındaki müşteri butonu: siparişleri süzer, alıcı adı + teslimat adresini otomatik doldurur
+  const [deliveryOptions, setDeliveryOptions] = useState(draft0.deliveryOptions || []);
+  const [noRecord, setNoRecord] = useState(false);
+
+  // Her değişiklikte taslağı kaydet
+  useEffect(() => {
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ boxes, consignee, invoiceNo, poNo, defaultDims, custFilter, artFilters, deliveryOptions }));
+    } catch (e) { /* depolama dolu / kapalı: sessizce geç */ }
+  }, [boxes, consignee, invoiceNo, poNo, defaultDims, custFilter, artFilters, deliveryOptions]);
+
+  const handleNewList = () => {
+    if (!window.confirm('Mevcut çeki listesi temizlenecek. Yeni liste başlatılsın mı?')) return;
+    localStorage.removeItem(DRAFT_KEY);
+    setBoxes([{ id: Date.now(), orderId: '', range: '1', type: 'SINGLE', size: '', lotRatio: '', lotSizes: 'S-M-L-XL', qtyPerBox: '', dimensions: defaultDims }]);
+    setConsignee({ name: '', address: '' });
+    setInvoiceNo(''); setPoNo('');
+    setCustFilter(''); setArtFilters([]); setDeliveryOptions([]); setNoRecord(false);
+  };
+  const pickConsigneeCustomer = (c) => {
+    if (!c || custFilter === c) {
+      setCustFilter('');
+      setArtFilters([]);
+      setDeliveryOptions([]);
+      setNoRecord(false);
+      return;
     }
+    setCustFilter(c);
+    setArtFilters([]);
+    const rec = customers.find(x => (x.name || '').trim().toLocaleLowerCase('tr-TR') === c.trim().toLocaleLowerCase('tr-TR'));
+    const dels = Array.isArray(rec?.delivery_addresses) ? rec.delivery_addresses.filter(a => a.address) : [];
+    setDeliveryOptions(dels);
+    setNoRecord(!rec || dels.length === 0);
+    setConsignee({ name: rec?.name || c, address: dels[0]?.address || '' });
   };
 
   const activeOrder = useMemo(() => orders.find(o => o.id === activeRefOrderId), [activeRefOrderId, orders]);
@@ -275,25 +369,37 @@ export default function PackingList() {
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Packing List');
     
-    worksheet.columns = [
-      { width: 10 }, { width: 42 }, { width: 10 }, { width: 24 }, { width: 8 }, { width: 12 }, { width: 12 }, { width: 12 }, { width: 14 }
-    ];
+    // Yazdırma: A4, yatay, normal kenar boşlukları (Excel "Normal"), sayfaya genişlik olarak sığdır
+    worksheet.pageSetup = {
+      paperSize: 9,
+      orientation: 'landscape',
+      fitToPage: true,
+      fitToWidth: 1,
+      fitToHeight: 0,
+      horizontalCentered: true,
+      margins: { left: 0.7, right: 0.7, top: 0.75, bottom: 0.75, header: 0.3, footer: 0.3 },
+    };
+    const L = weighted ? 'I' : 'G';   // son sütun
+    const P = weighted ? 'H' : 'F';   // sağ blok başlangıç sütunu
+    worksheet.columns = weighted
+      ? [{ width: 20 }, { width: 42 }, { width: 10 }, { width: 24 }, { width: 8 }, { width: 12 }, { width: 12 }, { width: 12 }, { width: 14 }]
+      : [{ width: 20 }, { width: 42 }, { width: 10 }, { width: 24 }, { width: 8 }, { width: 14 }, { width: 14 }];
 
-    worksheet.mergeCells('A1:I2');
+    worksheet.mergeCells(`A1:${L}2`);
     const mainTitle = worksheet.getCell('A1');
     mainTitle.value = 'PACKING LIST';
-    mainTitle.font = { size: 18, bold: true, color: { argb: 'FFFFFFFF' } };
-    mainTitle.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A5F' } };
+    mainTitle.font = { size: 18, bold: true, color: { argb: 'FF000000' } };
+    mainTitle.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
     mainTitle.alignment = { horizontal: 'center', vertical: 'middle' };
 
-    worksheet.mergeCells('H3:I3');
-    const dateCell = worksheet.getCell('H3');
+    worksheet.mergeCells(`${P}3:${L}3`);
+    const dateCell = worksheet.getCell(`${P}3`);
     dateCell.value = `DATE: ${today}`;
     dateCell.alignment = { horizontal: 'right' };
     dateCell.font = { bold: true };
 
-    worksheet.mergeCells('H4:I4');
-    const originCell = worksheet.getCell('H4');
+    worksheet.mergeCells(`${P}4:${L}4`);
+    const originCell = worksheet.getCell(`${P}4`);
     originCell.value = 'MADE IN TURKEY';
     originCell.alignment = { horizontal: 'right' };
     originCell.font = { bold: true, italic: true };
@@ -301,28 +407,35 @@ export default function PackingList() {
     worksheet.addRow(['EXPORTER', 'ALFA SPOR GİYİM SAN. TİC. LTD. ŞTİ.']).font = { bold: true };
     worksheet.addRow(['ADDRESS', 'Meriç Mh. 5746/3 Sk. N.21 Mtk Sit. 35090 Bornova İzmir Turkey']);
     worksheet.addRow(['CONSIGNEE', consignee.name || '---']).font = { bold: true };
-    worksheet.addRow(['DELIVERY ADDRESS', consignee.address || '---']);
+    const deliveryRow = worksheet.addRow(['DELIVERY ADDRESS', consignee.address || '---']);
+    const lastColNum = weighted ? 9 : 7;
+    worksheet.mergeCells(deliveryRow.number, 2, deliveryRow.number, lastColNum);
+    deliveryRow.getCell(2).alignment = { horizontal: 'left', vertical: 'top', wrapText: true };
+    deliveryRow.getCell(1).alignment = { horizontal: 'left', vertical: 'top' };
+    deliveryRow.height = Math.max(18, Math.ceil(String(consignee.address || '').length / 95) * 15 + 3 + (String(consignee.address || '').split('\n').length - 1) * 15);
     worksheet.addRow([]);
 
     // Invoice / PO No — Made in Turkey'in altına (H5:I5, H6:I6)
-    worksheet.mergeCells('H5:I5');
-    const invCell = worksheet.getCell('H5');
+    worksheet.mergeCells(`${P}5:${L}5`);
+    const invCell = worksheet.getCell(`${P}5`);
     invCell.value = invoiceNo ? `INV: ${invoiceNo}` : '';
     invCell.alignment = { horizontal: 'right' };
     invCell.font = { bold: true };
 
-    worksheet.mergeCells('H6:I6');
-    const poCell = worksheet.getCell('H6');
+    worksheet.mergeCells(`${P}6:${L}6`);
+    const poCell = worksheet.getCell(`${P}6`);
     poCell.value = poNo ? `PO: ${poNo}` : '';
     poCell.alignment = { horizontal: 'right' };
     poCell.font = { bold: true };
 
-    const header = worksheet.addRow(["Box No", "Description", "Type", "Details", "Qty", "Net (KG)", "Gross (KG)", "HS Code", "Dimensions"]);
+    const header = worksheet.addRow(weighted
+      ? ["Box No", "Description", "Type", "Details", "Qty", "Net (KG)", "Gross (KG)", "HS Code", "Dimensions"]
+      : ["Box No", "Description", "Type", "Details", "Qty", "HS Code", "Dimensions"]);
     header.height = 24;
     header.eachCell((cell) => {
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
-      cell.font = { bold: true, color: { argb: 'FF9CA3AF' }, size: 9 };
-      cell.border = { bottom: { style: 'medium', color: { argb: 'FF1E3A5F' } } };
+      cell.font = { bold: true, color: { argb: 'FF8E8E93' }, size: 9 };
+      cell.border = { bottom: { style: 'medium', color: { argb: 'FF1D1D1F' } } };
       cell.alignment = { horizontal: 'center', vertical: 'middle' };
     });
 
@@ -333,40 +446,32 @@ export default function PackingList() {
       const { net, gross, totalPcs } = getBoxData(b, idx, boxes);
       const isFirstInRange = !seenRanges.has(b.range);
       if (b.range) seenRanges.add(b.range);
-      const row = worksheet.addRow([
-        isFirstInRange ? b.range : '',
+      const baseCells = [
+        isFirstInRange ? formatRange(b.range) : '',
         ord ? `${ord.model} / ${ord.article} / ${ord.color}` : '-',
         b.type,
         b.type === 'LOT' ? `${b.lotSizes} (${b.lotRatio}) x ${b.qtyPerBox} Lot` : b.size,
         totalPcs,
-        Number(net),
-        Number(gross),
-        '',  // HS Code — boş, kullanıcı doldurabilir
-        isFirstInRange ? b.dimensions : '',  // Ebat sadece ilk satırda
-      ]);
+      ];
+      const dimCell = isFirstInRange ? b.dimensions : '';  // Ebat sadece ilk satırda
+      const row = worksheet.addRow(weighted
+        ? [...baseCells, Number(net), Number(gross), '', dimCell]   // HS Code boş
+        : [...baseCells, '', dimCell]);
       row.eachCell((c, colNumber) => {
-        c.border = { bottom: { style: 'thin', color: { argb: 'FFE5E7EB' } } };
+        c.border = { bottom: { style: 'thin', color: { argb: 'FFE5E5EA' } } };
         c.alignment = { horizontal: colNumber === 2 ? 'left' : 'center', vertical: 'middle' };
       });
     });
 
     worksheet.addRow([]);
-    const footerRow = worksheet.addRow([
-      'GRAND TOTALS', 
-      `${totals.totalBoxes} BOXES`, 
-      '', 
-      '', 
-      totals.totalQty, 
-      Number(totals.totalNet), 
-      Number(totals.totalGross), 
-      '',
-      ''
-    ]);
+    const footerRow = worksheet.addRow(weighted
+      ? ['GRAND TOTALS', `${totals.totalBoxes} BOXES`, '', '', totals.totalQty, Number(totals.totalNet), Number(totals.totalGross), '', '']
+      : ['GRAND TOTALS', `${totals.totalBoxes} BOXES`, '', '', totals.totalQty, '', '']);
     footerRow.height = 26;
-    footerRow.font = { bold: true, color: { argb: 'FF1E3A5F' } };
+    footerRow.font = { bold: true, color: { argb: 'FF1D1D1F' } };
     footerRow.eachCell((c) => {
-      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8F9FA' } };
-      c.border = { top: { style: 'medium', color: { argb: 'FF1E3A5F' } }, bottom: { style: 'thin', color: { argb: 'FFE5E7EB' } } };
+      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5F5F7' } };
+      c.border = { top: { style: 'medium', color: { argb: 'FF1D1D1F' } }, bottom: { style: 'thin', color: { argb: 'FFE5E5EA' } } };
       c.alignment = { horizontal: 'center', vertical: 'middle' };
     });
 
@@ -377,13 +482,9 @@ export default function PackingList() {
     // ✅ Artikel + Renk bazında yaz — aynı renk farklı artikellerde ayrı gösterilir
     Object.values(sizeTotalsByColor).forEach(group => {
       const groupRow = worksheet.addRow([`${group.article} — ${group.color}`]);
-      groupRow.font = { bold: true, size: 10, color: { argb: 'FF1E3A5F' } };
+      groupRow.font = { bold: true, size: 10, color: { argb: 'FF1D1D1F' } };
 
-      const activeSizeKeys = Object.keys(group.sizes).sort((a, b) => {
-        const indexA = SIZE_ORDER.indexOf(a);
-        const indexB = SIZE_ORDER.indexOf(b);
-        return (indexA === -1 ? 99 : indexA) - (indexB === -1 ? 99 : indexB);
-      });
+      const activeSizeKeys = Object.keys(group.sizes).sort(compareSizes);
 
       activeSizeKeys.forEach(sz => {
         const szRow = worksheet.addRow([`  ${getDisplayLabel(sz)}`, `${group.sizes[sz]} PCS`]);
@@ -393,6 +494,26 @@ export default function PackingList() {
 
       worksheet.addRow([]);
     });
+
+    // Ağırlıksız çeki listesi: toplu NET / GROSS alanı, sayfanın en altında sağda, elle doldurulmak üzere boş
+    if (!weighted) {
+      const lastCol = 7;
+      const manualBox = { style: 'medium', color: { argb: 'FF000000' } };
+      worksheet.addRow([]);
+      ['TOTAL NET WEIGHT (KG)', 'TOTAL GROSS WEIGHT (KG)'].forEach((label) => {
+        const r = worksheet.addRow([]);
+        r.height = 24;
+        worksheet.mergeCells(r.number, lastCol - 4, r.number, lastCol - 2);
+        const lc = r.getCell(lastCol - 4);
+        lc.value = label;
+        lc.font = { bold: true, size: 11 };
+        lc.alignment = { horizontal: 'right', vertical: 'middle' };
+        worksheet.mergeCells(r.number, lastCol - 1, r.number, lastCol);
+        [lastCol - 1, lastCol].forEach((c, i) => {
+          r.getCell(c).border = { top: manualBox, bottom: manualBox, left: i === 0 ? manualBox : undefined, right: i === 1 ? manualBox : undefined };
+        });
+      });
+    }
 
     const buffer = await workbook.xlsx.writeBuffer();
     const safeCustomerName = consignee.name.trim() ? consignee.name.trim().replace(/[^a-zA-Z0-9şŞçÇgGğĞüÜöÖıİ-]/g, '_') : 'Bilinmeyen-Musteri';
@@ -408,62 +529,144 @@ export default function PackingList() {
     <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-8 pb-32 bg-white no-print">
 
       {/* BAŞLIK */}
-      <div className="pt-4">
-        <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">Navy Blue ERP</p>
-        <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tighter leading-none mt-1">Çeki Listesi</h1>
+      <div className="pt-4 flex items-end justify-between gap-4 flex-wrap">
+        <div>
+          <p className="text-[10px] font-black text-neutral-400 uppercase tracking-[0.3em]">Navy Blue ERP</p>
+          <h1 className="text-2xl md:text-3xl font-black text-neutral-900 tracking-tighter leading-none mt-1">Çeki Listesi</h1>
+        </div>
+        <button onClick={handleNewList}
+          className="px-5 py-2.5 bg-neutral-50 text-neutral-600 rounded-xl font-black text-[10px] uppercase tracking-widest border border-neutral-200 hover:bg-neutral-100 transition-all">
+          Yeni Liste
+        </button>
+        {WEIGHTED_ENABLED && listMode && (
+          <div className="flex gap-1 p-1.5 bg-neutral-50 rounded-xl border border-neutral-100">
+            {[['weighted', 'Ağırlıklı'], ['unweighted', 'Ağırlıksız']].map(([k, label]) => (
+              <button key={k} onClick={() => setListMode(k)}
+                className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${listMode === k ? 'bg-white shadow-sm' : 'text-neutral-400 hover:text-neutral-600'}`}
+                style={listMode === k ? { color: NAVY } : {}}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
+      {/* ÇEKİ LİSTESİ TİPİ SEÇİMİ — hazırlamaya başlamadan önce */}
+      {WEIGHTED_ENABLED && !listMode && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <button onClick={() => setListMode('weighted')}
+            className="text-left p-10 border border-neutral-200 rounded-2xl hover:border-neutral-900 hover:shadow-md transition-all group">
+            <p className="text-[10px] font-black text-neutral-400 uppercase tracking-[0.3em]">Tip 1</p>
+            <h2 className="text-2xl font-black text-neutral-900 tracking-tighter mt-2">Ağırlıklı Çeki Listesi</h2>
+            <p className="text-xs font-bold text-neutral-500 mt-3 leading-relaxed">
+              Her modelin beden bazlı birim ağırlıkları girilir. Net ve gross ağırlık koli koli otomatik hesaplanır, Excel'de her satırda ve genel toplamda görünür.
+            </p>
+          </button>
+          <button onClick={() => setListMode('unweighted')}
+            className="text-left p-10 border border-neutral-200 rounded-2xl hover:border-neutral-900 hover:shadow-md transition-all group">
+            <p className="text-[10px] font-black text-neutral-400 uppercase tracking-[0.3em]">Tip 2</p>
+            <h2 className="text-2xl font-black text-neutral-900 tracking-tighter mt-2">Ağırlıksız Çeki Listesi</h2>
+            <p className="text-xs font-bold text-neutral-500 mt-3 leading-relaxed">
+              Ağırlık girilmez. Excel çeki listesinin en altında toplu Net ve Gross Weight alanı boş gelir, elle doldurulur. Koli etiketlerinde de ağırlık alanı boş bırakılır.
+            </p>
+          </button>
+        </div>
+      )}
+
+      {listMode && (<>
+
       {/* ÜST MÜŞTERİ KARTI */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-10 p-10 border border-slate-100 rounded-2xl relative">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-10 p-10 border border-neutral-100 rounded-2xl relative">
         <div className="space-y-4">
           <div className="flex items-center gap-3" style={{ color: NAVY }}>
             <Building2 size={20}/> 
             <span className="text-xs font-black uppercase tracking-widest">Exporter / Gönderen</span>
           </div>
           <div className="pl-8 space-y-2">
-            <p className="font-black text-slate-900 text-lg uppercase italic">ALFA SPOR GİYİM SAN. TİC. LTD. ŞTİ.</p>
-            <p className="text-xs text-slate-500 font-bold leading-relaxed max-w-sm">Meriç Mh. 5746/3 Sk. N.21 Mtk Sit. 35090 Bornova İzmir Turkey</p>
+            <p className="font-black text-neutral-900 text-lg uppercase italic">ALFA SPOR GİYİM SAN. TİC. LTD. ŞTİ.</p>
+            <p className="text-xs text-neutral-500 font-bold leading-relaxed max-w-sm">Meriç Mh. 5746/3 Sk. N.21 Mtk Sit. 35090 Bornova İzmir Turkey</p>
           </div>
         </div>
         <div className="space-y-4 text-right">
           <div className="flex items-center justify-end gap-4" style={{ color: NAVY }}>
-            {customers.length > 0 && (
-              <select onChange={handleSelectCustomer} className="text-[10px] font-black uppercase bg-slate-50 border border-slate-200 rounded-lg p-1.5 outline-none cursor-pointer">
-                <option value="">Kayıtlı Müşteriler...</option>
-                {customers.map((c, i) => <option key={i} value={c.name}>{c.name}</option>)}
-              </select>
-            )}
             <User size={20}/> 
             <span className="text-xs font-black uppercase tracking-widest">Consignee / Alıcı</span>
           </div>
+          {orderCustomers.length > 0 && (
+            <div className="pr-8 flex flex-wrap gap-2 justify-end">
+              {orderCustomers.map(c => (
+                <button key={c} onClick={() => pickConsigneeCustomer(c)}
+                  className={chipCls(custFilter === c)} style={custFilter === c ? { background: NAVY } : {}}>{c}</button>
+              ))}
+            </div>
+          )}
           <div className="pr-8 space-y-3">
             <div className="flex gap-2 justify-end items-center">
-              <button onClick={handleSaveCustomer} title="Bu müşteriyi listeye kaydet" className="p-1.5 bg-slate-50 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200" style={{ color: NAVY }}>
-                <Save size={14}/>
-              </button>
-              <input type="text" placeholder="Buyer Name..." className="w-full text-right font-black text-slate-900 text-lg border-b-2 border-slate-100 outline-none" value={consignee.name} onChange={(e) => setConsignee({...consignee, name: e.target.value})} />
+              <input type="text" placeholder="Buyer Name..." className="w-full text-right font-black text-neutral-900 text-lg border-b-2 border-neutral-100 outline-none" value={consignee.name} onChange={(e) => setConsignee({...consignee, name: e.target.value})} />
             </div>
-            <textarea placeholder="Address..." className="w-full text-right text-xs font-bold text-slate-500 border-none outline-none resize-none h-16" value={consignee.address} onChange={(e) => setConsignee({...consignee, address: e.target.value})} />
+            <textarea placeholder="Address..." className="w-full text-right text-xs font-bold text-neutral-500 border-none outline-none resize-none h-16" value={consignee.address} onChange={(e) => setConsignee({...consignee, address: e.target.value})} />
+            {deliveryOptions.length > 1 && (
+              <div className="flex flex-wrap gap-2 justify-end">
+                {deliveryOptions.map((d, i) => (
+                  <button key={i} onClick={() => setConsignee({ ...consignee, address: d.address })}
+                    className={chipCls(consignee.address === d.address)} style={consignee.address === d.address ? { background: NAVY } : {}}>
+                    {d.label || `Adres ${i + 1}`}
+                  </button>
+                ))}
+              </div>
+            )}
+            {noRecord && custFilter && (
+              <p className="text-[9px] font-bold text-neutral-400 uppercase tracking-widest">
+                {custFilter} için teslimat adresi kayıtlı değil — Müşteriler sayfasından ekleyin.
+              </p>
+            )}
           </div>
         </div>
       </div>
 
+      {/* KÜÇÜK BİLGİ ALANI (ağırlıksız tip) */}
+      {!weighted && (
+        <div className="border border-neutral-100 rounded-2xl p-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-[9px] font-black text-neutral-400 uppercase tracking-widest">Default Dims</label>
+              <input type="text" value={defaultDims} onChange={(e) => setDefaultDims(e.target.value)}
+                className="w-full h-10 px-3 bg-neutral-50 border border-neutral-200 rounded-xl text-sm font-black outline-none focus:bg-white" />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[9px] font-black text-neutral-400 uppercase tracking-widest">Invoice No <span className="opacity-60">(opsiyonel)</span></label>
+              <input type="text" value={invoiceNo} onChange={e => setInvoiceNo(e.target.value)} placeholder="INV-2026-001"
+                className="w-full h-10 px-3 bg-neutral-50 border border-neutral-200 rounded-xl text-sm font-black outline-none focus:bg-white" />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[9px] font-black text-neutral-400 uppercase tracking-widest">PO No <span className="opacity-60">(opsiyonel)</span></label>
+              <input type="text" value={poNo} onChange={e => setPoNo(e.target.value)} placeholder="PO-2026-123"
+                className="w-full h-10 px-3 bg-neutral-50 border border-neutral-200 rounded-xl text-sm font-black outline-none focus:bg-white" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* AĞIRLIKLI TİP: eski geniş panel */}
+      {weighted && (
       <div className="p-10 rounded-2xl text-white space-y-8" style={{ background: NAVY }}>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className={`grid grid-cols-1 ${weighted ? 'md:grid-cols-3' : 'md:grid-cols-1'} gap-8`}>
+          {weighted && (<>
           <div className="space-y-3">
             <label className="text-[10px] font-black uppercase opacity-70 tracking-widest">1. Select Model</label>
-            <select className="w-full bg-white/10 border border-white/20 rounded-2xl p-4 text-sm font-black outline-none focus:bg-white focus:text-slate-900" value={activeRefOrderId} onChange={(e) => setActiveRefOrderId(e.target.value)}>
-              <option value="" className="text-slate-900">Choose Order...</option>
-              {orders.map(o => <option key={o.id} value={o.id} className="text-slate-900">{o.article} - {o.color}</option>)}
+            <select className="w-full bg-white/10 border border-white/20 rounded-2xl p-4 text-sm font-black outline-none focus:bg-white focus:text-neutral-900" value={activeRefOrderId} onChange={(e) => setActiveRefOrderId(e.target.value)}>
+              <option value="" className="text-neutral-900">Choose Order...</option>
+              {orders.map(o => <option key={o.id} value={o.id} className="text-neutral-900">{o.article} - {o.color}</option>)}
             </select>
           </div>
           <div className="space-y-3">
             <label className="text-[10px] font-black uppercase opacity-70 tracking-widest text-center block">2. Box Tare (KG)</label>
-            <input type="number" step="0.01" className="w-full bg-white/10 border border-white/20 rounded-2xl p-4 text-sm font-black text-center outline-none focus:bg-white focus:text-slate-900" value={boxTare} onChange={(e) => setBoxTare(e.target.value)} />
+            <input type="number" step="0.01" className="w-full bg-white/10 border border-white/20 rounded-2xl p-4 text-sm font-black text-center outline-none focus:bg-white focus:text-neutral-900" value={boxTare} onChange={(e) => setBoxTare(e.target.value)} />
           </div>
+          </>)}
           <div className="space-y-3">
-            <label className="text-[10px] font-black uppercase opacity-70 tracking-widest text-center block">3. Default Dims</label>
-            <input type="text" className="w-full bg-white/10 border border-white/20 rounded-2xl p-4 text-sm font-black text-center outline-none focus:bg-white focus:text-slate-900" value={defaultDims} onChange={(e) => setDefaultDims(e.target.value)} />
+            <label className="text-[10px] font-black uppercase opacity-70 tracking-widest text-center block">{weighted ? '3. Default Dims' : 'Default Dims'}</label>
+            <input type="text" className="w-full bg-white/10 border border-white/20 rounded-2xl p-4 text-sm font-black text-center outline-none focus:bg-white focus:text-neutral-900" value={defaultDims} onChange={(e) => setDefaultDims(e.target.value)} />
           </div>
         </div>
 
@@ -473,23 +676,23 @@ export default function PackingList() {
             <label className="text-[10px] font-black uppercase opacity-70 tracking-widest">Invoice No <span className="opacity-50">(opsiyonel)</span></label>
             <input type="text" value={invoiceNo} onChange={e => setInvoiceNo(e.target.value)}
               placeholder="INV-2026-001"
-              className="w-full bg-white/10 border border-white/20 rounded-2xl p-3 text-sm font-black outline-none focus:bg-white focus:text-slate-900"/>
+              className="w-full bg-white/10 border border-white/20 rounded-2xl p-3 text-sm font-black outline-none focus:bg-white focus:text-neutral-900"/>
           </div>
           <div className="space-y-2">
             <label className="text-[10px] font-black uppercase opacity-70 tracking-widest">PO No <span className="opacity-50">(opsiyonel)</span></label>
             <input type="text" value={poNo} onChange={e => setPoNo(e.target.value)}
               placeholder="PO-2026-123"
-              className="w-full bg-white/10 border border-white/20 rounded-2xl p-3 text-sm font-black outline-none focus:bg-white focus:text-slate-900"/>
+              className="w-full bg-white/10 border border-white/20 rounded-2xl p-3 text-sm font-black outline-none focus:bg-white focus:text-neutral-900"/>
           </div>
         </div>
 
-        {activeOrder && (
+        {weighted && activeOrder && (
           <div className="pt-8 border-t border-white/10 flex flex-wrap gap-4">
             {activeOrderSizes.map(sz => (
               <div key={sz} className="flex-1 min-w-20 text-center">
                 {/* ✅ DÜZELTİLDİ: prefix kaldırılarak temiz beden etiketi gösteriliyor */}
                 <span className="text-[9px] font-black uppercase block opacity-60 mb-2">{getDisplayLabel(sz)}</span>
-                <input type="number" step="0.001" className="w-full bg-white text-slate-900 rounded-2xl p-3 text-xs font-black text-center outline-none"
+                <input type="number" step="0.001" className="w-full bg-white text-neutral-900 rounded-2xl p-3 text-xs font-black text-center outline-none"
                   value={unitWeights[activeRefOrderId]?.[sz] || ''} 
                   onChange={(e) => setUnitWeights({...unitWeights, [activeRefOrderId]: {...unitWeights[activeRefOrderId], [sz]: e.target.value}})} 
                 />
@@ -498,54 +701,94 @@ export default function PackingList() {
           </div>
         )}
       </div>
+      )}
 
-      <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white">
+      {/* MÜŞTERİ / ARTİKEL SÜZME */}
+      {custFilter && (
+      <div className="border border-neutral-100 rounded-xl p-4 space-y-3">
+        {custFilter && orderArticles.length > 0 && (
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[9px] font-black text-neutral-400 uppercase tracking-widest w-16 shrink-0">Artikel</span>
+            <button onClick={() => setArtFilters([])} className={chipCls(artFilters.length === 0)} style={artFilters.length === 0 ? { background: NAVY } : {}}>Tümü</button>
+            {orderArticles.map(a => (
+              <button key={a} onClick={() => setArtFilters(prev => prev.includes(a) ? prev.filter(x => x !== a) : [...prev, a])}
+                className={chipCls(artFilters.includes(a))} style={artFilters.includes(a) ? { background: NAVY } : {}}>{a}</button>
+            ))}
+          </div>
+        )}
+        {custFilter && (
+          <p className="text-[9px] font-bold text-neutral-400 uppercase tracking-widest">
+            Satırlardaki sipariş listesi sadece {custFilter}{artFilters.length ? ` / ${artFilters.join(', ')}` : ''} siparişlerini gösterir.
+          </p>
+        )}
+      </div>
+      )}
+
+      <div className="overflow-hidden rounded-2xl border border-neutral-100 bg-white">
         <table className="w-full text-left border-collapse">
-          <thead className="bg-slate-50 text-[9px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100">
+          <thead className="bg-neutral-50 text-[9px] font-black text-neutral-400 uppercase tracking-widest border-b border-neutral-100">
             <tr>
               <th className="py-6 px-8">Model / Article</th>
               <th className="py-6 px-4 text-center">Type</th>
               <th className="py-6 px-4 text-center">Box No</th>
               <th className="py-6 px-4">Size / Lot Ratio</th>
               <th className="py-6 px-4 text-center">Qty / Lot</th>
-              <th className="py-6 px-4 text-center">Net</th>
-              <th className="py-6 px-4 text-center">Gross</th>
+              {weighted && <th className="py-6 px-4 text-center">Net</th>}
+              {weighted && <th className="py-6 px-4 text-center">Gross</th>}
               <th className="py-6 px-8"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 text-[11px] font-bold">
+          <tbody className="divide-y divide-neutral-100 text-[11px] font-bold">
             {boxes.map((box, index) => {
               const { net, gross, totalPcs } = getBoxData(box, index, boxes);
               return (
-                <tr key={box.id} className="hover:bg-blue-50/50 transition-colors">
+                <tr key={box.id} className="hover:bg-neutral-100/50 transition-colors">
                   <td className="py-4 px-8">
-                    <select value={box.orderId} onChange={(e) => updateRow(box.id, 'orderId', e.target.value)} className="w-full bg-slate-100 rounded-xl p-2.5 text-[10px] font-black outline-none focus:bg-white">
-                      <option value="">Select Order...</option>
-                      {orders.map(o => <option key={o.id} value={o.id}>{o.article} — {o.color}</option>)}
-                    </select>
+                    {box.orderId ? (
+                      (() => {
+                        const o = orders.find(x => x.id === box.orderId);
+                        return (
+                          <button onClick={() => updateRow(box.id, 'orderId', '')} title="Değiştir"
+                            className="flex items-center gap-2 px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest text-white" style={{ background: NAVY }}>
+                            {o ? `${o.article} — ${o.color}` : '—'} <span className="opacity-60">×</span>
+                          </button>
+                        );
+                      })()
+                    ) : custFilter ? (
+                      <div className="flex flex-wrap gap-1.5 max-w-md">
+                        {visibleOrders.map(o => (
+                          <button key={o.id} onClick={() => updateRow(box.id, 'orderId', o.id)} className={chipCls(false)}>
+                            {o.article} — {o.color}
+                          </button>
+                        ))}
+                        {visibleOrders.length === 0 && <span className="text-[10px] font-bold text-neutral-300 uppercase">Sipariş yok</span>}
+                      </div>
+                    ) : (
+                      <span className="text-[10px] font-bold text-neutral-300 uppercase tracking-widest">Önce müşteri seçin</span>
+                    )}
                   </td>
                   <td className="text-center">
-                    <select value={box.type} onChange={(e) => updateRow(box.id, 'type', e.target.value)} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase ${box.type === 'LOT' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
+                    <select value={box.type} onChange={(e) => updateRow(box.id, 'type', e.target.value)} className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase ${box.type === 'LOT' ? 'bg-neutral-200 text-neutral-800' : 'bg-neutral-200 text-neutral-800'}`}>
                       <option value="SINGLE">Single</option>
                       <option value="LOT">Lot</option>
                     </select>
                   </td>
-                  <td className="text-center"><input value={box.range} onChange={(e) => updateRow(box.id, 'range', e.target.value)} className="w-20 bg-transparent text-center font-black outline-none border-b border-transparent focus:border-blue-400" /></td>
+                  <td className="text-center"><input value={box.range} onChange={(e) => updateRow(box.id, 'range', e.target.value)} className="w-20 bg-transparent text-center font-black outline-none border-b border-transparent focus:border-neutral-400" /></td>
                   <td className="py-4 px-4">
                     {box.type === 'LOT' ? (
                       <div className="flex gap-2">
-                        <input value={box.lotSizes} onChange={(e) => updateRow(box.id, 'lotSizes', e.target.value)} className="w-24 bg-slate-50 border p-2 rounded-lg text-[10px]" />
-                        <input value={box.lotRatio} onChange={(e) => updateRow(box.id, 'lotRatio', e.target.value)} className="w-24 bg-blue-50 text-blue-700 p-2 rounded-lg text-[10px] font-black" />
+                        <input value={box.lotSizes} onChange={(e) => updateRow(box.id, 'lotSizes', e.target.value)} className="w-24 bg-neutral-50 border p-2 rounded-lg text-[10px]" />
+                        <input value={box.lotRatio} onChange={(e) => updateRow(box.id, 'lotRatio', e.target.value)} className="w-24 bg-neutral-100 text-neutral-800 p-2 rounded-lg text-[10px] font-black" />
                       </div>
                     ) : (
-                      <input value={box.size} onChange={(e) => updateRow(box.id, 'size', e.target.value.toUpperCase())} className="w-20 bg-transparent font-black outline-none border-b border-transparent focus:border-blue-400" />
+                      <input value={box.size} onChange={(e) => updateRow(box.id, 'size', e.target.value.toUpperCase())} className="w-20 bg-transparent font-black outline-none border-b border-transparent focus:border-neutral-400" />
                     )}
                   </td>
                   <td className="text-center"><input type="number" value={box.qtyPerBox} onChange={(e) => updateRow(box.id, 'qtyPerBox', e.target.value)} className="w-14 bg-transparent text-center font-black outline-none" /></td>
-                  <td className="text-center text-slate-500">{net}</td>
-                  <td className="text-center font-black">{gross}</td>
+                  {weighted && <td className="text-center text-neutral-500">{net}</td>}
+                  {weighted && <td className="text-center font-black">{gross}</td>}
                   <td className="px-8 text-right">
-                    <button onClick={() => removeRow(box.id)} className="p-2 text-slate-300 hover:text-red-500 transition-all"><Trash2 size={18}/></button>
+                    <button onClick={() => removeRow(box.id)} className="p-2 text-neutral-300 hover:text-red-500 transition-all"><Trash2 size={18}/></button>
                   </td>
                 </tr>
               );
@@ -557,8 +800,8 @@ export default function PackingList() {
               <td className="text-center border-l border-white/10">{totals.totalBoxes} Boxes</td>
               <td colSpan="2"></td>
               <td className="text-center border-l border-white/10">{totals.totalQty} Pcs</td>
-              <td className="text-center border-l border-white/10">{totals.totalNet} Kg</td>
-              <td className="text-center border-l border-white/10 font-black">{totals.totalGross} Kg</td>
+              {weighted && <td className="text-center border-l border-white/10">{totals.totalNet} Kg</td>}
+              {weighted && <td className="text-center border-l border-white/10 font-black">{totals.totalGross} Kg</td>}
               <td></td>
             </tr>
           </tfoot>
@@ -566,17 +809,20 @@ export default function PackingList() {
       </div>
 
       <div className="flex flex-col md:flex-row justify-between items-center gap-6 pt-6">
-        <button onClick={addRow} className="bg-slate-50 px-12 py-4 rounded-xl font-black text-xs uppercase border border-slate-200 hover:bg-slate-100 transition-all" style={{ color: NAVY }}>+ Add Row</button>
+        <button onClick={addRow} className="bg-neutral-50 px-12 py-4 rounded-xl font-black text-xs uppercase border border-neutral-200 hover:bg-neutral-100 transition-all" style={{ color: NAVY }}>+ Add Row</button>
         <div className="flex gap-4">
-          <button onClick={exportToExcel} className="flex items-center gap-3 bg-emerald-50 text-emerald-600 px-10 py-4 rounded-xl font-black text-xs uppercase border border-emerald-100 hover:bg-emerald-600 hover:text-white transition-all"><FileSpreadsheet size={20}/> Export Excel</button>
+          <button onClick={exportToExcel} className="flex items-center gap-3 bg-neutral-100 text-neutral-700 px-10 py-4 rounded-xl font-black text-xs uppercase border border-neutral-200 hover:bg-neutral-700 hover:text-white transition-all"><FileSpreadsheet size={20}/> Export Excel</button>
           <button onClick={() => setShowLabels(true)} className="flex items-center gap-3 text-white px-10 py-4 rounded-xl font-black text-xs uppercase hover:opacity-90 transition-all" style={{ background: NAVY }}><Tag size={20}/> PDF İndir (Argox)</button>
         </div>
       </div>
+
+      </>)}
 
       {showLabels && (
         <ShippingLabelModal 
           boxes={mergedLabelsData} 
           consignee={consignee} 
+          hideWeights={!weighted}
           onClose={() => setShowLabels(false)} 
         />
       )}

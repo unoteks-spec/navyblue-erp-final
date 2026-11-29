@@ -12,16 +12,20 @@ import PackingList from './pages/PackingList';
 import FabricManagement from './pages/FabricManagement';
 import WaybillHistory from './pages/WaybillHistory';
 import SizeCharts from './pages/SizeCharts';
+import Customers from './pages/Customers';
 
 import { 
   LayoutGrid, PlusCircle, PieChart, FileBarChart, Activity,
   Archive, Package, Layers, LogOut, ClipboardList
-, Ruler } from 'lucide-react';
+, Ruler, Users } from 'lucide-react';
 
 function App() {
   const [session, setSession]       = useState(null);
   const [activePage, setActivePage] = useState('dashboard');
   const [editingOrder, setEditingOrder] = useState(null);
+  const [packingVisited, setPackingVisited] = useState(false);
+
+  useEffect(() => { if (activePage === 'packing') setPackingVisited(true); }, [activePage]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => setSession(session));
@@ -51,10 +55,11 @@ function App() {
     { key: 'waybills',  label: 'İrsaliye', icon: ClipboardList },
     { key: 'create',    label: 'Yeni',   icon: PlusCircle },
     { key: 'sizecharts', label: 'Ölçü',  icon: Ruler },
+    { key: 'customers', label: 'Müşteri', icon: Users },
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50/50 pb-24">
+    <div className="min-h-screen bg-neutral-50/50 pb-24">
       <main className="animate-in fade-in duration-500">
         {activePage === 'dashboard' && <Dashboard/>}
         {activePage === 'list'      && <OrderList onEditOrder={handleEditOrder}/>}
@@ -62,13 +67,15 @@ function App() {
         {activePage === 'track'     && <ProductionTrack/>}
         {activePage === 'report'    && <ProductionReport/>}
         {activePage === 'archived'  && <ArchivedOrders/>}
-        {activePage === 'packing'   && <PackingList/>}
+        {/* Çeki listesi bir kez açıldıktan sonra arka planda açık kalır; başka sayfaya gidip dönünce girilenler kaybolmaz */}
+        {packingVisited && <div style={{ display: activePage === 'packing' ? 'block' : 'none' }}><PackingList/></div>}
         {activePage === 'fabric'    && <FabricManagement/>}
         {activePage === 'waybills'  && <WaybillHistory/>}
         {activePage === 'sizecharts' && <SizeCharts/>}
+        {activePage === 'customers' && <Customers/>}
       </main>
 
-      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900/90 backdrop-blur-xl px-5 py-4 rounded-[2.5rem] shadow-2xl flex items-center gap-4 md:gap-5 z-50 border border-white/10 max-w-[95vw] overflow-x-auto no-scrollbar">
+      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-neutral-900/90 backdrop-blur-xl px-5 py-4 rounded-[2.5rem] shadow-2xl flex items-center gap-4 md:gap-5 z-50 border border-white/10 max-w-[95vw] overflow-x-auto no-scrollbar">
         {navItems.map((item, i) => {
           const Icon = item.icon;
           const isActive = activePage === item.key;
@@ -76,16 +83,16 @@ function App() {
             <React.Fragment key={item.key}>
               <button
                 onClick={() => { setEditingOrder(null); setActivePage(item.key); }}
-                className={`flex flex-col items-center gap-1 transition-all duration-300 shrink-0 ${isActive ? 'text-blue-400 scale-110' : 'text-slate-500 hover:text-slate-300'}`}
+                className={`flex flex-col items-center gap-1 transition-all duration-300 shrink-0 ${isActive ? 'text-white scale-110' : 'text-neutral-500 hover:text-neutral-300'}`}
               >
                 <Icon size={18} strokeWidth={isActive ? 2.5 : 2}/>
                 <span className="text-[8px] font-black uppercase tracking-tighter">{item.label}</span>
               </button>
-              {i < navItems.length - 1 && <div className="w-px h-5 bg-slate-800 shrink-0"></div>}
+              {i < navItems.length - 1 && <div className="w-px h-5 bg-neutral-800 shrink-0"></div>}
             </React.Fragment>
           );
         })}
-        <div className="w-px h-5 bg-slate-800/50 shrink-0"></div>
+        <div className="w-px h-5 bg-neutral-800/50 shrink-0"></div>
         <button onClick={handleLogout} className="flex flex-col items-center gap-1 text-red-500 hover:text-red-400 transition-all duration-300 shrink-0">
           <LogOut size={18}/>
           <span className="text-[8px] font-black uppercase tracking-tighter">Çıkış</span>
