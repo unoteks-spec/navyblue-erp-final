@@ -52,6 +52,12 @@ const compareSizes = (a, b) => {
   return ra[3].localeCompare(rb[3], 'tr-TR', { numeric: true });
 };
 
+// Müşteri adı eşleştirme: büyük/küçük harf, Türkçe karakter (İ/ı/I), boşluk ve noktalama farkını yok sayar
+const normName = (s) => String(s || '')
+  .replace(/İ/g, 'i').replace(/I/g, 'i').replace(/ı/g, 'i')
+  .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[^a-z0-9]/g, '');
+
 // Koli aralığı gösterimi: "1-1" -> "1", "1-4" -> "1-4"
 const formatRange = (range) => {
   const parts = String(range || '').split('-').map(x => x.trim());
@@ -160,7 +166,7 @@ export default function PackingList() {
 
   // Alıcı alanındaki müşteri butonu: siparişleri süzer, alıcı adı + teslimat adresini otomatik doldurur
   const [deliveryOptions, setDeliveryOptions] = useState(draft0.deliveryOptions || []);
-  const [noRecord, setNoRecord] = useState(false);
+  const [noRecord, setNoRecord] = useState('');  // '' | 'none' | 'noDelivery' | 'invoiceFallback' | 'error'
 
   // Her değişiklikte taslağı kaydet
   useEffect(() => {
@@ -175,23 +181,43 @@ export default function PackingList() {
     setBoxes([{ id: Date.now(), orderId: '', range: '1', type: 'SINGLE', size: '', lotRatio: '', lotSizes: 'S-M-L-XL', qtyPerBox: '', dimensions: defaultDims }]);
     setConsignee({ name: '', address: '' });
     setInvoiceNo(''); setPoNo('');
-    setCustFilter(''); setArtFilters([]); setDeliveryOptions([]); setNoRecord(false);
+    setCustFilter(''); setArtFilters([]); setDeliveryOptions([]); setNoRecord('');
   };
-  const pickConsigneeCustomer = (c) => {
+  const pickConsigneeCustomer = async (c) => {
     if (!c || custFilter === c) {
       setCustFilter('');
       setArtFilters([]);
       setDeliveryOptions([]);
-      setNoRecord(false);
+      setNoRecord('');
       return;
     }
     setCustFilter(c);
     setArtFilters([]);
-    const rec = customers.find(x => (x.name || '').trim().toLocaleLowerCase('tr-TR') === c.trim().toLocaleLowerCase('tr-TR'));
-    const dels = Array.isArray(rec?.delivery_addresses) ? rec.delivery_addresses.filter(a => a.address) : [];
+
+    // Müşteri kayıtlarını her seçimde taze çek (Müşteriler sayfasında yeni eklenen/değişen adres hemen gelsin)
+    let list = customers;
+    const { data, error } = await supabase.from('customers').select('*');
+    if (error) {
+      console.error('Müşteri kayıtları okunamadı:', error);
+      setNoRecord('error:' + error.message);
+      setDeliveryOptions([]);
+      setConsignee({ name: c, address: '' });
+      return;
+    } else {
+      list = data || [];
+      setCustomers(list);
+    }
+
+    const rec = list.find(x => normName(x.name) === normName(c));
+    const dels = Array.isArray(rec?.delivery_addresses) ? rec.delivery_addresses.filter(a => a && a.address) : [];
     setDeliveryOptions(dels);
-    setNoRecord(!rec || dels.length === 0);
-    setConsignee({ name: rec?.name || c, address: dels[0]?.address || '' });
+    // Teslimat adresi yoksa fatura adresi yedek olarak kullanılır
+    const invoice = (rec?.invoice_address || '').trim();
+    if (!rec) setNoRecord('none');
+    else if (dels.length === 0 && invoice) setNoRecord('invoiceFallback');
+    else if (dels.length === 0) setNoRecord('noDelivery');
+    else setNoRecord('');
+    setConsignee({ name: rec?.name || c, address: dels[0]?.address || invoice || '' });
   };
 
   const activeOrder = useMemo(() => orders.find(o => o.id === activeRefOrderId), [activeRefOrderId, orders]);
@@ -516,9 +542,12 @@ export default function PackingList() {
     }
 
     const buffer = await workbook.xlsx.writeBuffer();
-    const safeCustomerName = consignee.name.trim() ? consignee.name.trim().replace(/[^a-zA-Z0-9şŞçÇgGğĞüÜöÖıİ-]/g, '_') : 'Bilinmeyen-Musteri';
+    // Dosya adı: Monnalisa_Packing_List_29-11-2026.xlsx
+    const safeCustomerName = consignee.name.trim()
+      ? consignee.name.trim().replace(/\s+/g, '_').replace(/[^a-zA-Z0-9şŞçÇğĞüÜöÖıİ_-]/g, '')
+      : 'Musteri';
     const safeDate = today.replace(/\//g, '-');
-    saveAs(new Blob([buffer]), `packing list - ${safeCustomerName} - ${safeDate}.xlsx`);
+    saveAs(new Blob([buffer]), `${safeCustomerName}_Packing_List_${safeDate}.xlsx`);
   };
 
   const addRow = () => setBoxes([...boxes, { id: Date.now(), orderId: '', range: '', type: 'SINGLE', size: '', lotRatio: '', lotSizes: 'S-M-L-XL', qtyPerBox: '', dimensions: defaultDims }]);
@@ -617,7 +646,10 @@ export default function PackingList() {
             )}
             {noRecord && custFilter && (
               <p className="text-[9px] font-bold text-neutral-400 uppercase tracking-widest">
-                {custFilter} için teslimat adresi kayıtlı değil — Müşteriler sayfasından ekleyin.
+                {noRecord === 'none' && `${custFilter} için Müşteriler sayfasında kayıt bulunamadı (isim aynı mı?) — kayıt ekleyin.`}
+                {noRecord === 'noDelivery' && `${custFilter} kaydında teslimat adresi boş — Müşteriler sayfasında "Yükleme / Teslimat Adresleri" alanını doldurun.`}
+                {noRecord === 'invoiceFallback' && `${custFilter} için teslimat adresi yok, fatura adresi kullanıldı.`}
+                {noRecord.startsWith('error:') && `Müşteri kayıtları okunamadı: ${noRecord.slice(6)}`}
               </p>
             )}
           </div>

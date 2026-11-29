@@ -35,7 +35,11 @@ export default function Customers() {
 
   useEffect(() => { load(); }, []);
 
-  const norm = (s) => String(s || '').trim().toLocaleLowerCase('tr-TR');
+  // Büyük/küçük harf ve Türkçe karakter farkını yok sayan eşleştirme
+  const norm = (s) => String(s || '')
+    .replace(/İ/g, 'i').replace(/I/g, 'i').replace(/ı/g, 'i')
+    .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '');
 
   // Siparişi olup henüz kaydı olmayan müşteriler
   const missing = useMemo(() => {
