@@ -436,9 +436,11 @@ export default function PackingList() {
     const deliveryRow = worksheet.addRow(['DELIVERY ADDRESS', consignee.address || '---']);
     const lastColNum = weighted ? 9 : 7;
     worksheet.mergeCells(deliveryRow.number, 2, deliveryRow.number, lastColNum);
-    deliveryRow.getCell(2).alignment = { horizontal: 'left', vertical: 'top', wrapText: true };
-    deliveryRow.getCell(1).alignment = { horizontal: 'left', vertical: 'top' };
-    deliveryRow.height = Math.max(18, Math.ceil(String(consignee.address || '').length / 95) * 15 + 3 + (String(consignee.address || '').split('\n').length - 1) * 15);
+    // Adres her zaman tek satır: satır sonları virgüle çevrilir, uzunsa hücreye sığacak şekilde küçülür
+    deliveryRow.getCell(2).value = String(consignee.address || '---').replace(/\s*[\r\n]+\s*/g, ', ');
+    deliveryRow.getCell(2).alignment = { horizontal: 'left', vertical: 'middle', wrapText: false, shrinkToFit: true };
+    deliveryRow.getCell(1).alignment = { horizontal: 'left', vertical: 'middle' };
+    deliveryRow.height = 18;
     worksheet.addRow([]);
 
     // Invoice / PO No — Made in Turkey'in altına (H5:I5, H6:I6)
@@ -534,10 +536,9 @@ export default function PackingList() {
         lc.value = label;
         lc.font = { bold: true, size: 11 };
         lc.alignment = { horizontal: 'right', vertical: 'middle' };
-        worksheet.mergeCells(r.number, lastCol - 1, r.number, lastCol);
-        [lastCol - 1, lastCol].forEach((c, i) => {
-          r.getCell(c).border = { top: manualBox, bottom: manualBox, left: i === 0 ? manualBox : undefined, right: i === 1 ? manualBox : undefined };
-        });
+        // Kutu: birleştirme YOK — iki hücreye ayrı ayrı 4 kenar çerçeve (birleşik hücrede kenar kayboluyordu)
+        r.getCell(lastCol - 1).border = { top: manualBox, bottom: manualBox, left: manualBox };
+        r.getCell(lastCol).border = { top: manualBox, bottom: manualBox, right: manualBox };
       });
     }
 
