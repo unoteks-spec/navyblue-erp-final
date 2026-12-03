@@ -11,7 +11,7 @@ import {
 } from '@dnd-kit/core';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 
-const NAVY = '#1e3a8a';
+const NAVY = '#14213d';
 
 const STAGES = [
   { key: 'kesimhanede', label: 'KESİMHANE', isFason: false },
@@ -42,22 +42,22 @@ function OrderCard({ order, stage, onOpenDetail }) {
       ref={setNodeRef}
       style={style}
       className={`bg-white rounded-xl shadow-sm border transition-all ${
-        needsWaybill ? 'border-red-300 ring-1 ring-red-50' : 'border-neutral-100'
+        needsWaybill ? 'border-red-300 ring-1 ring-red-50' : 'border-[#eee7d7]'
       } ${isDragging ? 'opacity-40' : ''}`}
     >
       <div className="flex items-center gap-1.5 p-2">
         <div
           {...listeners}
           {...attributes}
-          className="p-0.5 -ml-0.5 text-neutral-300 cursor-grab active:cursor-grabbing touch-none shrink-0"
+          className="p-0.5 -ml-0.5 text-[#d6cbb2] cursor-grab active:cursor-grabbing touch-none shrink-0"
         >
           <GripVertical size={13}/>
         </div>
 
-        <div className="w-8 h-8 rounded-lg overflow-hidden border border-neutral-100 shrink-0 bg-neutral-50 flex items-center justify-center">
+        <div className="w-8 h-8 rounded-lg overflow-hidden border border-[#eee7d7] shrink-0 bg-[#f8f4ea] flex items-center justify-center">
           {order.model_image
             ? <img src={order.model_image} className="w-full h-full object-cover" alt="model" draggable={false}/>
-            : <Hash size={13} className="text-neutral-200"/>}
+            : <Hash size={13} className="text-[#e6dcc6]"/>}
         </div>
 
         <div
@@ -65,7 +65,7 @@ function OrderCard({ order, stage, onOpenDetail }) {
           onClick={() => onOpenDetail(order)}
           title={`${order.article}${order.color ? ' — ' + order.color : ''}`}
         >
-          <div className="font-black text-[10.5px] text-neutral-900 tracking-tighter uppercase truncate leading-tight">
+          <div className="font-black text-[10.5px] text-[#14213d] tracking-tighter uppercase truncate leading-tight">
             {order.article}
           </div>
           {order.color && (
@@ -90,19 +90,19 @@ function StageColumn({ stage, index, orders, onOpenDetail }) {
   return (
     <div className="flex flex-col gap-3 min-w-64 snap-center h-full lg:min-w-0 lg:flex-1 lg:snap-none">
       <div className={`p-4 lg:p-3 rounded-xl border-b-2 transition-all shrink-0 ${
-        stage.key === 'yuklendi' ? 'text-white' : 'bg-white border-neutral-200 text-neutral-800'
+        stage.key === 'yuklendi' ? 'text-white' : 'bg-white border-[#e3dac7] text-[#1f2a44]'
       }`} style={stage.key === 'yuklendi' ? { background: NAVY, borderColor: NAVY } : {}}>
         <div className="flex justify-between items-center mb-0.5">
           <div className="text-[8px] font-black opacity-60 uppercase tracking-widest">AŞAMA {index + 1}</div>
-          <div className={`text-[10px] font-black px-2 py-0.5 rounded-full ${stage.key === 'yuklendi' ? 'bg-white/20' : 'bg-neutral-100 text-neutral-500'}`}>{orders.length}</div>
+          <div className={`text-[10px] font-black px-2 py-0.5 rounded-full ${stage.key === 'yuklendi' ? 'bg-white/20' : 'bg-[#f1ebdc] text-[#857a64]'}`}>{orders.length}</div>
         </div>
         <h3 className="text-xs md:text-sm lg:text-[11px] xl:text-xs font-black tracking-widest lg:tracking-wider uppercase truncate">{stage.label}</h3>
       </div>
 
       <div ref={setNodeRef} className={`flex-1 min-h-0 overflow-y-auto custom-scrollbar flex flex-col gap-2 p-2 lg:p-1.5 rounded-2xl border transition-all duration-200 ${
         isOver
-          ? 'bg-[#1e3a8a]/[0.06] border-[#1e3a8a]/40 shadow-inner'
-          : 'bg-neutral-50/70 border-neutral-100'
+          ? 'bg-[#14213d]/[0.06] border-[#14213d]/40 shadow-inner'
+          : 'bg-[#f8f4ea]/70 border-[#eee7d7]'
       }`}>
         {orders.map(order => (
           <OrderCard
@@ -141,7 +141,7 @@ function OrderDetailModal({ order, onClose, onSaveWaybill, onArchive }) {
   };
 
   return (
-    <div className="fixed inset-0 z-100 flex items-center justify-center bg-neutral-900/60 backdrop-blur-sm p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-100 flex items-center justify-center bg-[#14213d]/60 backdrop-blur-sm p-4" onClick={onClose}>
       <div className="bg-white w-full max-w-md max-h-[90vh] rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
 
         {/* HEADER */}
@@ -157,10 +157,10 @@ function OrderDetailModal({ order, onClose, onSaveWaybill, onArchive }) {
 
           {/* RESİM + BİLGİLER */}
           <div className="flex gap-4">
-            <div className="w-24 h-28 rounded-xl overflow-hidden border border-neutral-100 bg-neutral-50 flex items-center justify-center shrink-0">
+            <div className="w-24 h-28 rounded-xl overflow-hidden border border-[#eee7d7] bg-[#f8f4ea] flex items-center justify-center shrink-0">
               {order.model_image
                 ? <img src={order.model_image} className="w-full h-full object-cover" alt="model"/>
-                : <Hash size={24} className="text-neutral-200"/>}
+                : <Hash size={24} className="text-[#e6dcc6]"/>}
             </div>
             <div className="flex-1 space-y-2 min-w-0">
               {[
@@ -170,9 +170,9 @@ function OrderDetailModal({ order, onClose, onSaveWaybill, onArchive }) {
                 { label: 'Kesilen', value: `${totalQty} Adet`, icon: Calculator },
               ].map(f => (
                 <div key={f.label} className="flex items-center gap-2">
-                  <f.icon size={12} className="text-neutral-300 shrink-0"/>
-                  <span className="text-[9px] font-black text-neutral-400 uppercase tracking-widest w-14 shrink-0">{f.label}</span>
-                  <span className="text-xs font-black text-neutral-800 uppercase truncate">{f.value}</span>
+                  <f.icon size={12} className="text-[#d6cbb2] shrink-0"/>
+                  <span className="text-[9px] font-black text-[#a89d86] uppercase tracking-widest w-14 shrink-0">{f.label}</span>
+                  <span className="text-xs font-black text-[#1f2a44] uppercase truncate">{f.value}</span>
                 </div>
               ))}
             </div>
@@ -180,21 +180,21 @@ function OrderDetailModal({ order, onClose, onSaveWaybill, onArchive }) {
 
           {/* İRSALİYE BÖLÜMÜ — sadece fason aşamalarda */}
           {stage.isFason && (
-            <div className="border-t border-neutral-100 pt-4">
-              <p className="text-[9px] font-black text-neutral-400 uppercase tracking-widest mb-3">Fason / İrsaliye Takibi</p>
+            <div className="border-t border-[#eee7d7] pt-4">
+              <p className="text-[9px] font-black text-[#a89d86] uppercase tracking-widest mb-3">Fason / İrsaliye Takibi</p>
 
               {!order.waybill_tracking_active ? (
                 <button
                   onClick={() => onSaveWaybill(order.id, 'START_TRACKING')}
-                  className="w-full py-3 bg-neutral-50 rounded-xl text-[10px] font-black uppercase flex items-center justify-center gap-2 border border-neutral-200 hover:bg-neutral-100 transition-all"
+                  className="w-full py-3 bg-[#f8f4ea] rounded-xl text-[10px] font-black uppercase flex items-center justify-center gap-2 border border-[#e3dac7] hover:bg-[#f1ebdc] transition-all"
                   style={{ color: NAVY }}
                 >
                   <Truck size={14}/> Atölyeye Sevk Et (Fason)
                 </button>
               ) : order.is_waybill_issued && !editingWaybill ? (
-                <div className="p-3 rounded-xl bg-neutral-100 border border-neutral-200 space-y-1.5">
+                <div className="p-3 rounded-xl bg-[#f1ebdc] border border-[#e3dac7] space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-neutral-700 font-black text-[10px] uppercase">
+                    <div className="flex items-center gap-2 text-[#4a4233] font-black text-[10px] uppercase">
                       <ClipboardCheck size={14}/> İrsaliye: {order.current_waybill_no}
                     </div>
                     <button
@@ -203,23 +203,23 @@ function OrderDetailModal({ order, onClose, onSaveWaybill, onArchive }) {
                         setWorkshopInput(order.current_workshop_name || '');
                         setEditingWaybill(true);
                       }}
-                      className="p-1.5 text-neutral-400 hover:text-neutral-700 transition-colors"
+                      className="p-1.5 text-[#a89d86] hover:text-[#4a4233] transition-colors"
                       title="İrsaliye No / Atölye Düzelt"
                     >
                       <Pencil size={14}/>
                     </button>
                   </div>
                   {order.current_workshop_name && (
-                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-neutral-500 uppercase">
+                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-[#857a64] uppercase">
                       <Truck size={11}/> {order.current_workshop_name}
                     </div>
                   )}
                 </div>
               ) : (
-                <div className={`p-3 rounded-xl border border-dashed ${editingWaybill ? 'bg-neutral-100 border-neutral-300' : 'bg-red-50 border-red-100'} space-y-2`}>
+                <div className={`p-3 rounded-xl border border-dashed ${editingWaybill ? 'bg-[#f1ebdc] border-[#d3c8b0]' : 'bg-red-50 border-red-100'} space-y-2`}>
                   <div className="flex items-center gap-1.5 text-[10px] font-black uppercase">
                     {editingWaybill
-                      ? <span className="text-neutral-700 flex items-center gap-1"><Pencil size={12}/> İrsaliye / Atölye Düzelt</span>
+                      ? <span className="text-[#4a4233] flex items-center gap-1"><Pencil size={12}/> İrsaliye / Atölye Düzelt</span>
                       : <span className="text-red-600 flex items-center gap-1 animate-pulse"><AlertCircle size={12}/> İrsaliye Bekliyor</span>
                     }
                   </div>
@@ -229,22 +229,22 @@ function OrderDetailModal({ order, onClose, onSaveWaybill, onArchive }) {
                     defaultValue={editingWaybill ? waybillInput : ''}
                     placeholder="İrsaliye No"
                     id="modal-waybill-input"
-                    className="w-full bg-white border border-neutral-200 rounded-lg px-3 py-2 text-xs font-bold outline-none focus:ring-1 focus:ring-neutral-300"
+                    className="w-full bg-white border border-[#e3dac7] rounded-lg px-3 py-2 text-xs font-bold outline-none focus:ring-1 focus:ring-[#d3c8b0]"
                   />
                   <input
                     type="text"
                     defaultValue={editingWaybill ? workshopInput : ''}
                     placeholder="Atölye Adı (opsiyonel)"
                     id="modal-workshop-input"
-                    className="w-full bg-white border border-neutral-200 rounded-lg px-3 py-2 text-xs font-bold outline-none focus:ring-1 focus:ring-neutral-300"
+                    className="w-full bg-white border border-[#e3dac7] rounded-lg px-3 py-2 text-xs font-bold outline-none focus:ring-1 focus:ring-[#d3c8b0]"
                     onKeyDown={(e) => { if (e.key === 'Enter') handleSave(); }}
                   />
                   <div className="flex gap-2">
-                    <button onClick={handleSave} className="flex-1 bg-[#1e3a8a] text-white py-2 rounded-lg text-[10px] font-black uppercase flex items-center justify-center gap-1.5 hover:bg-[#1e40af] transition-all">
+                    <button onClick={handleSave} className="flex-1 bg-[#14213d] text-white py-2 rounded-lg text-[10px] font-black uppercase flex items-center justify-center gap-1.5 hover:bg-[#22345c] transition-all">
                       <Check size={13}/> Kaydet
                     </button>
                     {editingWaybill && (
-                      <button onClick={() => setEditingWaybill(false)} className="px-4 bg-neutral-200 text-neutral-600 py-2 rounded-lg text-[10px] font-black uppercase">
+                      <button onClick={() => setEditingWaybill(false)} className="px-4 bg-[#e6dcc6] text-[#645b48] py-2 rounded-lg text-[10px] font-black uppercase">
                         Vazgeç
                       </button>
                     )}
@@ -256,10 +256,10 @@ function OrderDetailModal({ order, onClose, onSaveWaybill, onArchive }) {
 
           {/* ARŞİVLE — sadece YÜKLENDİ aşamasında */}
           {stage.key === 'yuklendi' && (
-            <div className="border-t border-neutral-100 pt-4">
+            <div className="border-t border-[#eee7d7] pt-4">
               <button
                 onClick={() => onArchive(order)}
-                className="w-full py-3 bg-[#1e3a8a] text-white rounded-xl text-[10px] font-black uppercase flex items-center justify-center gap-2 hover:bg-[#1e40af] transition-all tracking-widest"
+                className="w-full py-3 bg-[#14213d] text-white rounded-xl text-[10px] font-black uppercase flex items-center justify-center gap-2 hover:bg-[#22345c] transition-all tracking-widest"
               >
                 SEVKİYATI TAMAMLA VE ARŞİVLE <Archive size={14}/>
               </button>
@@ -268,7 +268,7 @@ function OrderDetailModal({ order, onClose, onSaveWaybill, onArchive }) {
         </div>
 
         {/* FOOTER */}
-        <div className="p-4 border-t border-neutral-100 shrink-0">
+        <div className="p-4 border-t border-[#eee7d7] shrink-0">
           <button onClick={onClose} className="w-full py-3 text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:opacity-90 transition-opacity" style={{ background: NAVY }}>
             Kapat
           </button>
@@ -468,13 +468,13 @@ export default function ProductionTrack() {
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-4 mb-4">
         <div>
-          <p className="text-[10px] font-black text-neutral-400 uppercase tracking-[0.3em]">Sürükle-Bırak ile Aşama Yönetimi</p>
-          <h1 className="text-2xl md:text-3xl font-black text-neutral-900 tracking-tighter leading-none mt-1">Üretim Akışı</h1>
+          <p className="text-[10px] font-black text-[#a89d86] uppercase tracking-[0.3em]">Sürükle-Bırak ile Aşama Yönetimi</p>
+          <h1 className="text-2xl md:text-3xl font-black text-[#14213d] tracking-tighter leading-none mt-1">Üretim Akışı</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <div className="border border-neutral-200 px-4 py-2 rounded-xl flex items-center gap-2">
-            <PackageCheck size={14} className="text-neutral-500"/>
-            <span className="text-[10px] font-black text-neutral-900 uppercase">Aktif İş: {visibleOrders.length}</span>
+          <div className="border border-[#e3dac7] px-4 py-2 rounded-xl flex items-center gap-2">
+            <PackageCheck size={14} className="text-[#857a64]"/>
+            <span className="text-[10px] font-black text-[#14213d] uppercase">Aktif İş: {visibleOrders.length}</span>
           </div>
           <div className="bg-red-50 px-4 py-2 rounded-xl border border-red-100 flex items-center gap-2">
             <AlertCircle size={14} className="text-red-600 animate-pulse"/>
@@ -485,7 +485,7 @@ export default function ProductionTrack() {
           <button
             onClick={() => setHideEmpty(!hideEmpty)}
             className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase border transition-all ${
-              hideEmpty ? 'text-white border-transparent' : 'bg-white text-neutral-500 border-neutral-200 hover:border-neutral-400'
+              hideEmpty ? 'text-white border-transparent' : 'bg-white text-[#857a64] border-[#e3dac7] hover:border-[#bcb098]'
             }`}
             style={hideEmpty ? { background: NAVY } : {}}
           >
@@ -506,7 +506,7 @@ export default function ProductionTrack() {
           style={{ height: 'calc(100dvh - 245px)', minHeight: '420px' }}
         >
           {loading ? (
-            <div className="py-20 text-center text-neutral-300 font-black text-[10px] animate-pulse uppercase tracking-widest w-full">
+            <div className="py-20 text-center text-[#d6cbb2] font-black text-[10px] animate-pulse uppercase tracking-widest w-full">
               Veriler Alınıyor...
             </div>
           ) : (
@@ -524,14 +524,14 @@ export default function ProductionTrack() {
 
         <DragOverlay>
           {activeDragOrder && (
-            <div className="bg-white rounded-xl shadow-2xl border border-neutral-200 p-2 flex items-center gap-2 w-56 opacity-95">
-              <div className="w-9 h-9 rounded-lg overflow-hidden border border-neutral-100 shrink-0 bg-neutral-50 flex items-center justify-center">
+            <div className="bg-white rounded-xl shadow-2xl border border-[#e3dac7] p-2 flex items-center gap-2 w-56 opacity-95">
+              <div className="w-9 h-9 rounded-lg overflow-hidden border border-[#eee7d7] shrink-0 bg-[#f8f4ea] flex items-center justify-center">
                 {activeDragOrder.model_image
                   ? <img src={activeDragOrder.model_image} className="w-full h-full object-cover" alt="model"/>
-                  : <Hash size={14} className="text-neutral-200"/>}
+                  : <Hash size={14} className="text-[#e6dcc6]"/>}
               </div>
               <div className="min-w-0">
-                <div className="font-black text-[10.5px] text-neutral-900 uppercase truncate">{activeDragOrder.article}</div>
+                <div className="font-black text-[10.5px] text-[#14213d] uppercase truncate">{activeDragOrder.article}</div>
                 <div className="text-[8.5px] font-black uppercase truncate" style={{ color: NAVY }}>{activeDragOrder.color || activeDragOrder.customer}</div>
               </div>
             </div>

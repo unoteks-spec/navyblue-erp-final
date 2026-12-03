@@ -2,7 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { supabase } from '../api/orderService';
 import { Plus, Trash2, Save, X, MapPin, Building2, Loader2 } from 'lucide-react';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#14213d';
 
 const emptyForm = () => ({
   id: null,
@@ -91,8 +91,8 @@ export default function Customers() {
     <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-8 pb-32">
       <div className="flex items-center justify-between pt-4">
         <div>
-          <p className="text-[10px] font-black text-neutral-400 uppercase tracking-[0.3em]">Navy Blue ERP</p>
-          <h1 className="text-2xl md:text-3xl font-black text-neutral-900 tracking-tighter leading-none mt-1">Müşteriler</h1>
+          <p className="text-[10px] font-black text-[#a89d86] uppercase tracking-[0.3em]">Navy Blue ERP</p>
+          <h1 className="text-2xl md:text-3xl font-black text-[#14213d] tracking-tighter leading-none mt-1">Müşteriler</h1>
         </div>
         <button onClick={() => setForm(emptyForm())}
           className="flex items-center gap-2 px-6 py-3 text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:opacity-90 transition-opacity"
@@ -108,12 +108,12 @@ export default function Customers() {
       )}
 
       {missing.length > 0 && (
-        <div className="border border-neutral-200 rounded-2xl p-5 space-y-3">
-          <p className="text-[9px] font-black text-neutral-400 uppercase tracking-widest">Siparişi var, kaydı yok</p>
+        <div className="border border-[#e3dac7] rounded-2xl p-5 space-y-3">
+          <p className="text-[9px] font-black text-[#a89d86] uppercase tracking-widest">Siparişi var, kaydı yok</p>
           <div className="flex flex-wrap gap-2">
             {missing.map(n => (
               <button key={n} onClick={() => setForm({ ...emptyForm(), name: n })}
-                className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border bg-neutral-50 text-neutral-600 border-neutral-200 hover:border-neutral-900 transition-all flex items-center gap-1.5">
+                className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border bg-[#f8f4ea] text-[#645b48] border-[#e3dac7] hover:border-[#14213d] transition-all flex items-center gap-1.5">
                 <Plus size={12}/> {n}
               </button>
             ))}
@@ -122,9 +122,9 @@ export default function Customers() {
       )}
 
       {loading ? (
-        <div className="text-center py-20 text-neutral-300 font-black text-[10px] uppercase animate-pulse">Yükleniyor...</div>
+        <div className="text-center py-20 text-[#d6cbb2] font-black text-[10px] uppercase animate-pulse">Yükleniyor...</div>
       ) : customers.length === 0 ? (
-        <div className="text-center py-20 border border-dashed border-neutral-200 rounded-2xl text-neutral-300 font-black text-[10px] uppercase">
+        <div className="text-center py-20 border border-dashed border-[#e3dac7] rounded-2xl text-[#d6cbb2] font-black text-[10px] uppercase">
           Henüz müşteri kaydı yok
         </div>
       ) : (
@@ -132,28 +132,28 @@ export default function Customers() {
           {customers.map(c => {
             const dels = Array.isArray(c.delivery_addresses) ? c.delivery_addresses : [];
             return (
-              <div key={c.id} className="bg-white border border-neutral-100 rounded-2xl p-5 flex flex-col md:flex-row justify-between gap-4">
+              <div key={c.id} className="bg-white border border-[#eee7d7] rounded-2xl p-5 flex flex-col md:flex-row justify-between gap-4">
                 <div className="flex items-start gap-4 flex-1 min-w-0">
                   <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-white" style={{ background: NAVY }}><Building2 size={18}/></div>
                   <div className="min-w-0 space-y-2">
-                    <div className="font-black text-neutral-900 uppercase tracking-tight">{c.name}</div>
+                    <div className="font-black text-[#14213d] uppercase tracking-tight">{c.name}</div>
                     <div>
-                      <span className="text-[8px] font-black text-neutral-400 uppercase tracking-widest">Fatura Adresi</span>
-                      <p className="text-xs font-bold text-neutral-600 whitespace-pre-line">{c.invoice_address || <span className="text-neutral-300">—</span>}</p>
+                      <span className="text-[8px] font-black text-[#a89d86] uppercase tracking-widest">Fatura Adresi</span>
+                      <p className="text-xs font-bold text-[#645b48] whitespace-pre-line">{c.invoice_address || <span className="text-[#d6cbb2]">—</span>}</p>
                     </div>
                     <div>
-                      <span className="text-[8px] font-black text-neutral-400 uppercase tracking-widest">Yükleme / Teslimat Adresi</span>
-                      {dels.length === 0 ? <p className="text-xs font-bold text-neutral-300">—</p> : dels.map((a, i) => (
-                        <p key={i} className="text-xs font-bold text-neutral-600 whitespace-pre-line flex gap-1.5">
-                          <MapPin size={12} className="mt-0.5 shrink-0 text-neutral-400"/>
-                          <span>{a.label && <span className="font-black text-neutral-900">{a.label}: </span>}{a.address}</span>
+                      <span className="text-[8px] font-black text-[#a89d86] uppercase tracking-widest">Yükleme / Teslimat Adresi</span>
+                      {dels.length === 0 ? <p className="text-xs font-bold text-[#d6cbb2]">—</p> : dels.map((a, i) => (
+                        <p key={i} className="text-xs font-bold text-[#645b48] whitespace-pre-line flex gap-1.5">
+                          <MapPin size={12} className="mt-0.5 shrink-0 text-[#a89d86]"/>
+                          <span>{a.label && <span className="font-black text-[#14213d]">{a.label}: </span>}{a.address}</span>
                         </p>
                       ))}
                     </div>
                   </div>
                 </div>
                 <div className="flex gap-2 shrink-0 md:self-center">
-                  <button onClick={() => openEdit(c)} className="px-4 py-2.5 bg-neutral-50 text-neutral-700 rounded-xl font-black text-[10px] uppercase border border-neutral-200 hover:bg-neutral-100 transition-all">Düzenle</button>
+                  <button onClick={() => openEdit(c)} className="px-4 py-2.5 bg-[#f8f4ea] text-[#4a4233] rounded-xl font-black text-[10px] uppercase border border-[#e3dac7] hover:bg-[#f1ebdc] transition-all">Düzenle</button>
                   <button onClick={() => handleDelete(c)} className="px-4 py-2.5 bg-red-50 text-red-600 rounded-xl font-black text-[10px] uppercase border border-red-100 hover:bg-red-600 hover:text-white transition-all"><Trash2 size={14}/></button>
                 </div>
               </div>
@@ -163,7 +163,7 @@ export default function Customers() {
       )}
 
       {form && (
-        <div className="fixed inset-0 z-50 bg-neutral-900/60 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-[#14213d]/60 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
           <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl my-6 overflow-hidden">
             <div className="p-6 text-white flex items-center justify-between" style={{ background: NAVY }}>
               <h2 className="text-sm font-black uppercase tracking-tight">{form.id ? 'Müşteriyi Düzenle' : 'Yeni Müşteri'}</h2>
@@ -171,48 +171,48 @@ export default function Customers() {
             </div>
             <div className="p-6 space-y-5">
               <div className="space-y-1">
-                <label className="text-[9px] font-black text-neutral-400 uppercase tracking-widest">Müşteri Adı (siparişlerdeki ile aynı yazılmalı)</label>
+                <label className="text-[9px] font-black text-[#a89d86] uppercase tracking-widest">Müşteri Adı (siparişlerdeki ile aynı yazılmalı)</label>
                 <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
-                  className="w-full h-11 px-3 bg-neutral-50 border border-neutral-200 rounded-xl text-sm font-bold outline-none uppercase" />
+                  className="w-full h-11 px-3 bg-[#f8f4ea] border border-[#e3dac7] rounded-xl text-sm font-bold outline-none uppercase" />
               </div>
               <div className="space-y-1">
-                <label className="text-[9px] font-black text-neutral-400 uppercase tracking-widest">Fatura Adresi</label>
+                <label className="text-[9px] font-black text-[#a89d86] uppercase tracking-widest">Fatura Adresi</label>
                 <textarea value={form.invoice_address} onChange={e => setForm({ ...form, invoice_address: e.target.value })} rows={3}
-                  className="w-full px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-sm font-bold outline-none resize-none" />
+                  className="w-full px-3 py-2 bg-[#f8f4ea] border border-[#e3dac7] rounded-xl text-sm font-bold outline-none resize-none" />
               </div>
               <div className="space-y-2">
-                <label className="text-[9px] font-black text-neutral-400 uppercase tracking-widest">Yükleme / Teslimat Adresleri (ilki varsayılan)</label>
+                <label className="text-[9px] font-black text-[#a89d86] uppercase tracking-widest">Yükleme / Teslimat Adresleri (ilki varsayılan)</label>
                 {form.delivery_addresses.map((a, i) => (
                   <div key={i} className="flex gap-2 items-start">
                     <input value={a.label} onChange={e => setAddr(i, 'label', e.target.value)} placeholder="Etiket (örn. Depo)"
-                      className="w-36 h-11 px-3 bg-neutral-50 border border-neutral-200 rounded-xl text-xs font-bold outline-none shrink-0" />
+                      className="w-36 h-11 px-3 bg-[#f8f4ea] border border-[#e3dac7] rounded-xl text-xs font-bold outline-none shrink-0" />
                     <textarea value={a.address} onChange={e => setAddr(i, 'address', e.target.value)} rows={2} placeholder="Adres..."
-                      className="flex-1 px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-sm font-bold outline-none resize-none" />
+                      className="flex-1 px-3 py-2 bg-[#f8f4ea] border border-[#e3dac7] rounded-xl text-sm font-bold outline-none resize-none" />
                     {form.delivery_addresses.length > 1 && (
                       <button onClick={() => setForm({ ...form, delivery_addresses: form.delivery_addresses.filter((_, idx) => idx !== i) })}
-                        className="p-2.5 text-neutral-300 hover:text-red-500 transition-colors"><Trash2 size={16}/></button>
+                        className="p-2.5 text-[#d6cbb2] hover:text-red-500 transition-colors"><Trash2 size={16}/></button>
                     )}
                   </div>
                 ))}
                 <button onClick={() => setForm({ ...form, delivery_addresses: [...form.delivery_addresses, { label: '', address: '' }] })}
-                  className="flex items-center gap-2 px-4 py-2 bg-neutral-50 rounded-xl text-[10px] font-black uppercase border border-neutral-200 hover:bg-neutral-100 transition-all">
+                  className="flex items-center gap-2 px-4 py-2 bg-[#f8f4ea] rounded-xl text-[10px] font-black uppercase border border-[#e3dac7] hover:bg-[#f1ebdc] transition-all">
                   <Plus size={14}/> Adres Ekle
                 </button>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[9px] font-black text-neutral-400 uppercase tracking-widest">İletişim</label>
+                  <label className="text-[9px] font-black text-[#a89d86] uppercase tracking-widest">İletişim</label>
                   <input value={form.contact} onChange={e => setForm({ ...form, contact: e.target.value })}
-                    className="w-full h-11 px-3 bg-neutral-50 border border-neutral-200 rounded-xl text-sm font-bold outline-none" />
+                    className="w-full h-11 px-3 bg-[#f8f4ea] border border-[#e3dac7] rounded-xl text-sm font-bold outline-none" />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[9px] font-black text-neutral-400 uppercase tracking-widest">Not</label>
+                  <label className="text-[9px] font-black text-[#a89d86] uppercase tracking-widest">Not</label>
                   <input value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })}
-                    className="w-full h-11 px-3 bg-neutral-50 border border-neutral-200 rounded-xl text-sm font-bold outline-none" />
+                    className="w-full h-11 px-3 bg-[#f8f4ea] border border-[#e3dac7] rounded-xl text-sm font-bold outline-none" />
                 </div>
               </div>
               <div className="flex gap-3 pt-2">
-                <button onClick={() => setForm(null)} className="flex-1 py-3 bg-neutral-100 rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-neutral-200 transition-colors">İptal</button>
+                <button onClick={() => setForm(null)} className="flex-1 py-3 bg-[#f1ebdc] rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-[#e6dcc6] transition-colors">İptal</button>
                 <button onClick={handleSave} disabled={saving}
                   className="flex-1 py-3 text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:opacity-90 transition-opacity flex items-center justify-center gap-2 disabled:opacity-60"
                   style={{ background: NAVY }}>

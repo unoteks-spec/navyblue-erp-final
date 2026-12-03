@@ -5,11 +5,11 @@ import html2canvas from 'html2canvas';
 import { SIZE_ORDER } from '../../constants/sizes';
 
 // Ortak marka kimliği — Unoteks tarzı kurumsal estetik
-const NAVY = '#1e3a8a';
-const NAVY_DARK = '#172554';
-const GRAY = '#6e6e73';
-const LIGHT_GRAY = '#8e8e93';
-const BORDER = '#e5e5ea';
+const NAVY = '#14213d';
+const NAVY_DARK = '#0c1428';
+const GRAY = '#857a64';
+const LIGHT_GRAY = '#a89d86';
+const BORDER = '#e3dac7';
 const FONT = "'Helvetica Neue', Helvetica, Arial, sans-serif";
 
 export default function CuttingOrderPrint({ order, onClose }) {
@@ -120,8 +120,8 @@ export default function CuttingOrderPrint({ order, onClose }) {
           onClick={onClose}
           style={{
             background: '#fff',
-            color: '#3a3a3c',
-            border: '1.5px solid #e5e5ea',
+            color: '#4a4233',
+            border: '1.5px solid #e3dac7',
             borderRadius: '10px',
             padding: '12px 14px',
             cursor: 'pointer',
@@ -136,7 +136,7 @@ export default function CuttingOrderPrint({ order, onClose }) {
         ref={printRef}
         style={{
           backgroundColor: '#ffffff',
-          color: '#1e3a8a',
+          color: '#14213d',
           width: '210mm',
           minHeight: '297mm',
           fontFamily: FONT,
@@ -173,7 +173,7 @@ export default function CuttingOrderPrint({ order, onClose }) {
               fontWeight: '800',
               letterSpacing: '-0.02em',
               lineHeight: '1.05',
-              color: '#1e3a8a',
+              color: '#14213d',
               marginBottom: '4px',
             }}>
               Kesim Emri
@@ -184,7 +184,7 @@ export default function CuttingOrderPrint({ order, onClose }) {
               color: GRAY,
               marginBottom: '14px',
             }}>
-              Sipariş No: <span style={{ fontWeight: '700', color: '#1e3a8a' }}>{order.order_no}</span>
+              Sipariş No: <span style={{ fontWeight: '700', color: '#14213d' }}>{order.order_no}</span>
             </div>
 
             {/* Bilgi tablosu — eski konumu */}
@@ -210,7 +210,7 @@ export default function CuttingOrderPrint({ order, onClose }) {
                     <td style={{
                       fontSize: '12px',
                       fontWeight: '600',
-                      color: '#1e3a8a',
+                      color: '#14213d',
                     }}>{value || '—'}</td>
                   </tr>
                 ))}
@@ -228,7 +228,7 @@ export default function CuttingOrderPrint({ order, onClose }) {
                 ARTİKEL NO
               </div>
             </div>
-            <div style={{ width: '150px', height: '150px', border: `1px solid ${BORDER}`, borderRadius: '8px', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f5f5f7' }}>
+            <div style={{ width: '150px', height: '150px', border: `1px solid ${BORDER}`, borderRadius: '8px', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f6f1e6' }}>
               {order.model_image ? (
                 <img src={order.model_image} style={{ maxWidth: '95%', maxHeight: '95%', objectFit: 'contain' }} alt="Model" />
               ) : (
@@ -270,8 +270,8 @@ export default function CuttingOrderPrint({ order, onClose }) {
             <tbody>
               {fabrics.map((f, i) => (
                 <tr key={i} style={{ borderBottom: `1px solid ${BORDER}` }}>
-                  <td style={{ padding: '10px 0', fontSize: '12px', fontWeight: '600', color: '#1e3a8a' }}>{f.kind}</td>
-                  <td style={{ padding: '10px 0', fontSize: '12px', fontWeight: '500', color: '#3a3a3c' }}>{f.color || order.color}</td>
+                  <td style={{ padding: '10px 0', fontSize: '12px', fontWeight: '600', color: '#14213d' }}>{f.kind}</td>
+                  <td style={{ padding: '10px 0', fontSize: '12px', fontWeight: '500', color: '#4a4233' }}>{f.color || order.color}</td>
                   <td style={{ padding: '10px 0', fontSize: '12px', fontWeight: '700', color: NAVY, textAlign: 'right' }}>{f.perPieceKg} {f.unit}</td>
                 </tr>
               ))}
@@ -304,7 +304,7 @@ export default function CuttingOrderPrint({ order, onClose }) {
                   color: LIGHT_GRAY,
                   width: '110px',
                   border: `1px solid ${BORDER}`,
-                  background: '#f5f5f7',
+                  background: '#f6f1e6',
                 }}>Aşama</th>
                 {sortedSizes.map(s => (
                   <th key={s} style={{
@@ -312,9 +312,9 @@ export default function CuttingOrderPrint({ order, onClose }) {
                     fontSize: '10px',
                     fontWeight: '700',
                     textAlign: 'center',
-                    color: '#1e3a8a',
+                    color: '#14213d',
                     border: `1px solid ${BORDER}`,
-                    background: '#f5f5f7',
+                    background: '#f6f1e6',
                   }}>{getDisplayLabel(s)}</th>
                 ))}
                 <th style={{
@@ -333,16 +333,16 @@ export default function CuttingOrderPrint({ order, onClose }) {
             </thead>
             <tbody style={{ fontSize: '12px' }}>
               <tr>
-                <td style={{ padding: '10px 8px', fontSize: '10px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#3a3a3c', border: `1px solid ${BORDER}` }}>Sipariş</td>
+                <td style={{ padding: '10px 8px', fontSize: '10px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#4a4233', border: `1px solid ${BORDER}` }}>Sipariş</td>
                 {sortedSizes.map(s => (
-                  <td key={s} style={{ padding: '10px 4px', textAlign: 'center', fontWeight: '500', color: '#3a3a3c', border: `1px solid ${BORDER}` }}>{order.qty_by_size[s]}</td>
+                  <td key={s} style={{ padding: '10px 4px', textAlign: 'center', fontWeight: '500', color: '#4a4233', border: `1px solid ${BORDER}` }}>{order.qty_by_size[s]}</td>
                 ))}
-                <td style={{ padding: '10px 8px', textAlign: 'center', fontWeight: '700', color: '#1e3a8a', border: `1px solid ${BORDER}` }}>{totalSiparis}</td>
+                <td style={{ padding: '10px 8px', textAlign: 'center', fontWeight: '700', color: '#14213d', border: `1px solid ${BORDER}` }}>{totalSiparis}</td>
               </tr>
               <tr>
-                <td style={{ padding: '10px 8px', fontSize: '10px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#3a3a3c', border: `1px solid ${BORDER}` }}>Plan (+%{extraPercent})</td>
+                <td style={{ padding: '10px 8px', fontSize: '10px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#4a4233', border: `1px solid ${BORDER}` }}>Plan (+%{extraPercent})</td>
                 {sortedSizes.map(s => (
-                  <td key={s} style={{ padding: '10px 4px', textAlign: 'center', fontWeight: '700', color: '#1e3a8a', border: `1px solid ${BORDER}` }}>{plannedQtys[s]}</td>
+                  <td key={s} style={{ padding: '10px 4px', textAlign: 'center', fontWeight: '700', color: '#14213d', border: `1px solid ${BORDER}` }}>{plannedQtys[s]}</td>
                 ))}
                 <td style={{ padding: '10px 8px', textAlign: 'center', fontWeight: '800', color: '#fff', fontSize: '13px', background: NAVY, border: `1px solid ${NAVY}` }}>{sumOfPlanned}</td>
               </tr>
@@ -374,7 +374,7 @@ export default function CuttingOrderPrint({ order, onClose }) {
                 minHeight: '70px',
                 fontSize: '11.5px',
                 fontWeight: '500',
-                color: '#3a3a3c',
+                color: '#4a4233',
                 lineHeight: '1.5',
               }}>
                 {order.post_processes || 'Belirtilmiş özel bir talimat bulunmamaktadır.'}
