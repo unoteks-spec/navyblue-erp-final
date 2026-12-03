@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pipette, Scale, Boxes } from 'lucide-react';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#1e3a8a';
 
 export default function FabricRequirement({ order }) {
   const extraPercent = Number(order.extra_percent) || 0;

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { supabase } from '../api/orderService';
 import { Lock, Mail, ArrowRight, ShieldCheck } from 'lucide-react';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#1e3a8a';
 
 export default function Login() {
   const [loading, setLoading] = useState(false);

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Search, X, Hash, User } from 'lucide-react';
 import { getRecentOrders } from '../../api/orderService';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#1e3a8a';
 
 export default function AddOrderModal({ isOpen, onClose, onSelect }) {
   const [orders, setOrders] = useState([]);

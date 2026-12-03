@@ -4,7 +4,7 @@ import { ClipboardList, Search, FileSpreadsheet } from 'lucide-react';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#1e3a8a';
 
 const STAGE_LABELS = {
   kesimhanede:   'KESİMHANE',
@@ -105,7 +105,7 @@ export default function WaybillHistory() {
     const titleCell = worksheet.getCell('A1');
     titleCell.value = 'İRSALİYE GEÇMİŞİ';
     titleCell.font = { size: 16, bold: true, color: { argb: 'FFFFFFFF' } };
-    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D1D1F' } };
+    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
     titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
 
     worksheet.addRow([]);
@@ -115,7 +115,7 @@ export default function WaybillHistory() {
     header.eachCell((cell) => {
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
       cell.font = { bold: true, color: { argb: 'FF8E8E93' }, size: 9 };
-      cell.border = { bottom: { style: 'medium', color: { argb: 'FF1D1D1F' } } };
+      cell.border = { bottom: { style: 'medium', color: { argb: 'FF1E3A8A' } } };
       cell.alignment = { horizontal: 'center', vertical: 'middle' };
     });
 
@@ -159,7 +159,7 @@ export default function WaybillHistory() {
         <button
           onClick={exportToExcel}
           disabled={filtered.length === 0}
-          className="flex items-center gap-2 bg-neutral-100 text-neutral-700 px-5 py-3 rounded-xl font-black text-[10px] uppercase border border-neutral-200 hover:bg-neutral-700 hover:text-white transition-all disabled:opacity-40 disabled:hover:bg-neutral-100 disabled:hover:text-neutral-700"
+          className="flex items-center gap-2 bg-neutral-100 text-neutral-700 px-5 py-3 rounded-xl font-black text-[10px] uppercase border border-neutral-200 hover:bg-[#1e40af] hover:text-white transition-all disabled:opacity-40 disabled:hover:bg-neutral-100 disabled:hover:text-neutral-700"
         >
           <FileSpreadsheet size={16}/> Excel'e Aktar
         </button>

@@ -3,7 +3,7 @@ import { X, Scissors, Calculator } from 'lucide-react';
 import { updateCuttingResults } from '../../api/orderService';
 import { SIZE_ORDER } from '../../constants/sizes';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#1e3a8a';
 
 export default function CuttingResultModal({ order, onClose, onSuccess }) {
   const [loading, setLoading] = useState(false);

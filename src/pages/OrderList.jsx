@@ -11,7 +11,7 @@ import CuttingOrderModal from '../components/orders/CuttingOrderModal';
 import CuttingOrderPrint from '../components/orders/CuttingOrderPrint';
 import CuttingResultModal from '../components/orders/CuttingResultModal';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#1e3a8a';
 
 // ───────────── SİPARİŞ DETAYI PDF ÜRETİCİ ─────────────
 const trClean = (str) => {
@@ -58,7 +58,7 @@ const loadImageForPdf = async (url) => {
 };
 
 const generateOrderDetailPdf = async ({ order, stageLabel, orderQty, cutQty, sizes, cutBySize, labelFn, mode = 'save', printWindow = null, preloadedImage = null }) => {
-  const NAVY_RGB = [29, 29, 31];
+  const NAVY_RGB = [30, 58, 138];
   const GRAY_TEXT = [58, 58, 60];
   const GRAY_LIGHT = [142, 142, 147];
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -197,7 +197,7 @@ const generateOrderDetailPdf = async ({ order, stageLabel, orderQty, cutQty, siz
       if (data.section === 'body' && data.row.index === 2 && data.column.index > 0) {
         const v = Number(String(data.cell.raw).replace('+', ''));
         data.cell.styles.fontStyle = 'bold';
-        data.cell.styles.textColor = v === 0 ? [199, 199, 204] : v > 0 ? [29, 29, 31] : [239, 68, 68];
+        data.cell.styles.textColor = v === 0 ? [199, 199, 204] : v > 0 ? [30, 58, 138] : [239, 68, 68];
       }
       if (data.section === 'body' && data.row.index === 1 && data.column.index > 0) {
         data.cell.styles.fontStyle = 'bold';
@@ -526,7 +526,7 @@ export default function OrderList({ onEditOrder }) {
 
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div onClick={() => setSelectedOrderDetail(order)} className="flex items-start gap-4 flex-1 cursor-pointer hover:opacity-80">
-                  <div className={`w-14 h-14 rounded-xl flex items-center justify-center overflow-hidden shrink-0 text-white`} style={{ background: isCut ? '#1d1d1f' : NAVY }}>
+                  <div className={`w-14 h-14 rounded-xl flex items-center justify-center overflow-hidden shrink-0 text-white`} style={{ background: isCut ? '#1e3a8a' : NAVY }}>
                     {order.model_image ? <img src={order.model_image} className="w-full h-full object-cover" /> : <Hash size={20} />}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -554,14 +554,14 @@ export default function OrderList({ onEditOrder }) {
                   </div>
                   <div className="h-1 w-full bg-neutral-100 rounded-full overflow-hidden">
                     <div className={`h-full rounded-full transition-all duration-1000 ${
-                      stats.percent === 100 ? 'bg-neutral-900' : stats.percent > 0 ? '' : 'bg-neutral-200'
+                      stats.percent === 100 ? 'bg-[#1e3a8a]' : stats.percent > 0 ? '' : 'bg-neutral-200'
                     }`} style={{ width: `${stats.percent}%`, background: stats.percent > 0 && stats.percent < 100 ? NAVY : undefined }} />
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0 lg:w-[248px] lg:justify-end">
                   <button onClick={() => setPreparingOrder(order)} className="w-28 text-center text-white px-4 py-2.5 rounded-xl font-black text-[9px] uppercase hover:opacity-90 transition-opacity" style={{ background: NAVY }}>Kesim Emri</button>
-                  <button onClick={() => handleOpenCuttingResult(order)} className={`w-32 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-black text-[9px] uppercase border tracking-tighter transition-all ${isCut ? 'bg-[#34C759] text-white border-[#34C759] hover:bg-[#2fb350]' : 'bg-[#007AFF] text-white border-[#007AFF] hover:bg-[#0066d6]'}`}>
+                  <button onClick={() => handleOpenCuttingResult(order)} className={`w-32 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-black text-[9px] uppercase border tracking-tighter transition-all ${isCut ? 'bg-[#34C759] text-white border-[#34C759] hover:bg-[#2fb350]' : 'bg-[#2563eb] text-white border-[#2563eb] hover:bg-[#1d4ed8]'}`}>
                     {isCut ? <CheckCircle size={14} /> : <Scissors size={14} />} {isCut ? 'Kesildi' : 'Sonuç Gir'}
                   </button>
                 </div>

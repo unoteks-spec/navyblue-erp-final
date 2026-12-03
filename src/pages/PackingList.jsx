@@ -17,7 +17,7 @@ import { saveAs } from 'file-saver';
 import ShippingLabelModal from '../components/orders/ShippingLabelModal';
 import { SIZE_ORDER } from '../constants/sizes';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#1e3a8a';
 const WEIGHTED_ENABLED = false;
 
 // Beden sıralama: XXS, XS, S, M, L, XL... ve sayısal bedenler (3M, 6M, 12Y, 36, 38...) doğru sırada
@@ -463,7 +463,7 @@ export default function PackingList() {
     header.eachCell((cell) => {
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
       cell.font = { bold: true, color: { argb: 'FF8E8E93' }, size: 9 };
-      cell.border = { bottom: { style: 'medium', color: { argb: 'FF1D1D1F' } } };
+      cell.border = { bottom: { style: 'medium', color: { argb: 'FF1E3A8A' } } };
       cell.alignment = { horizontal: 'center', vertical: 'middle' };
     });
 
@@ -496,10 +496,10 @@ export default function PackingList() {
       ? ['GRAND TOTALS', `${totals.totalBoxes} BOXES`, '', '', totals.totalQty, Number(totals.totalNet), Number(totals.totalGross), '', '']
       : ['GRAND TOTALS', `${totals.totalBoxes} BOXES`, '', '', totals.totalQty, '', '']);
     footerRow.height = 26;
-    footerRow.font = { bold: true, color: { argb: 'FF1D1D1F' } };
+    footerRow.font = { bold: true, color: { argb: 'FF1E3A8A' } };
     footerRow.eachCell((c) => {
       c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5F5F7' } };
-      c.border = { top: { style: 'medium', color: { argb: 'FF1D1D1F' } }, bottom: { style: 'thin', color: { argb: 'FFE5E5EA' } } };
+      c.border = { top: { style: 'medium', color: { argb: 'FF1E3A8A' } }, bottom: { style: 'thin', color: { argb: 'FFE5E5EA' } } };
       c.alignment = { horizontal: 'center', vertical: 'middle' };
     });
 
@@ -510,7 +510,7 @@ export default function PackingList() {
     // ✅ Artikel + Renk bazında yaz — aynı renk farklı artikellerde ayrı gösterilir
     Object.values(sizeTotalsByColor).forEach(group => {
       const groupRow = worksheet.addRow([`${group.article} — ${group.color}`]);
-      groupRow.font = { bold: true, size: 10, color: { argb: 'FF1D1D1F' } };
+      groupRow.font = { bold: true, size: 10, color: { argb: 'FF1E3A8A' } };
 
       const activeSizeKeys = Object.keys(group.sizes).sort(compareSizes);
 
@@ -585,7 +585,7 @@ export default function PackingList() {
       {WEIGHTED_ENABLED && !listMode && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <button onClick={() => setListMode('weighted')}
-            className="text-left p-10 border border-neutral-200 rounded-2xl hover:border-neutral-900 hover:shadow-md transition-all group">
+            className="text-left p-10 border border-neutral-200 rounded-2xl hover:border-[#1e3a8a] hover:shadow-md transition-all group">
             <p className="text-[10px] font-black text-neutral-400 uppercase tracking-[0.3em]">Tip 1</p>
             <h2 className="text-2xl font-black text-neutral-900 tracking-tighter mt-2">Ağırlıklı Çeki Listesi</h2>
             <p className="text-xs font-bold text-neutral-500 mt-3 leading-relaxed">
@@ -593,7 +593,7 @@ export default function PackingList() {
             </p>
           </button>
           <button onClick={() => setListMode('unweighted')}
-            className="text-left p-10 border border-neutral-200 rounded-2xl hover:border-neutral-900 hover:shadow-md transition-all group">
+            className="text-left p-10 border border-neutral-200 rounded-2xl hover:border-[#1e3a8a] hover:shadow-md transition-all group">
             <p className="text-[10px] font-black text-neutral-400 uppercase tracking-[0.3em]">Tip 2</p>
             <h2 className="text-2xl font-black text-neutral-900 tracking-tighter mt-2">Ağırlıksız Çeki Listesi</h2>
             <p className="text-xs font-bold text-neutral-500 mt-3 leading-relaxed">
@@ -844,7 +844,7 @@ export default function PackingList() {
       <div className="flex flex-col md:flex-row justify-between items-center gap-6 pt-6">
         <button onClick={addRow} className="bg-neutral-50 px-12 py-4 rounded-xl font-black text-xs uppercase border border-neutral-200 hover:bg-neutral-100 transition-all" style={{ color: NAVY }}>+ Add Row</button>
         <div className="flex gap-4">
-          <button onClick={exportToExcel} className="flex items-center gap-3 bg-neutral-100 text-neutral-700 px-10 py-4 rounded-xl font-black text-xs uppercase border border-neutral-200 hover:bg-neutral-700 hover:text-white transition-all"><FileSpreadsheet size={20}/> Export Excel</button>
+          <button onClick={exportToExcel} className="flex items-center gap-3 bg-neutral-100 text-neutral-700 px-10 py-4 rounded-xl font-black text-xs uppercase border border-neutral-200 hover:bg-[#1e40af] hover:text-white transition-all"><FileSpreadsheet size={20}/> Export Excel</button>
           <button onClick={() => setShowLabels(true)} className="flex items-center gap-3 text-white px-10 py-4 rounded-xl font-black text-xs uppercase hover:opacity-90 transition-all" style={{ background: NAVY }}><Tag size={20}/> PDF İndir (Argox)</button>
         </div>
       </div>

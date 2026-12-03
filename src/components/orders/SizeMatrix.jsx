@@ -2,7 +2,7 @@ import React from 'react';
 import { useWatch } from 'react-hook-form';
 import { SIZE_GROUPS } from '../../constants/sizes';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#1e3a8a';
 
 export default function SizeMatrix({ register, watch, control }) {
   const currentValues = useWatch({ control, name: 'qtyBySize' }) || {};

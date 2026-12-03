@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { X, Scissors, Calendar, Ruler, Printer } from 'lucide-react';
 import { updateCuttingDetails } from '../../api/orderService';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#1e3a8a';
 
 export default function CuttingOrderModal({ order, onClose, onConfirm }) {
   const [loading, setLoading] = useState(false);

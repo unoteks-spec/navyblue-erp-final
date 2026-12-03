@@ -4,7 +4,7 @@ import { Plus, Trash2, Download, Save, X, Ruler, UploadCloud, Loader2, Search } 
 import { SIZE_GROUPS } from '../constants/sizes';
 import * as ExcelJS from 'exceljs';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#1e3a8a';
 
 const GARMENT_TYPES = {
   top: {
@@ -313,7 +313,7 @@ export default function SizeCharts() {
 
     const sizes = chart.selected_sizes;
     const ROW_H = 18;
-    const NAVY_HEX = 'FF1D1D1F';
+    const NAVY_HEX = 'FF1E3A8A';
     const WHITE = 'FFFFFFFF';
     const LIGHT = 'FFF5F5F7';
     const GRAY = 'FF8E8E93';
@@ -616,7 +616,7 @@ export default function SizeCharts() {
               </div>
               <div className="flex gap-2 shrink-0">
                 <button onClick={() => exportExcel(chart)}
-                  className="flex items-center gap-2 px-4 py-2.5 bg-neutral-100 text-neutral-700 rounded-xl font-black text-[10px] uppercase border border-neutral-200 hover:bg-neutral-700 hover:text-white transition-all">
+                  className="flex items-center gap-2 px-4 py-2.5 bg-neutral-100 text-neutral-700 rounded-xl font-black text-[10px] uppercase border border-neutral-200 hover:bg-[#1e40af] hover:text-white transition-all">
                   <Download size={14}/> Excel
                 </button>
                 <button onClick={() => startEdit(chart)}

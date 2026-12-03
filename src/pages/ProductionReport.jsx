@@ -8,7 +8,7 @@ import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import { SIZE_ORDER } from '../constants/sizes';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#1e3a8a';
 
 const getLabel = (s) => {
   const prefixes = ['B', 'K', 'C', 'J', 'S', 'Y', 'U', 'N'];
@@ -109,7 +109,7 @@ export default function ProductionReport() {
     const titleCell = worksheet.getCell('A1');
     titleCell.value = `SIPARIS LISTESI — ${customers.join(', ').toUpperCase()}`;
     titleCell.font = { name: 'Arial', size: 16, bold: true, color: { argb: 'FFFFFFFF' } };
-    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D1D1F' } };
+    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
     titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
     worksheet.getRow(1).height = ROW_H;
 
@@ -284,7 +284,7 @@ export default function ProductionReport() {
           <p className="text-[10px] font-black text-neutral-400 uppercase tracking-[0.3em]">Navy Blue ERP Systems</p>
           <h1 className="text-2xl md:text-3xl font-black text-neutral-900 tracking-tighter leading-none mt-1">Üretim Raporu</h1>
         </div>
-        <button onClick={exportToExcel} className="flex items-center gap-2 px-6 py-2.5 bg-neutral-100 text-neutral-700 rounded-xl font-black text-[10px] uppercase border border-neutral-200 hover:bg-neutral-700 hover:text-white transition-all">
+        <button onClick={exportToExcel} className="flex items-center gap-2 px-6 py-2.5 bg-neutral-100 text-neutral-700 rounded-xl font-black text-[10px] uppercase border border-neutral-200 hover:bg-[#1e40af] hover:text-white transition-all">
           <FileSpreadsheet size={16} /> Excel İndir
         </button>
       </div>

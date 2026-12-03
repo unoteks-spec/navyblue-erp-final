@@ -13,7 +13,7 @@ import {
 import FabricPoPrint from '../components/orders/FabricPoPrint';
 import { supabase } from '../api/orderService';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#1e3a8a';
 
 export default function FabricManagement() {
   const [activeTab, setActiveTab] = useState('pool');
@@ -780,7 +780,7 @@ export default function FabricManagement() {
                 <div className="flex flex-row md:flex-col gap-2 w-full md:w-auto shrink-0">
                   {po.status !== 'completed' && (
                     <button onClick={() => { setSelectedPo(po); setShowReceiveModal(true); }}
-                      className="flex-1 bg-neutral-900 hover:bg-neutral-700 text-white px-5 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all">
+                      className="flex-1 bg-[#1e3a8a] hover:bg-[#1e40af] text-white px-5 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all">
                       <Truck size={14}/> İrsaliye Girişi
                     </button>
                   )}
@@ -985,7 +985,7 @@ export default function FabricManagement() {
                 </div>
                 <div className="flex gap-3 pt-2">
                   <button type="button" onClick={() => { setShowReceiveModal(false); setSelectedPo(null); }} className="flex-1 h-11 bg-neutral-100 rounded-xl font-black text-xs uppercase hover:bg-neutral-200 transition-colors">Vazgeç</button>
-                  <button type="submit" className="flex-1 h-11 bg-neutral-900 text-white rounded-xl font-black text-xs uppercase hover:bg-neutral-700 transition-all">Depoya Kabul Et</button>
+                  <button type="submit" className="flex-1 h-11 bg-[#1e3a8a] text-white rounded-xl font-black text-xs uppercase hover:bg-[#1e40af] transition-all">Depoya Kabul Et</button>
                 </div>
               </form>
             </div>

@@ -11,7 +11,7 @@ import {
 } from '@dnd-kit/core';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#1e3a8a';
 
 const STAGES = [
   { key: 'kesimhanede', label: 'KESİMHANE', isFason: false },
@@ -101,7 +101,7 @@ function StageColumn({ stage, index, orders, onOpenDetail }) {
 
       <div ref={setNodeRef} className={`flex-1 min-h-0 overflow-y-auto custom-scrollbar flex flex-col gap-2 p-2 lg:p-1.5 rounded-2xl border transition-all duration-200 ${
         isOver
-          ? 'bg-[#1d1d1f]/[0.06] border-[#1d1d1f]/40 shadow-inner'
+          ? 'bg-[#1e3a8a]/[0.06] border-[#1e3a8a]/40 shadow-inner'
           : 'bg-neutral-50/70 border-neutral-100'
       }`}>
         {orders.map(order => (
@@ -240,7 +240,7 @@ function OrderDetailModal({ order, onClose, onSaveWaybill, onArchive }) {
                     onKeyDown={(e) => { if (e.key === 'Enter') handleSave(); }}
                   />
                   <div className="flex gap-2">
-                    <button onClick={handleSave} className="flex-1 bg-neutral-900 text-white py-2 rounded-lg text-[10px] font-black uppercase flex items-center justify-center gap-1.5 hover:bg-neutral-700 transition-all">
+                    <button onClick={handleSave} className="flex-1 bg-[#1e3a8a] text-white py-2 rounded-lg text-[10px] font-black uppercase flex items-center justify-center gap-1.5 hover:bg-[#1e40af] transition-all">
                       <Check size={13}/> Kaydet
                     </button>
                     {editingWaybill && (
@@ -259,7 +259,7 @@ function OrderDetailModal({ order, onClose, onSaveWaybill, onArchive }) {
             <div className="border-t border-neutral-100 pt-4">
               <button
                 onClick={() => onArchive(order)}
-                className="w-full py-3 bg-neutral-900 text-white rounded-xl text-[10px] font-black uppercase flex items-center justify-center gap-2 hover:bg-neutral-700 transition-all tracking-widest"
+                className="w-full py-3 bg-[#1e3a8a] text-white rounded-xl text-[10px] font-black uppercase flex items-center justify-center gap-2 hover:bg-[#1e40af] transition-all tracking-widest"
               >
                 SEVKİYATI TAMAMLA VE ARŞİVLE <Archive size={14}/>
               </button>

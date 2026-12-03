@@ -10,7 +10,7 @@ import AddOrderModal from '../components/orders/AddOrderModal';
 import { saveOrder, uploadModelImage } from '../api/orderService';
 import { DEFAULT_QTY_BY_SIZE } from '../constants/sizes';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#1e3a8a';
 
 // --- YARDIMCI FONKSİYONLAR ---
 const capitalizeTR = (str) => {
@@ -181,7 +181,7 @@ export default function Orders({ editingOrder, onComplete }) {
       />
 
       {status.msg && (
-        <div className={`fixed top-6 right-6 flex items-center gap-3 px-6 py-4 rounded-xl shadow-lg z-50 text-white font-black text-[11px] uppercase ${status.type === 'success' ? 'bg-neutral-900' : 'bg-red-600'}`}>
+        <div className={`fixed top-6 right-6 flex items-center gap-3 px-6 py-4 rounded-xl shadow-lg z-50 text-white font-black text-[11px] uppercase ${status.type === 'success' ? 'bg-[#1e3a8a]' : 'bg-red-600'}`}>
           {status.type === 'success' ? <CheckCircle size={18} /> : <AlertCircle size={18} />}
           {status.msg}
         </div>
@@ -204,7 +204,7 @@ export default function Orders({ editingOrder, onComplete }) {
               <Link2 size={16} /> {selectedOrderNo ? 'Grubu Değiştir' : 'Siparişe Ekle'}
             </button>
           )}
-          <button type="submit" form="order-form" disabled={loading || uploading} className={`flex-1 md:flex-none flex items-center justify-center gap-2 text-white px-8 py-2.5 rounded-xl font-black text-[10px] uppercase transition-all hover:opacity-90 ${!editingOrder ? 'bg-neutral-900 hover:bg-neutral-700' : ''}`} style={editingOrder ? { background: NAVY } : {}}>
+          <button type="submit" form="order-form" disabled={loading || uploading} className={`flex-1 md:flex-none flex items-center justify-center gap-2 text-white px-8 py-2.5 rounded-xl font-black text-[10px] uppercase transition-all hover:opacity-90 ${!editingOrder ? 'bg-[#1e3a8a] hover:bg-[#1e40af]' : ''}`} style={editingOrder ? { background: NAVY } : {}}>
             {loading ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} 
             {editingOrder ? 'Kaydet' : 'Siparişi Oluştur'}
           </button>

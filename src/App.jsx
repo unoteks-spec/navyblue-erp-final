@@ -75,7 +75,7 @@ function App() {
         {activePage === 'customers' && <Customers/>}
       </main>
 
-      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-neutral-900/90 backdrop-blur-xl px-5 py-4 rounded-[2.5rem] shadow-2xl flex items-center gap-4 md:gap-5 z-50 border border-white/10 max-w-[95vw] overflow-x-auto no-scrollbar">
+      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#1e3a8a]/90 backdrop-blur-xl px-5 py-4 rounded-[2.5rem] shadow-2xl flex items-center gap-4 md:gap-5 z-50 border border-white/10 max-w-[95vw] overflow-x-auto no-scrollbar">
         {navItems.map((item, i) => {
           const Icon = item.icon;
           const isActive = activePage === item.key;
@@ -88,11 +88,11 @@ function App() {
                 <Icon size={18} strokeWidth={isActive ? 2.5 : 2}/>
                 <span className="text-[8px] font-black uppercase tracking-tighter">{item.label}</span>
               </button>
-              {i < navItems.length - 1 && <div className="w-px h-5 bg-neutral-800 shrink-0"></div>}
+              {i < navItems.length - 1 && <div className="w-px h-5 bg-white/15 shrink-0"></div>}
             </React.Fragment>
           );
         })}
-        <div className="w-px h-5 bg-neutral-800/50 shrink-0"></div>
+        <div className="w-px h-5 bg-white/10 shrink-0"></div>
         <button onClick={handleLogout} className="flex flex-col items-center gap-1 text-red-500 hover:text-red-400 transition-all duration-300 shrink-0">
           <LogOut size={18}/>
           <span className="text-[8px] font-black uppercase tracking-tighter">Çıkış</span>

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Archive, Hash, RotateCcw, Search } from 'lucide-react';
 import { supabase } from '../api/orderService';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#1e3a8a';
 
 export default function ArchivedOrders() {
   const [archived, setArchived] = useState([]);

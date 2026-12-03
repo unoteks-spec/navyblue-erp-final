@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
-const NAVY = [29, 29, 31];
+const NAVY = [30, 58, 138];
 const GRAY_TEXT = [58, 58, 60];
 const GRAY_LIGHT = [142, 142, 147];
 const LIGHT_BG = [245, 245, 247];
@@ -137,7 +137,7 @@ export default function FabricPoPrint({ pos, onClose }) {
             ? `${Number(ce.unitPrice).toFixed(2)} ${ce.currency}/KG`
             : '—';
           tableRows.push([
-            { content: clearTurkishChars(kind.fabricKind).toUpperCase(), styles: { fontStyle: 'bold', textColor: [29, 29, 31] } },
+            { content: clearTurkishChars(kind.fabricKind).toUpperCase(), styles: { fontStyle: 'bold', textColor: [30, 58, 138] } },
             clearTurkishChars(kind.content).toUpperCase(),
             `${kind.gsm}`,
             `${kind.width}`,
@@ -148,7 +148,7 @@ export default function FabricPoPrint({ pos, onClose }) {
         } else {
           // Birden fazla renk — kalite başlık satırı (fiyatsız) + renk satırları (fiyatlı)
           tableRows.push([
-            { content: clearTurkishChars(kind.fabricKind).toUpperCase(), styles: { fontStyle: 'bold', textColor: [29, 29, 31], fillColor: HEADER_BG } },
+            { content: clearTurkishChars(kind.fabricKind).toUpperCase(), styles: { fontStyle: 'bold', textColor: [30, 58, 138], fillColor: HEADER_BG } },
             { content: clearTurkishChars(kind.content).toUpperCase(), styles: { fillColor: HEADER_BG } },
             { content: `${kind.gsm}`, styles: { fillColor: HEADER_BG, halign: 'center' } },
             { content: `${kind.width}`, styles: { fillColor: HEADER_BG, halign: 'center' } },

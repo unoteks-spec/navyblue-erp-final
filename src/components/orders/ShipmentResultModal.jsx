@@ -3,7 +3,7 @@ import { X, Truck, Save } from 'lucide-react';
 import { archiveOrderWithQty } from '../../api/orderService';
 import { SIZE_ORDER } from '../../constants/sizes';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#1e3a8a';
 
 export default function ShipmentResultModal({ order, onClose, onSuccess }) {
   const [shippedQty, setShippedQty] = useState({});

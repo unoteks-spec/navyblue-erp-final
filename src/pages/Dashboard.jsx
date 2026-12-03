@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { getDashboardStats } from '../api/orderService';
 import { RefreshCcw, Scissors, AlertTriangle, Clock, Package, TrendingUp, ChevronRight, Layers, CheckCircle2 } from 'lucide-react';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#1e3a8a';
 
 export default function Dashboard() {
   const [stats, setStats] = useState(null);
@@ -52,7 +52,7 @@ export default function Dashboard() {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="text-center space-y-3">
-          <div className="w-8 h-8 border-2 border-neutral-900 border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <div className="w-8 h-8 border-2 border-[#1e3a8a] border-t-transparent rounded-full animate-spin mx-auto"></div>
           <p className="text-[10px] font-black text-neutral-400 uppercase tracking-[0.3em]">Yükleniyor</p>
         </div>
       </div>
@@ -193,7 +193,7 @@ export default function Dashboard() {
                     </div>
                     <div className={`shrink-0 ml-3 text-center px-3 py-1.5 rounded-lg font-black text-[10px] ${
                       isLate ? 'bg-red-600 text-white' :
-                      isUrgent ? 'bg-neutral-900 text-white' :
+                      isUrgent ? 'bg-[#1e3a8a] text-white' :
                       'bg-neutral-50 text-neutral-700'
                     }`}>
                       {isLate ? `${Math.abs(o.daysLeft)}g GEÇ` : o.daysLeft === 0 ? 'BUGÜN' : `${o.daysLeft} GÜN`}
