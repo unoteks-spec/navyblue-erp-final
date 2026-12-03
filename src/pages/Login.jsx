@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { supabase } from '../api/orderService';
 import { Lock, Mail, ArrowRight, ShieldCheck } from 'lucide-react';
 
-const NAVY = '#14213d';
+const NAVY = '#1d1d1f';
 
 export default function Login() {
   const [loading, setLoading] = useState(false);
@@ -29,12 +29,12 @@ export default function Login() {
   return (
     <div className="min-h-screen bg-white flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <div className="border border-[#eee7d7] rounded-2xl p-8 md:p-12">
+        <div className="border border-[#e8e8ed] rounded-2xl p-8 md:p-12">
           
           {/* Logo Bölümü */}
           <div className="flex flex-col items-center mb-10">
-            <h1 className="text-2xl font-black text-[#14213d] tracking-tighter uppercase leading-none">Navy Blue ERP</h1>
-            <p className="text-[10px] font-bold text-[#a89d86] uppercase tracking-[0.3em] mt-2">Yönetim Paneli</p>
+            <h1 className="text-2xl font-black text-[#1d1d1f] tracking-tighter uppercase leading-none">Navy Blue ERP</h1>
+            <p className="text-[10px] font-bold text-[#86868b] uppercase tracking-[0.3em] mt-2">Yönetim Paneli</p>
           </div>
 
           {error && (
@@ -45,13 +45,13 @@ export default function Login() {
 
           <form onSubmit={handleLogin} className="space-y-5">
             <div className="space-y-2">
-              <label className="text-[10px] font-black text-[#a89d86] uppercase ml-1 tracking-widest">E-Posta Adresi</label>
+              <label className="text-[10px] font-black text-[#86868b] uppercase ml-1 tracking-widest">E-Posta Adresi</label>
               <div className="relative">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-[#a89d86]" size={18} />
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-[#86868b]" size={18} />
                 <input 
                   type="email" 
                   required
-                  className="w-full pl-12 pr-4 py-3.5 bg-[#f8f4ea] border border-[#e3dac7] rounded-xl outline-none focus:bg-white text-sm font-bold transition-all"
+                  className="w-full pl-12 pr-4 py-3.5 bg-[#f5f5f7] border border-[#d2d2d7] rounded-xl outline-none focus:bg-white text-sm font-bold transition-all"
                   placeholder="kaptan@navyblue.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -60,13 +60,13 @@ export default function Login() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-[10px] font-black text-[#a89d86] uppercase ml-1 tracking-widest">Şifre</label>
+              <label className="text-[10px] font-black text-[#86868b] uppercase ml-1 tracking-widest">Şifre</label>
               <div className="relative">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-[#a89d86]" size={18} />
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-[#86868b]" size={18} />
                 <input 
                   type="password" 
                   required
-                  className="w-full pl-12 pr-4 py-3.5 bg-[#f8f4ea] border border-[#e3dac7] rounded-xl outline-none focus:bg-white text-sm font-bold transition-all"
+                  className="w-full pl-12 pr-4 py-3.5 bg-[#f5f5f7] border border-[#d2d2d7] rounded-xl outline-none focus:bg-white text-sm font-bold transition-all"
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -86,7 +86,7 @@ export default function Login() {
             </button>
           </form>
 
-          <p className="text-center mt-10 text-[9px] font-bold text-[#d6cbb2] uppercase tracking-widest">
+          <p className="text-center mt-10 text-[9px] font-bold text-[#c7c7cc] uppercase tracking-widest">
             Navy Blue ERP v3.0 — 2026
           </p>
         </div>

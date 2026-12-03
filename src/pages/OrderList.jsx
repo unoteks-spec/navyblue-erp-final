@@ -11,7 +11,7 @@ import CuttingOrderModal from '../components/orders/CuttingOrderModal';
 import CuttingOrderPrint from '../components/orders/CuttingOrderPrint';
 import CuttingResultModal from '../components/orders/CuttingResultModal';
 
-const NAVY = '#14213d';
+const NAVY = '#1d1d1f';
 
 // ───────────── SİPARİŞ DETAYI PDF ÜRETİCİ ─────────────
 const trClean = (str) => {
@@ -456,18 +456,18 @@ export default function OrderList({ onEditOrder }) {
       {/* 1. ÜST BAR */}
       <div className="flex items-center justify-between pt-4">
         <div>
-          <p className="text-[10px] font-black text-[#a89d86] uppercase tracking-[0.3em]">Navy Blue ERP</p>
-          <h1 className="text-2xl md:text-3xl font-black text-[#14213d] tracking-tighter leading-none mt-1">İş Emirleri</h1>
+          <p className="text-[10px] font-black text-[#86868b] uppercase tracking-[0.3em]">Navy Blue ERP</p>
+          <h1 className="text-2xl md:text-3xl font-black text-[#1d1d1f] tracking-tighter leading-none mt-1">İş Emirleri</h1>
         </div>
-        <button onClick={loadData} className="p-2.5 bg-white border border-[#e3dac7] rounded-xl hover:bg-[#f8f4ea] transition-colors">
-          <RefreshCcw size={16} className={loading ? 'animate-spin' : 'text-[#a89d86]'} style={loading ? { color: NAVY } : {}} />
+        <button onClick={loadData} className="p-2.5 bg-white border border-[#d2d2d7] rounded-xl hover:bg-[#f5f5f7] transition-colors">
+          <RefreshCcw size={16} className={loading ? 'animate-spin' : 'text-[#86868b]'} style={loading ? { color: NAVY } : {}} />
         </button>
       </div>
 
       {/* 2. ARAMA */}
-      <div className="border border-[#e3dac7] rounded-xl">
+      <div className="border border-[#d2d2d7] rounded-xl">
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#a89d86]" size={16} />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#86868b]" size={16} />
           <input
             type="text"
             placeholder="Grup, Müşteri veya Artikel Ara..."
@@ -480,11 +480,11 @@ export default function OrderList({ onEditOrder }) {
       {/* 2b. MÜŞTERİ SÜZME BUTONLARI */}
       {allCustomers.length > 0 && (
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-[9px] font-black text-[#a89d86] uppercase tracking-widest shrink-0">Müşteri:</span>
+          <span className="text-[9px] font-black text-[#86868b] uppercase tracking-widest shrink-0">Müşteri:</span>
           <button
             onClick={() => setCustomerFilter('')}
             className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${
-              !customerFilter ? 'text-white border-transparent' : 'bg-[#f8f4ea] text-[#857a64] border-[#e3dac7] hover:border-[#bcb098]'
+              !customerFilter ? 'text-white border-transparent' : 'bg-[#f5f5f7] text-[#6e6e73] border-[#d2d2d7] hover:border-[#aeaeb2]'
             }`}
             style={!customerFilter ? { background: NAVY } : {}}
           >
@@ -495,7 +495,7 @@ export default function OrderList({ onEditOrder }) {
               key={cust}
               onClick={() => setCustomerFilter(customerFilter === cust ? '' : cust)}
               className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${
-                customerFilter === cust ? 'text-white border-transparent' : 'bg-[#f8f4ea] text-[#645b48] border-[#e3dac7] hover:border-[#bcb098]'
+                customerFilter === cust ? 'text-white border-transparent' : 'bg-[#f5f5f7] text-[#515154] border-[#d2d2d7] hover:border-[#aeaeb2]'
               }`}
               style={customerFilter === cust ? { background: NAVY } : {}}
             >
@@ -508,7 +508,7 @@ export default function OrderList({ onEditOrder }) {
       {/* 3. ANA LİSTE */}
       <div className="grid gap-4">
         {filteredOrders.length === 0 ? (
-          <div className="py-20 text-center border border-dashed border-[#e3dac7] rounded-2xl text-[#d6cbb2] font-black uppercase tracking-widest text-xs">
+          <div className="py-20 text-center border border-dashed border-[#d2d2d7] rounded-2xl text-[#c7c7cc] font-black uppercase tracking-widest text-xs">
             {customerFilter ? `${customerFilter} için sipariş bulunamadı` : 'Görüntülenecek aktif iş emri bulunamadı'}
           </div>
         ) : filteredOrders.map(order => {
@@ -517,51 +517,51 @@ export default function OrderList({ onEditOrder }) {
           const isCut = order.status === 'cut_completed' || totalCut > 0;
 
           return (
-            <div key={order.id} className="bg-white p-5 md:p-6 rounded-2xl border border-[#eee7d7] transition-all group relative hover:shadow-md hover:border-[#e3dac7]">
+            <div key={order.id} className="bg-white p-5 md:p-6 rounded-2xl border border-[#e8e8ed] transition-all group relative hover:shadow-md hover:border-[#d2d2d7]">
               <div className="absolute -top-3 -right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-all z-30">
-                <button onClick={(e) => { e.stopPropagation(); handleCloneOrder(order); }} className="w-10 h-10 bg-white text-[#857a64] hover:text-[#14213d] rounded-xl shadow-lg border border-[#eee7d7] flex items-center justify-center hover:scale-110" title="Kopyala"><Copy size={16} /></button>
-                <button onClick={(e) => { e.stopPropagation(); onEditOrder(order); }} className="w-10 h-10 bg-white rounded-xl shadow-lg border border-[#eee7d7] flex items-center justify-center hover:scale-110" style={{ color: NAVY }} title="Düzenle"><Edit3 size={16} /></button>
-                <button onClick={(e) => { e.stopPropagation(); handleDeleteOrder(order.id); }} className="w-10 h-10 bg-white text-red-500 hover:text-red-700 rounded-xl shadow-lg border border-[#eee7d7] flex items-center justify-center hover:scale-110" title="Sil"><Trash2 size={16} /></button>
+                <button onClick={(e) => { e.stopPropagation(); handleCloneOrder(order); }} className="w-10 h-10 bg-white text-[#6e6e73] hover:text-[#1d1d1f] rounded-xl shadow-lg border border-[#e8e8ed] flex items-center justify-center hover:scale-110" title="Kopyala"><Copy size={16} /></button>
+                <button onClick={(e) => { e.stopPropagation(); onEditOrder(order); }} className="w-10 h-10 bg-white rounded-xl shadow-lg border border-[#e8e8ed] flex items-center justify-center hover:scale-110" style={{ color: NAVY }} title="Düzenle"><Edit3 size={16} /></button>
+                <button onClick={(e) => { e.stopPropagation(); handleDeleteOrder(order.id); }} className="w-10 h-10 bg-white text-red-500 hover:text-red-700 rounded-xl shadow-lg border border-[#e8e8ed] flex items-center justify-center hover:scale-110" title="Sil"><Trash2 size={16} /></button>
               </div>
 
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div onClick={() => setSelectedOrderDetail(order)} className="flex items-start gap-4 flex-1 cursor-pointer hover:opacity-80">
-                  <div className={`w-14 h-14 rounded-xl flex items-center justify-center overflow-hidden shrink-0 text-white`} style={{ background: isCut ? '#14213d' : NAVY }}>
+                  <div className={`w-14 h-14 rounded-xl flex items-center justify-center overflow-hidden shrink-0 text-white`} style={{ background: isCut ? '#1d1d1f' : NAVY }}>
                     {order.model_image ? <img src={order.model_image} className="w-full h-full object-cover" /> : <Hash size={20} />}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap mb-2">
-                      <span className="font-black text-[#14213d] tracking-tighter text-lg md:text-xl uppercase leading-none">{order.article}</span>
-                      <span className="text-[8px] font-bold text-[#a89d86] uppercase shrink-0">{order.customer}</span>
-                      <div className={`flex items-center gap-1 px-2 py-0.5 rounded-lg text-[9px] font-black uppercase shrink-0 ${new Date(order.due) < new Date() ? 'bg-red-50 text-red-500' : 'bg-[#f8f4ea] text-[#857a64]'}`}>
+                      <span className="font-black text-[#1d1d1f] tracking-tighter text-lg md:text-xl uppercase leading-none">{order.article}</span>
+                      <span className="text-[8px] font-bold text-[#86868b] uppercase shrink-0">{order.customer}</span>
+                      <div className={`flex items-center gap-1 px-2 py-0.5 rounded-lg text-[9px] font-black uppercase shrink-0 ${new Date(order.due) < new Date() ? 'bg-red-50 text-red-500' : 'bg-[#f5f5f7] text-[#6e6e73]'}`}>
                         <Calendar size={10} />
                         {order.due ? new Date(order.due).toLocaleDateString('tr-TR') : 'BELİRSİZ'}
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 text-[10px] text-[#a89d86] font-bold uppercase">
+                    <div className="flex items-center gap-1.5 text-[10px] text-[#86868b] font-bold uppercase">
                       <span style={{ color: NAVY }}>{order.order_no}</span>
-                      <span className="text-[#e6dcc6]">/</span>
+                      <span className="text-[#d2d2d7]">/</span>
                       <span className="truncate">{order.model}</span>
-                      <span className="text-[#a89d86] shrink-0">{order.color}</span>
+                      <span className="text-[#86868b] shrink-0">{order.color}</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="flex-1 w-full lg:max-w-60">
                   <div className="flex justify-between items-end mb-1.5">
-                    <span className="text-[9px] font-black text-[#a89d86] uppercase tracking-widest">{stats.label || 'Kumaş Durumu'}</span>
-                    <span className={`text-[10px] font-black ${stats.percent === 100 ? 'text-[#4a4233]' : stats.percent >= 50 ? 'text-[#645b48]' : stats.percent > 0 ? 'text-[#857a64]' : 'text-[#d6cbb2]'}`}>%{stats.percent}</span>
+                    <span className="text-[9px] font-black text-[#86868b] uppercase tracking-widest">{stats.label || 'Kumaş Durumu'}</span>
+                    <span className={`text-[10px] font-black ${stats.percent === 100 ? 'text-[#424245]' : stats.percent >= 50 ? 'text-[#515154]' : stats.percent > 0 ? 'text-[#6e6e73]' : 'text-[#c7c7cc]'}`}>%{stats.percent}</span>
                   </div>
-                  <div className="h-1 w-full bg-[#f1ebdc] rounded-full overflow-hidden">
+                  <div className="h-1 w-full bg-[#f5f5f7] rounded-full overflow-hidden">
                     <div className={`h-full rounded-full transition-all duration-1000 ${
-                      stats.percent === 100 ? 'bg-[#14213d]' : stats.percent > 0 ? '' : 'bg-[#e6dcc6]'
+                      stats.percent === 100 ? 'bg-[#1d1d1f]' : stats.percent > 0 ? '' : 'bg-[#d2d2d7]'
                     }`} style={{ width: `${stats.percent}%`, background: stats.percent > 0 && stats.percent < 100 ? NAVY : undefined }} />
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0 lg:w-[248px] lg:justify-end">
                   <button onClick={() => setPreparingOrder(order)} className="w-28 text-center text-white px-4 py-2.5 rounded-xl font-black text-[9px] uppercase hover:opacity-90 transition-opacity" style={{ background: NAVY }}>Kesim Emri</button>
-                  <button onClick={() => handleOpenCuttingResult(order)} className={`w-32 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-black text-[9px] uppercase border tracking-tighter transition-all ${isCut ? 'bg-[#4d8a5f] text-white border-[#4d8a5f] hover:bg-[#417a52]' : 'bg-[#b08d57] text-white border-[#b08d57] hover:bg-[#9a7a4a]'}`}>
+                  <button onClick={() => handleOpenCuttingResult(order)} className={`w-32 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-black text-[9px] uppercase border tracking-tighter transition-all ${isCut ? 'bg-[#34a853] text-white border-[#34a853] hover:bg-[#2e8b57]' : 'bg-[#0071e3] text-white border-[#0071e3] hover:bg-[#0066cc]'}`}>
                     {isCut ? <CheckCircle size={14} /> : <Scissors size={14} />} {isCut ? 'Kesildi' : 'Sonuç Gir'}
                   </button>
                 </div>
@@ -596,13 +596,13 @@ export default function OrderList({ onEditOrder }) {
             return (iA === -1 ? 99 : iA) - (iB === -1 ? 99 : iB);
           });
         return (
-        <div className="fixed inset-0 z-100 flex items-center justify-center p-0 md:p-6 bg-[#14213d]/60 backdrop-blur-sm" onClick={() => setSelectedOrderDetail(null)}>
+        <div className="fixed inset-0 z-100 flex items-center justify-center p-0 md:p-6 bg-[#1d1d1f]/60 backdrop-blur-sm" onClick={() => setSelectedOrderDetail(null)}>
           <div className="relative bg-white w-full max-w-3xl h-full md:h-auto md:max-h-[92vh] rounded-none md:rounded-2xl shadow-2xl flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
 
             {/* HEADER */}
-            <div className="p-5 border-b border-[#eee7d7] flex justify-between items-center shrink-0">
-              <span className="text-[10px] font-black text-[#a89d86] uppercase tracking-widest">Sipariş Detayı</span>
-              <button onClick={() => setSelectedOrderDetail(null)} className="p-2 bg-[#f1ebdc] text-[#857a64] rounded-xl hover:bg-red-50 hover:text-red-500 transition-colors"><X size={18}/></button>
+            <div className="p-5 border-b border-[#e8e8ed] flex justify-between items-center shrink-0">
+              <span className="text-[10px] font-black text-[#86868b] uppercase tracking-widest">Sipariş Detayı</span>
+              <button onClick={() => setSelectedOrderDetail(null)} className="p-2 bg-[#f5f5f7] text-[#6e6e73] rounded-xl hover:bg-red-50 hover:text-red-500 transition-colors"><X size={18}/></button>
             </div>
 
             <div className="flex-1 overflow-y-auto custom-scrollbar">
@@ -622,23 +622,23 @@ export default function OrderList({ onEditOrder }) {
                         { label: 'Konum',   value: getStageLabel(od.current_stage) },
                       ].map(f => (
                         <div key={f.label} className="flex items-baseline gap-2">
-                          <span className="text-[9px] font-black text-[#a89d86] uppercase tracking-widest w-24 shrink-0">{f.label}</span>
-                          <span className="text-sm font-black text-[#1f2a44] uppercase">{f.value}</span>
+                          <span className="text-[9px] font-black text-[#86868b] uppercase tracking-widest w-24 shrink-0">{f.label}</span>
+                          <span className="text-sm font-black text-[#2c2c2e] uppercase">{f.value}</span>
                         </div>
                       ))}
                     </div>
                   </div>
-                  <div className="w-32 h-40 bg-[#f8f4ea] rounded-xl border border-[#eee7d7] overflow-hidden shrink-0 flex items-center justify-center">
+                  <div className="w-32 h-40 bg-[#f5f5f7] rounded-xl border border-[#e8e8ed] overflow-hidden shrink-0 flex items-center justify-center">
                     {od.model_image
                       ? <img src={od.model_image} className="w-full h-full object-contain" alt="model"/>
-                      : <Hash size={28} className="text-[#e6dcc6]"/>}
+                      : <Hash size={28} className="text-[#d2d2d7]"/>}
                   </div>
                 </div>
 
                 {/* 2. ANA KUMAŞ */}
                 {od.fabrics?.main?.kind && (
-                  <div className="border border-[#eee7d7] rounded-xl p-4">
-                    <p className="text-[9px] font-black text-[#a89d86] uppercase tracking-widest mb-3">Ana Kumaş</p>
+                  <div className="border border-[#e8e8ed] rounded-xl p-4">
+                    <p className="text-[9px] font-black text-[#86868b] uppercase tracking-widest mb-3">Ana Kumaş</p>
                     <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
                       {[
                         { label: 'Cinsi',   value: od.fabrics.main.kind },
@@ -647,9 +647,9 @@ export default function OrderList({ onEditOrder }) {
                         { label: 'GSM',     value: od.fabrics.main.gsm ? `${od.fabrics.main.gsm} gr` : null },
                         { label: 'Kumaş Eni', value: od.fabrics.main.width ? `${od.fabrics.main.width} cm` : null },
                       ].filter(f => f.value).map(f => (
-                        <div key={f.label} className="bg-[#f8f4ea] rounded-lg px-3 py-2">
-                          <p className="text-[8px] font-black text-[#a89d86] uppercase tracking-widest mb-0.5">{f.label}</p>
-                          <p className="text-xs font-black text-[#1f2a44]">{f.value}</p>
+                        <div key={f.label} className="bg-[#f5f5f7] rounded-lg px-3 py-2">
+                          <p className="text-[8px] font-black text-[#86868b] uppercase tracking-widest mb-0.5">{f.label}</p>
+                          <p className="text-xs font-black text-[#2c2c2e]">{f.value}</p>
                         </div>
                       ))}
                     </div>
@@ -658,24 +658,24 @@ export default function OrderList({ onEditOrder }) {
 
                 {/* 3. SİPARİŞ + KESİM TOPLAMI */}
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="border border-[#eee7d7] rounded-xl p-4 flex items-center gap-3">
-                    <div className="w-10 h-10 bg-[#f8f4ea] rounded-lg flex items-center justify-center shrink-0" style={{ color: NAVY }}><Calculator size={20}/></div>
+                  <div className="border border-[#e8e8ed] rounded-xl p-4 flex items-center gap-3">
+                    <div className="w-10 h-10 bg-[#f5f5f7] rounded-lg flex items-center justify-center shrink-0" style={{ color: NAVY }}><Calculator size={20}/></div>
                     <div>
-                      <p className="text-[9px] font-black text-[#a89d86] uppercase tracking-widest">Sipariş Toplamı</p>
-                      <p className="text-2xl font-black text-[#14213d] leading-none mt-0.5">{orderQty} <span className="text-xs text-[#a89d86]">Pcs</span></p>
+                      <p className="text-[9px] font-black text-[#86868b] uppercase tracking-widest">Sipariş Toplamı</p>
+                      <p className="text-2xl font-black text-[#1d1d1f] leading-none mt-0.5">{orderQty} <span className="text-xs text-[#86868b]">Pcs</span></p>
                     </div>
                   </div>
-                  <div className="border border-[#e3dac7] rounded-xl p-4 flex items-center gap-3">
-                    <div className="w-10 h-10 bg-[#f1ebdc] text-[#4a4233] rounded-lg flex items-center justify-center shrink-0"><Scissors size={20}/></div>
+                  <div className="border border-[#d2d2d7] rounded-xl p-4 flex items-center gap-3">
+                    <div className="w-10 h-10 bg-[#f5f5f7] text-[#424245] rounded-lg flex items-center justify-center shrink-0"><Scissors size={20}/></div>
                     <div>
-                      <p className="text-[9px] font-black text-[#857a64] uppercase tracking-widest">Kesim Toplamı</p>
-                      <p className="text-2xl font-black text-[#14213d] leading-none mt-0.5">{cutQty} <span className="text-xs text-[#a89d86]">Pcs</span></p>
+                      <p className="text-[9px] font-black text-[#6e6e73] uppercase tracking-widest">Kesim Toplamı</p>
+                      <p className="text-2xl font-black text-[#1d1d1f] leading-none mt-0.5">{cutQty} <span className="text-xs text-[#86868b]">Pcs</span></p>
                     </div>
                   </div>
                 </div>
 
                 {/* 4. BEDEN DENGE MATRİSİ */}
-                <div className="border border-[#eee7d7] rounded-xl overflow-hidden">
+                <div className="border border-[#e8e8ed] rounded-xl overflow-hidden">
                   <div className="px-4 py-2.5 flex items-center gap-2" style={{ background: NAVY }}>
                     <CheckCircle size={12} className="text-white/70"/>
                     <span className="text-[9px] font-black text-white/90 uppercase tracking-widest">Beden Denge Matrisi</span>
@@ -683,33 +683,33 @@ export default function OrderList({ onEditOrder }) {
                   <div className="overflow-x-auto custom-scrollbar">
                     <table className="w-full text-center border-collapse text-xs">
                       <thead>
-                        <tr className="bg-[#f8f4ea] text-[9px] font-black text-[#a89d86] uppercase">
-                          <td className="py-2 px-3 text-left sticky left-0 bg-[#f8f4ea] w-20">Beden</td>
+                        <tr className="bg-[#f5f5f7] text-[9px] font-black text-[#86868b] uppercase">
+                          <td className="py-2 px-3 text-left sticky left-0 bg-[#f5f5f7] w-20">Beden</td>
                           {sortedSizesModal.map(s => (
-                            <td key={s} className="py-2 px-2 border-l border-[#eee7d7] font-black text-[#645b48]">{getDisplayLabel(s)}</td>
+                            <td key={s} className="py-2 px-2 border-l border-[#e8e8ed] font-black text-[#515154]">{getDisplayLabel(s)}</td>
                           ))}
                         </tr>
                       </thead>
                       <tbody>
                         {[
-                          { label: 'Sipariş', key: 'qty_by_size',  cls: 'text-[#4a4233]' },
+                          { label: 'Sipariş', key: 'qty_by_size',  cls: 'text-[#424245]' },
                           { label: 'Kesilen',  key: 'cutting_qty', cls: 'font-black', style: { color: NAVY } },
                         ].map(row => (
-                          <tr key={row.label} className="border-t border-[#eee7d7] hover:bg-[#f8f4ea]">
-                            <td className="py-2.5 px-3 text-left font-black text-[9px] text-[#a89d86] uppercase sticky left-0 bg-white">{row.label}</td>
+                          <tr key={row.label} className="border-t border-[#e8e8ed] hover:bg-[#f5f5f7]">
+                            <td className="py-2.5 px-3 text-left font-black text-[9px] text-[#86868b] uppercase sticky left-0 bg-white">{row.label}</td>
                             {sortedSizesModal.map(s => (
-                              <td key={s} className={`py-2.5 px-2 border-l border-[#eee7d7] ${row.cls}`} style={row.style}>
+                              <td key={s} className={`py-2.5 px-2 border-l border-[#e8e8ed] ${row.cls}`} style={row.style}>
                                 {row.key === 'cutting_qty' ? (normalizedCutQty[s] || 0) : (od[row.key]?.[s] || 0)}
                               </td>
                             ))}
                           </tr>
                         ))}
-                        <tr className="border-t border-[#e3dac7] bg-[#f8f4ea]">
-                          <td className="py-2.5 px-3 text-left font-black text-[9px] text-[#a89d86] uppercase sticky left-0 bg-[#f8f4ea]">Fark</td>
+                        <tr className="border-t border-[#d2d2d7] bg-[#f5f5f7]">
+                          <td className="py-2.5 px-3 text-left font-black text-[9px] text-[#86868b] uppercase sticky left-0 bg-[#f5f5f7]">Fark</td>
                           {sortedSizesModal.map(s => {
                             const diff = Number(normalizedCutQty[s] || 0) - Number(od.qty_by_size?.[s] || 0);
                             return (
-                              <td key={s} className={`py-2.5 px-2 border-l border-[#eee7d7] font-black text-[11px] ${diff === 0 ? 'text-[#d6cbb2]' : diff > 0 ? 'text-[#857a64]' : 'text-red-500'}`}>
+                              <td key={s} className={`py-2.5 px-2 border-l border-[#e8e8ed] font-black text-[11px] ${diff === 0 ? 'text-[#c7c7cc]' : diff > 0 ? 'text-[#6e6e73]' : 'text-red-500'}`}>
                                 {diff > 0 ? `+${diff}` : diff}
                               </td>
                             );
@@ -724,12 +724,12 @@ export default function OrderList({ onEditOrder }) {
             </div>
 
             {/* YAZDIR / PDF İNDİR */}
-            <div className="p-4 border-t border-[#eee7d7] shrink-0">
+            <div className="p-4 border-t border-[#e8e8ed] shrink-0">
               <div className="flex gap-3">
                 <button
                   onClick={() => handleDownloadDetailPdf(od, sortedSizesModal, normalizedCutQty, orderQty, cutQty, 'print')}
                   disabled={pdfLoading}
-                  className="flex-1 py-3 bg-[#f8f4ea] rounded-xl font-black text-[10px] uppercase tracking-widest border border-[#e3dac7] hover:bg-[#f1ebdc] transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
+                  className="flex-1 py-3 bg-[#f5f5f7] rounded-xl font-black text-[10px] uppercase tracking-widest border border-[#d2d2d7] hover:bg-[#f5f5f7] transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
                   style={{ color: NAVY }}
                 >
                   {pdfLoading ? <Loader2 size={14} className="animate-spin"/> : <Printer size={14}/>} Yazdır
@@ -738,7 +738,7 @@ export default function OrderList({ onEditOrder }) {
                   <button
                     onClick={() => handleDownloadDetailPdf(od, sortedSizesModal, normalizedCutQty, orderQty, cutQty, 'share')}
                     disabled={pdfLoading}
-                    className="flex-1 py-3 bg-[#f8f4ea] rounded-xl font-black text-[10px] uppercase tracking-widest border border-[#e3dac7] hover:bg-[#f1ebdc] transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
+                    className="flex-1 py-3 bg-[#f5f5f7] rounded-xl font-black text-[10px] uppercase tracking-widest border border-[#d2d2d7] hover:bg-[#f5f5f7] transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
                     style={{ color: NAVY }}
                   >
                     {pdfLoading ? <Loader2 size={14} className="animate-spin"/> : <Share2 size={14}/>} Paylaş

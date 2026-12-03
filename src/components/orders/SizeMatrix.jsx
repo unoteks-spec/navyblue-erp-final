@@ -2,7 +2,7 @@ import React from 'react';
 import { useWatch } from 'react-hook-form';
 import { SIZE_GROUPS } from '../../constants/sizes';
 
-const NAVY = '#14213d';
+const NAVY = '#1d1d1f';
 
 export default function SizeMatrix({ register, watch, control }) {
   const currentValues = useWatch({ control, name: 'qtyBySize' }) || {};
@@ -51,7 +51,7 @@ export default function SizeMatrix({ register, watch, control }) {
   };
 
   return (
-    <div className="bg-white p-8 rounded-2xl border border-[#eee7d7] space-y-6">
+    <div className="bg-white p-8 rounded-2xl border border-[#e8e8ed] space-y-6">
       <style>{`
         .no-spinner::-webkit-inner-spin-button, 
         .no-spinner::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
@@ -62,7 +62,7 @@ export default function SizeMatrix({ register, watch, control }) {
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-3">
           <div className="w-1 h-6 rounded-full" style={{ background: NAVY }}></div>
-          <h2 className="text-sm font-black text-[#1f2a44] uppercase tracking-widest">
+          <h2 className="text-sm font-black text-[#2c2c2e] uppercase tracking-widest">
             Beden Dağılımı ve Adetler
           </h2>
         </div>
@@ -70,14 +70,14 @@ export default function SizeMatrix({ register, watch, control }) {
           <div className="text-white px-6 py-2 rounded-xl text-sm font-black" style={{ background: NAVY }}>
             {total.toLocaleString('tr-TR')} ADET
           </div>
-          <span className="text-[9px] font-black text-[#a89d86] uppercase mt-1 mr-1 tracking-tighter">
+          <span className="text-[9px] font-black text-[#86868b] uppercase mt-1 mr-1 tracking-tighter">
             Anlık Toplam Hesaplanan
           </span>
         </div>
       </div>
 
       {/* BEDEN GRUBU SEÇİMİ (TABLAR) */}
-      <div className="flex flex-wrap gap-2 p-1.5 bg-[#f8f4ea] rounded-xl w-fit border border-[#eee7d7]">
+      <div className="flex flex-wrap gap-2 p-1.5 bg-[#f5f5f7] rounded-xl w-fit border border-[#e8e8ed]">
         {Object.keys(SIZE_GROUPS).map(group => (
           <button
             key={group}
@@ -86,7 +86,7 @@ export default function SizeMatrix({ register, watch, control }) {
             className={`px-5 py-2 rounded-lg text-[10px] font-black tracking-widest transition-all duration-300 ${
               selectedGroup === group 
               ? 'bg-white shadow-sm' 
-              : 'text-[#a89d86] hover:text-[#645b48]'
+              : 'text-[#86868b] hover:text-[#515154]'
             }`}
             style={selectedGroup === group ? { color: NAVY } : {}}
           >
@@ -102,16 +102,16 @@ export default function SizeMatrix({ register, watch, control }) {
           return (
             <div 
               key={size} 
-              className="flex flex-col gap-2 p-3 bg-[#f8f4ea] rounded-xl border border-transparent hover:border-[#e3dac7] hover:bg-white transition-all group"
+              className="flex flex-col gap-2 p-3 bg-[#f5f5f7] rounded-xl border border-transparent hover:border-[#d2d2d7] hover:bg-white transition-all group"
             >
-              <label className="text-[9px] font-black text-[#a89d86] text-center uppercase tracking-tighter">
+              <label className="text-[9px] font-black text-[#86868b] text-center uppercase tracking-tighter">
                 {displayLabel}
               </label>
               <input
                 type="number"
                 {...register(`qtyBySize.${size}`, { valueAsNumber: true })}
                 placeholder="0"
-                className="h-10 text-center rounded-lg border-none bg-white shadow-sm outline-none text-sm font-black text-[#14213d] no-spinner"
+                className="h-10 text-center rounded-lg border-none bg-white shadow-sm outline-none text-sm font-black text-[#1d1d1f] no-spinner"
               />
             </div>
           );

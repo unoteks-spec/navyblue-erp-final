@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { X, Scissors, Calendar, Ruler, Printer } from 'lucide-react';
 import { updateCuttingDetails } from '../../api/orderService';
 
-const NAVY = '#14213d';
+const NAVY = '#1d1d1f';
 
 export default function CuttingOrderModal({ order, onClose, onConfirm }) {
   const [loading, setLoading] = useState(false);
@@ -29,7 +29,7 @@ export default function CuttingOrderModal({ order, onClose, onConfirm }) {
   };
 
   return (
-    <div className="fixed inset-0 z-120 bg-[#14213d]/60 backdrop-blur-md flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-120 bg-[#1d1d1f]/60 backdrop-blur-md flex items-center justify-center p-4">
       <div className="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in duration-200">
         
         {/* MODAL HEADER */}
@@ -49,27 +49,27 @@ export default function CuttingOrderModal({ order, onClose, onConfirm }) {
         {/* FORM BÖLÜMÜ */}
         <form onSubmit={handleSubmit} className="p-8 space-y-6">
           <div className="space-y-1.5">
-            <label className="text-[10px] font-black text-[#a89d86] uppercase tracking-widest ml-1 flex items-center gap-2">
+            <label className="text-[10px] font-black text-[#86868b] uppercase tracking-widest ml-1 flex items-center gap-2">
               <Calendar size={12} /> Kesim Tarihi
             </label>
             <input 
               type="date" 
               required 
-              className="w-full h-12 px-4 bg-[#f8f4ea] border border-[#e3dac7] rounded-xl outline-none font-bold text-[#4a4233] focus:bg-white transition-all"
+              className="w-full h-12 px-4 bg-[#f5f5f7] border border-[#d2d2d7] rounded-xl outline-none font-bold text-[#424245] focus:bg-white transition-all"
               value={data.cuttingDate} 
               onChange={e => setData({...data, cuttingDate: e.target.value})} 
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-[10px] font-black text-[#a89d86] uppercase tracking-widest ml-1 flex items-center gap-2">
+            <label className="text-[10px] font-black text-[#86868b] uppercase tracking-widest ml-1 flex items-center gap-2">
               <Ruler size={12} /> Çizim (Pastal) Eni (cm)
             </label>
             <input 
               type="number" 
               required 
               placeholder="Örn: 185" 
-              className="w-full h-12 px-4 bg-[#f8f4ea] border border-[#e3dac7] rounded-xl outline-none font-bold text-[#4a4233] focus:bg-white transition-all"
+              className="w-full h-12 px-4 bg-[#f5f5f7] border border-[#d2d2d7] rounded-xl outline-none font-bold text-[#424245] focus:bg-white transition-all"
               value={data.markerWidth} 
               onChange={e => setData({...data, markerWidth: e.target.value})} 
             />
