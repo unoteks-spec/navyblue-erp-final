@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getAllOrders } from '../api/orderService';
 import { 
   MapPin, CheckCircle2, FileBarChart, Truck, 
-  ChevronDown, ChevronUp, PackageCheck, FileSpreadsheet
+  ChevronDown, ChevronUp, PackageCheck, FileSpreadsheet, Search, X
 } from 'lucide-react';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
@@ -36,6 +36,7 @@ export default function ProductionReport() {
   const [showArchived, setShowArchived] = useState(false);
   const [customerFilter, setCustomerFilter] = useState('');
   const [articleFilters, setArticleFilters] = useState([]);
+  const [artSearch, setArtSearch] = useState('');
   const [colorFilters, setColorFilters] = useState([]);
   const [expandedId, setExpandedId] = useState(null);
 
@@ -239,13 +240,16 @@ export default function ProductionReport() {
   });
   const customers = uniqSorted(baseOrders.map(o => o.customer));
   const customerOrders = customerFilter ? baseOrders.filter(o => o.customer === customerFilter) : [];
-  const articles = uniqSorted(customerOrders.map(o => o.article));
+  const artQuery = artSearch.trim().toLocaleLowerCase('tr-TR');
+  const matchesArt = (a) => !artQuery || String(a || '').toLocaleLowerCase('tr-TR').includes(artQuery);
+  const articles = uniqSorted(customerOrders.map(o => o.article)).filter(matchesArt);
   const articleOrders = articleFilters.length ? customerOrders.filter(o => articleFilters.includes(o.article)) : [];
   const colors = uniqSorted(articleOrders.map(o => o.color));
 
   const filteredOrders = baseOrders.filter(o =>
     (!customerFilter || o.customer === customerFilter) &&
     (articleFilters.length === 0 || articleFilters.includes(o.article)) &&
+    matchesArt(o.article) &&
     (colorFilters.length === 0 || colorFilters.includes(o.color))
   );
 
@@ -290,6 +294,24 @@ export default function ProductionReport() {
       </div>
 
       <div className="border border-neutral-100 rounded-xl p-4 space-y-4 no-print">
+        {/* ARTİKEL ARAMA */}
+        <div className="flex items-center gap-2">
+          <span className="text-[9px] font-black text-neutral-400 uppercase tracking-widest w-16 shrink-0">Ara</span>
+          <div className="relative flex-1 max-w-sm">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+            <input
+              type="text"
+              value={artSearch}
+              onChange={e => setArtSearch(e.target.value)}
+              placeholder="Artikel ara..."
+              className="w-full h-9 pl-9 pr-8 bg-neutral-50 border border-neutral-200 rounded-lg text-[12px] font-bold outline-none focus:bg-white focus:border-neutral-400 uppercase"
+            />
+            {artSearch && (
+              <button onClick={() => setArtSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700" aria-label="Aramayı temizle"><X size={14}/></button>
+            )}
+          </div>
+        </div>
+
         {/* MÜŞTERİ */}
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-[9px] font-black text-neutral-400 uppercase tracking-widest w-16 shrink-0">Müşteri</span>
