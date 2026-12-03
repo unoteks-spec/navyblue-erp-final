@@ -63,6 +63,9 @@ export default function ArchivedOrders() {
         ) : (
           filtered.map(order => {
             const totalPlanned = Object.values(order.qty_by_size || {}).reduce((a, b) => a + Number(b || 0), 0);
+            const totalCut = Object.values(order.cutting_qty || {}).reduce((a, b) => a + Number(b || 0), 0);
+            const shipDateRaw = order.shipped_at || order.shipment_date || order.updated_at;
+            const shipDate = shipDateRaw ? new Date(shipDateRaw).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '-';
             const totalShipped = Object.values(order.shipped_qty || {}).reduce((a, b) => a + Number(b || 0), 0);
 
             return (
@@ -77,14 +80,22 @@ export default function ArchivedOrders() {
                       <div className="text-[9px] font-black text-[#86868b] uppercase tracking-wider mt-0.5">{order.order_no} / {order.customer}</div>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <div className="border border-[#e8e8ed] px-4 py-2 rounded-xl text-center min-w-24">
-                        <span className="block text-[7px] font-black text-[#86868b] uppercase tracking-widest">SİPARİŞ (PLAN)</span>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <div className="border border-[#e8e8ed] px-3 py-2 rounded-xl text-center min-w-20">
+                        <span className="block text-[7px] font-black text-[#86868b] uppercase tracking-widest">SİPARİŞ</span>
                         <span className="text-sm font-black text-[#424245]">{totalPlanned.toLocaleString()} <span className="text-[9px] font-bold text-[#86868b]">Pcs</span></span>
                       </div>
-                      <div className="border border-[#e8e8ed] px-4 py-2 rounded-xl text-center min-w-24">
-                        <span className="block text-[7px] font-black text-[#86868b] uppercase tracking-widest">YÜKLENEN (SEVK)</span>
+                      <div className="border border-[#e8e8ed] px-3 py-2 rounded-xl text-center min-w-20">
+                        <span className="block text-[7px] font-black text-[#86868b] uppercase tracking-widest">KESİLEN</span>
+                        <span className="text-sm font-black text-[#424245]">{totalCut.toLocaleString()} <span className="text-[9px] font-bold text-[#86868b]">Pcs</span></span>
+                      </div>
+                      <div className="border border-[#e8e8ed] px-3 py-2 rounded-xl text-center min-w-20">
+                        <span className="block text-[7px] font-black text-[#86868b] uppercase tracking-widest">YÜKLENEN</span>
                         <span className="text-sm font-black" style={{ color: NAVY }}>{totalShipped.toLocaleString()} <span className="text-[9px] font-bold text-[#86868b]">Pcs</span></span>
+                      </div>
+                      <div className="border border-[#e8e8ed] px-3 py-2 rounded-xl text-center min-w-24">
+                        <span className="block text-[7px] font-black text-[#86868b] uppercase tracking-widest">YÜKLEME TARİHİ</span>
+                        <span className="text-sm font-black text-[#424245]">{shipDate}</span>
                       </div>
                     </div>
                   </div>
