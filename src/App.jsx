@@ -59,7 +59,7 @@ function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#f8f4ea]/50 pb-24">
+    <div className="min-h-screen bg-white pb-24">
       <main className="animate-in fade-in duration-500">
         {activePage === 'dashboard' && <Dashboard/>}
         {activePage === 'list'      && <OrderList onEditOrder={handleEditOrder}/>}
