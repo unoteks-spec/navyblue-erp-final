@@ -27,9 +27,11 @@ const orderTotal = (o) => Object.values(o?.qty_by_size || {}).reduce((a, b) => a
 const fmt = (n) => (Number(n) || 0).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '-');
 
+const idsOf = (it) => (Array.isArray(it.order_ids) && it.order_ids.length ? it.order_ids : (it.order_id ? [it.order_id] : [])).map(String);
+
 const emptyForm = () => ({
   id: null, category: 'Düğme', name: '', unit: 'adet',
-  linked: true, order_id: '', per_piece: '', waste_pct: '', manual_qty: '',
+  linked: true, order_ids: [], mode: 'per_piece', per_piece: '', per_box: '', waste_pct: '', manual_qty: '',
   supplier: '', ordered_qty: '', received_qty: '', eta: '', status: 'ihtiyac', notes: '',
 });
 
@@ -68,11 +70,20 @@ export default function Accessories() {
   }, [orders]);
 
   // Her kalem için hesaplanan değerler
+  const calcRequired = (total, mode, perPiece, perBox, waste) => {
+    const w = 1 + Number(waste || 0) / 100;
+    if (mode === 'per_box') return Number(perBox) > 0 ? Math.ceil((total / Number(perBox)) * w) : 0;
+    return Math.ceil(total * Number(perPiece || 0) * w);
+  };
+
   const rows = useMemo(() => items.map(it => {
-    const ord = it.order_id ? orderMap[String(it.order_id)] : null;
+    const ids = idsOf(it);
+    const ords = ids.map(id => orderMap[id]).filter(Boolean);
+    const ord = ords[0] || null;
+    const totalPieces = ords.reduce((a, o) => a + orderTotal(o), 0);
     let required = 0;
-    if (it.order_id) {
-      required = Math.ceil(orderTotal(ord) * Number(it.per_piece || 0) * (1 + Number(it.waste_pct || 0) / 100));
+    if (ids.length) {
+      required = calcRequired(totalPieces, it.calc_mode, it.per_piece, it.per_box, it.waste_pct);
     } else {
       required = Number(it.manual_qty || 0);
     }
@@ -80,7 +91,7 @@ export default function Accessories() {
     const received = Number(it.received_qty || 0);
     const remaining = Math.max(0, required - received);
     const late = it.status !== 'geldi' && it.eta && new Date(it.eta) < new Date(new Date().toDateString());
-    return { ...it, ord, required, ordered, received, remaining, late };
+    return { ...it, ids, ords, ord, totalPieces, required, ordered, received, remaining, late };
   }), [items, orderMap]);
 
   const suppliers = useMemo(() => [...new Set(items.map(i => i.supplier).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr-TR')), [items]);
@@ -93,7 +104,7 @@ export default function Accessories() {
       if (catFilter && r.category !== catFilter) return false;
       if (supplierFilter && r.supplier !== supplierFilter) return false;
       if (q) {
-        const hay = [r.category, r.name, r.supplier, r.ord?.article, r.ord?.color, r.ord?.customer, r.ord?.order_no, r.notes].map(lc).join(' ');
+        const hay = [r.category, r.name, r.supplier, r.notes, ...r.ords.flatMap(o => [o.article, o.color, o.customer, o.order_no])].map(lc).join(' ');
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -113,11 +124,11 @@ export default function Accessories() {
   // ── FORM ──
   const openNew = () => { setFormCustomer(''); setForm(emptyForm()); };
   const openEdit = (r) => {
-    setFormCustomer(r.ord?.customer || '');
+    setFormCustomer(r.ords.length && r.ords.every(o => o.customer === r.ords[0].customer) ? r.ords[0].customer : '');
     setForm({
       id: r.id, category: r.category || 'Diğer', name: r.name || '', unit: r.unit || 'adet',
-      linked: !!r.order_id, order_id: r.order_id || '',
-      per_piece: r.per_piece ?? '', waste_pct: r.waste_pct ?? '', manual_qty: r.manual_qty ?? '',
+      linked: r.ids.length > 0, order_ids: r.ids, mode: r.calc_mode || 'per_piece',
+      per_piece: r.per_piece ?? '', per_box: r.per_box ?? '', waste_pct: r.waste_pct ?? '', manual_qty: r.manual_qty ?? '',
       supplier: r.supplier || '', ordered_qty: r.ordered_qty ?? '', received_qty: r.received_qty ?? '',
       eta: r.eta || '', status: r.status || 'ihtiyac', notes: r.notes || '',
     });
@@ -127,18 +138,29 @@ export default function Accessories() {
   const formCustomers = useMemo(() => [...new Set(orders.map(o => o.customer).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr-TR')), [orders]);
   const formOrders = useMemo(() => orders.filter(o => !formCustomer || o.customer === formCustomer), [orders, formCustomer]);
 
+  const formTotalPieces = useMemo(() => (form ? form.order_ids.reduce((a, id) => a + orderTotal(orderMap[String(id)]), 0) : 0), [form, orderMap]);
   const formRequired = useMemo(() => {
     if (!form) return 0;
-    if (form.linked) {
-      const o = orderMap[String(form.order_id)];
-      return Math.ceil(orderTotal(o) * Number(form.per_piece || 0) * (1 + Number(form.waste_pct || 0) / 100));
-    }
+    if (form.linked) return calcRequired(formTotalPieces, form.mode, form.per_piece, form.per_box, form.waste_pct);
     return Number(form.manual_qty || 0);
-  }, [form, orderMap]);
+  }, [form, formTotalPieces]);
+
+  const toggleOrder = (id) => setForm(f => ({ ...f, order_ids: f.order_ids.includes(String(id)) ? f.order_ids.filter(x => x !== String(id)) : [...f.order_ids, String(id)] }));
+  const setOrders_ = (ids) => setForm(f => ({ ...f, order_ids: [...new Set(ids.map(String))] }));
+  // Gruptaki (aynı sipariş kodu) hepsi seçiliyse çıkar, değilse ekle
+  const toggleGroup = (ids) => setForm(f => {
+    const all = ids.every(id => f.order_ids.includes(String(id)));
+    return { ...f, order_ids: all ? f.order_ids.filter(x => !ids.map(String).includes(x)) : [...new Set([...f.order_ids, ...ids.map(String)])] };
+  });
+  const formGroups = useMemo(() => {
+    const m = {};
+    formOrders.forEach(o => { const k = o.order_no || ''; if (k) (m[k] = m[k] || []).push(o.id); });
+    return Object.entries(m);
+  }, [formOrders]);
 
   const save = async () => {
     if (!form.category.trim()) { setError('Aksesuar türü seçin.'); return; }
-    if (form.linked && !form.order_id) { setError('Siparişe bağlı kalem için bir sipariş seçin (veya "Genel" seçin).'); return; }
+    if (form.linked && form.order_ids.length === 0) { setError('Siparişe bağlı kalem için en az bir sipariş seçin (veya "Genel" seçin).'); return; }
     setSaving(true);
     setError('');
     let status = form.status;
@@ -147,8 +169,11 @@ export default function Accessories() {
       category: form.category.trim(),
       name: form.name.trim() || null,
       unit: form.unit || 'adet',
-      order_id: form.linked ? String(form.order_id) : null,
-      per_piece: form.linked ? Number(form.per_piece || 0) : null,
+      order_id: form.linked ? String(form.order_ids[0]) : null,
+      order_ids: form.linked ? form.order_ids.map(String) : [],
+      calc_mode: form.mode,
+      per_piece: form.linked && form.mode === 'per_piece' ? Number(form.per_piece || 0) : null,
+      per_box: form.linked && form.mode === 'per_box' ? Number(form.per_box || 0) : null,
       waste_pct: form.linked ? Number(form.waste_pct || 0) : 0,
       manual_qty: form.linked ? null : Number(form.manual_qty || 0),
       supplier: form.supplier.trim() || null,
@@ -184,7 +209,24 @@ export default function Accessories() {
     load();
   };
 
-  const orderLabel = (r) => r.ord ? `${r.ord.article || ''}${r.ord.color ? ' / ' + r.ord.color : ''}` : (r.order_id ? 'Sipariş bulunamadı' : 'Genel');
+  const orderLabel = (r) => {
+    if (!r.ids.length) return 'Genel';
+    if (!r.ords.length) return 'Sipariş bulunamadı';
+    if (r.ords.length === 1) return `${r.ord.article || ''}${r.ord.color ? ' / ' + r.ord.color : ''}`;
+    const arts = [...new Set(r.ords.map(o => o.article).filter(Boolean))];
+    return `${r.ords.length} sipariş · ${arts.length} artikel`;
+  };
+  const metaLabel = (r) => {
+    if (!r.ords.length) return '';
+    const custs = [...new Set(r.ords.map(o => o.customer).filter(Boolean))].join(', ');
+    const nos = [...new Set(r.ords.map(o => o.order_no).filter(Boolean))].join(', ');
+    return [custs, nos].filter(Boolean).join(' / ');
+  };
+  const calcLabel = (r) => {
+    if (!r.ids.length) return '';
+    const base = r.calc_mode === 'per_box' ? `${fmt(r.per_box)} adet/${r.unit === 'adet' ? 'birim' : r.unit}` : `${fmt(r.per_piece)} ${r.unit}/ürün`;
+    return ` · ${fmt(r.totalPieces)} ürün · ${base}${Number(r.waste_pct) ? ` +%${r.waste_pct} fire` : ''}`;
+  };
 
   // ── EXCEL ──
   const exportExcel = async () => {
@@ -198,7 +240,7 @@ export default function Accessories() {
       c.alignment = { vertical: 'middle', horizontal: 'center' };
     });
     filtered.forEach(r => {
-      ws.addRow([r.category, r.name || '', r.ord?.customer || '', orderLabel(r), r.ord?.order_no || '', r.unit, r.required, r.ordered, r.received, r.remaining, r.supplier || '', r.eta ? new Date(r.eta) : '', statusOf(r.status).label, r.notes || '']);
+      ws.addRow([r.category, r.name || '', [...new Set(r.ords.map(o => o.customer).filter(Boolean))].join(', '), orderLabel(r), [...new Set(r.ords.map(o => o.order_no).filter(Boolean))].join(', '), r.unit, r.required, r.ordered, r.received, r.remaining, r.supplier || '', r.eta ? new Date(r.eta) : '', statusOf(r.status).label, r.notes || '']);
     });
     ws.getColumn(12).numFmt = 'dd.mm.yyyy';
     [14, 22, 18, 26, 14, 8, 10, 14, 10, 10, 20, 12, 16, 24].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
@@ -239,7 +281,7 @@ export default function Accessories() {
         body: arr.map(r => [
           trClean(r.category).toUpperCase(),
           trClean(r.name),
-          trClean(r.ord ? `${r.ord.article || ''}${r.ord.color ? ' / ' + r.ord.color : ''}` : 'Genel'),
+          trClean(orderLabel(r)),
           trClean(r.unit),
           fmt(r.ordered > 0 ? r.ordered : r.required),
           r.eta ? fmtDate(r.eta) : '-',
@@ -342,10 +384,10 @@ export default function Accessories() {
                     {r.late && <span className="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest bg-red-600 text-white">Termin geçti</span>}
                   </div>
                   <div className="text-[9px] font-black text-[#86868b] uppercase tracking-wider mt-1">
-                    {orderLabel(r)}{r.ord?.customer ? ` / ${r.ord.customer}` : ''}{r.ord?.order_no ? ` / ${r.ord.order_no}` : ''}
+                    {orderLabel(r)}{metaLabel(r) ? ` / ${metaLabel(r)}` : ''}
                   </div>
                   <div className="text-[9px] font-bold text-[#86868b] mt-0.5">
-                    {r.supplier || 'Tedarikçi yok'} · Termin: {fmtDate(r.eta)}{r.order_id && r.per_piece ? ` · ${fmt(r.per_piece)} ${r.unit}/ürün${Number(r.waste_pct) ? ` +%${r.waste_pct} fire` : ''}` : ''}
+                    {r.supplier || 'Tedarikçi yok'} · Termin: {fmtDate(r.eta)}{calcLabel(r)}
                   </div>
                 </div>
 
@@ -418,22 +460,54 @@ export default function Accessories() {
                         <button key={c} onClick={() => setFormCustomer(c)} className={chipCls(formCustomer === c)} style={formCustomer === c ? { background: NAVY } : {}}>{c}</button>
                       ))}
                     </div>
+                    {formGroups.length > 0 && (
+                      <div className="flex items-start gap-2 flex-wrap">
+                        <span className={labelCls + ' w-16 shrink-0 pt-2'}>Sipariş Kodu</span>
+                        <div className="flex flex-wrap gap-1.5 flex-1">
+                          {formGroups.map(([code, ids]) => {
+                            const on = ids.every(id => form.order_ids.includes(String(id)));
+                            return <button key={code} onClick={() => toggleGroup(ids)} className={chipCls(on)} style={on ? { background: NAVY } : {}}>{code} ({ids.length})</button>;
+                          })}
+                        </div>
+                      </div>
+                    )}
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className={labelCls + ' w-16 shrink-0'}>Hızlı</span>
+                      <button onClick={() => setOrders_([...form.order_ids, ...formOrders.map(o => o.id)])} className={chipCls(false)}>Listedekilerin hepsini seç</button>
+                      <button onClick={() => setOrders_([])} className={chipCls(false)}>Seçimi temizle</button>
+                      <span className="text-[10px] font-black text-[#1d1d1f] uppercase tracking-widest">{form.order_ids.length} sipariş seçili · {fmt(formTotalPieces)} ürün</span>
+                    </div>
                     <div className="flex items-start gap-2 flex-wrap">
-                      <span className={labelCls + ' w-16 shrink-0 pt-2'}>Sipariş</span>
+                      <span className={labelCls + ' w-16 shrink-0 pt-2'}>Artikel</span>
                       <div className="flex flex-wrap gap-1.5 flex-1 max-h-40 overflow-y-auto">
-                        {formOrders.map(o => (
-                          <button key={o.id} onClick={() => setF('order_id', String(o.id))} className={chipCls(String(form.order_id) === String(o.id))} style={String(form.order_id) === String(o.id) ? { background: NAVY } : {}}>
-                            {o.article} — {o.color}{!formCustomer && o.customer ? ` (${o.customer})` : ''}
-                          </button>
-                        ))}
+                        {formOrders.map(o => {
+                          const on = form.order_ids.includes(String(o.id));
+                          return (
+                            <button key={o.id} onClick={() => toggleOrder(o.id)} className={chipCls(on)} style={on ? { background: NAVY } : {}}>
+                              {o.article} — {o.color}{!formCustomer && o.customer ? ` (${o.customer})` : ''}
+                            </button>
+                          );
+                        })}
                         {formOrders.length === 0 && <span className="text-[10px] font-bold text-[#c7c7cc] uppercase">Aktif sipariş yok</span>}
                       </div>
                     </div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className={labelCls + ' w-16 shrink-0'}>Hesap</span>
+                      <button onClick={() => setF('mode', 'per_piece')} className={chipCls(form.mode === 'per_piece')} style={form.mode === 'per_piece' ? { background: NAVY } : {}}>Ürün başına miktar</button>
+                      <button onClick={() => setF('mode', 'per_box')} className={chipCls(form.mode === 'per_box')} style={form.mode === 'per_box' ? { background: NAVY } : {}}>Birimde kaç ürün (koli vb.)</button>
+                    </div>
                     <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <span className={labelCls}>Ürün başına miktar</span>
-                        <input type="number" step="any" min="0" className={inputCls} value={form.per_piece} onChange={e => setF('per_piece', e.target.value)} placeholder="örn. 4" />
-                      </div>
+                      {form.mode === 'per_piece' ? (
+                        <div className="space-y-1">
+                          <span className={labelCls}>Ürün başına miktar</span>
+                          <input type="number" step="any" min="0" className={inputCls} value={form.per_piece} onChange={e => setF('per_piece', e.target.value)} placeholder="örn. 4 düğme, 1 etiket" />
+                        </div>
+                      ) : (
+                        <div className="space-y-1">
+                          <span className={labelCls}>1 birimde kaç ürün</span>
+                          <input type="number" step="any" min="0" className={inputCls} value={form.per_box} onChange={e => setF('per_box', e.target.value)} placeholder="örn. 50 (1 koliye 50 adet)" />
+                        </div>
+                      )}
                       <div className="space-y-1">
                         <span className={labelCls}>Fire %</span>
                         <input type="number" step="any" min="0" className={inputCls} value={form.waste_pct} onChange={e => setF('waste_pct', e.target.value)} placeholder="örn. 3" />
