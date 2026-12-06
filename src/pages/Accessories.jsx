@@ -1,0 +1,497 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { supabase } from '../api/orderService';
+import { Plus, Trash2, Save, X, Search, Loader2, Boxes, FileSpreadsheet, FileText, Pencil } from 'lucide-react';
+import ExcelJS from 'exceljs';
+import { saveAs } from 'file-saver';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
+const NAVY = '#1d1d1f';
+
+const CATEGORIES = ['Düğme', 'Fermuar', 'Lastik', 'Ekstrafor', 'Etiket', 'Karton Etiket', 'Poşet', 'Koli', 'İplik', 'Diğer'];
+const UNITS = ['adet', 'metre', 'kg', 'paket'];
+const STATUSES = [
+  { key: 'ihtiyac', label: 'İhtiyaç', color: '#86868b' },
+  { key: 'siparis', label: 'Sipariş Verildi', color: '#0071e3' },
+  { key: 'geldi', label: 'Geldi', color: '#34a853' },
+];
+const statusOf = (k) => STATUSES.find(s => s.key === k) || STATUSES[0];
+
+const trClean = (str) => String(str || '')
+  .replace(/ş/g, 's').replace(/Ş/g, 'S').replace(/ğ/g, 'g').replace(/Ğ/g, 'G')
+  .replace(/ı/g, 'i').replace(/İ/g, 'I').replace(/ö/g, 'o').replace(/Ö/g, 'O')
+  .replace(/ü/g, 'u').replace(/Ü/g, 'U').replace(/ç/g, 'c').replace(/Ç/g, 'C');
+
+const lc = (s) => String(s || '').toLocaleLowerCase('tr-TR');
+const orderTotal = (o) => Object.values(o?.qty_by_size || {}).reduce((a, b) => a + Number(b || 0), 0);
+const fmt = (n) => (Number(n) || 0).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '-');
+
+const emptyForm = () => ({
+  id: null, category: 'Düğme', name: '', unit: 'adet',
+  linked: true, order_id: '', per_piece: '', waste_pct: '', manual_qty: '',
+  supplier: '', ordered_qty: '', received_qty: '', eta: '', status: 'ihtiyac', notes: '',
+});
+
+export default function Accessories() {
+  const [items, setItems] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [form, setForm] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [formCustomer, setFormCustomer] = useState('');
+
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [catFilter, setCatFilter] = useState('');
+  const [supplierFilter, setSupplierFilter] = useState('');
+
+  const load = async () => {
+    setLoading(true);
+    const [{ data: acc, error: e1 }, { data: ords }] = await Promise.all([
+      supabase.from('accessories').select('*').order('created_at', { ascending: false }),
+      supabase.from('orders').select('id, article, color, customer, order_no, qty_by_size, is_archived').eq('is_archived', false),
+    ]);
+    if (e1) setError('Aksesuarlar yüklenemedi: ' + e1.message + ' (accessories_table.sql çalıştırıldı mı?)');
+    else setError('');
+    setItems(acc || []);
+    setOrders(ords || []);
+    setLoading(false);
+  };
+  useEffect(() => { load(); }, []);
+
+  const orderMap = useMemo(() => {
+    const m = {};
+    orders.forEach(o => { m[String(o.id)] = o; });
+    return m;
+  }, [orders]);
+
+  // Her kalem için hesaplanan değerler
+  const rows = useMemo(() => items.map(it => {
+    const ord = it.order_id ? orderMap[String(it.order_id)] : null;
+    let required = 0;
+    if (it.order_id) {
+      required = Math.ceil(orderTotal(ord) * Number(it.per_piece || 0) * (1 + Number(it.waste_pct || 0) / 100));
+    } else {
+      required = Number(it.manual_qty || 0);
+    }
+    const ordered = Number(it.ordered_qty || 0);
+    const received = Number(it.received_qty || 0);
+    const remaining = Math.max(0, required - received);
+    const late = it.status !== 'geldi' && it.eta && new Date(it.eta) < new Date(new Date().toDateString());
+    return { ...it, ord, required, ordered, received, remaining, late };
+  }), [items, orderMap]);
+
+  const suppliers = useMemo(() => [...new Set(items.map(i => i.supplier).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr-TR')), [items]);
+  const usedCats = useMemo(() => [...new Set(items.map(i => i.category).filter(Boolean))], [items]);
+
+  const filtered = useMemo(() => {
+    const q = lc(search.trim());
+    return rows.filter(r => {
+      if (statusFilter && r.status !== statusFilter) return false;
+      if (catFilter && r.category !== catFilter) return false;
+      if (supplierFilter && r.supplier !== supplierFilter) return false;
+      if (q) {
+        const hay = [r.category, r.name, r.supplier, r.ord?.article, r.ord?.color, r.ord?.customer, r.ord?.order_no, r.notes].map(lc).join(' ');
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [rows, search, statusFilter, catFilter, supplierFilter]);
+
+  const counts = useMemo(() => {
+    const c = { ihtiyac: 0, siparis: 0, geldi: 0, late: 0 };
+    rows.forEach(r => { c[r.status] = (c[r.status] || 0) + 1; if (r.late) c.late++; });
+    return c;
+  }, [rows]);
+
+  const chipCls = (active) => `px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${active ? 'text-white border-transparent' : 'bg-[#f5f5f7] text-[#515154] border-[#d2d2d7] hover:border-[#aeaeb2]'}`;
+  const inputCls = 'w-full h-9 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-[12px] font-bold outline-none focus:bg-white focus:border-[#aeaeb2]';
+  const labelCls = 'text-[9px] font-black text-[#86868b] uppercase tracking-widest';
+
+  // ── FORM ──
+  const openNew = () => { setFormCustomer(''); setForm(emptyForm()); };
+  const openEdit = (r) => {
+    setFormCustomer(r.ord?.customer || '');
+    setForm({
+      id: r.id, category: r.category || 'Diğer', name: r.name || '', unit: r.unit || 'adet',
+      linked: !!r.order_id, order_id: r.order_id || '',
+      per_piece: r.per_piece ?? '', waste_pct: r.waste_pct ?? '', manual_qty: r.manual_qty ?? '',
+      supplier: r.supplier || '', ordered_qty: r.ordered_qty ?? '', received_qty: r.received_qty ?? '',
+      eta: r.eta || '', status: r.status || 'ihtiyac', notes: r.notes || '',
+    });
+  };
+  const setF = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  const formCustomers = useMemo(() => [...new Set(orders.map(o => o.customer).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr-TR')), [orders]);
+  const formOrders = useMemo(() => orders.filter(o => !formCustomer || o.customer === formCustomer), [orders, formCustomer]);
+
+  const formRequired = useMemo(() => {
+    if (!form) return 0;
+    if (form.linked) {
+      const o = orderMap[String(form.order_id)];
+      return Math.ceil(orderTotal(o) * Number(form.per_piece || 0) * (1 + Number(form.waste_pct || 0) / 100));
+    }
+    return Number(form.manual_qty || 0);
+  }, [form, orderMap]);
+
+  const save = async () => {
+    if (!form.category.trim()) { setError('Aksesuar türü seçin.'); return; }
+    if (form.linked && !form.order_id) { setError('Siparişe bağlı kalem için bir sipariş seçin (veya "Genel" seçin).'); return; }
+    setSaving(true);
+    setError('');
+    let status = form.status;
+    if (Number(form.ordered_qty || 0) > 0 && status === 'ihtiyac') status = 'siparis';
+    const payload = {
+      category: form.category.trim(),
+      name: form.name.trim() || null,
+      unit: form.unit || 'adet',
+      order_id: form.linked ? String(form.order_id) : null,
+      per_piece: form.linked ? Number(form.per_piece || 0) : null,
+      waste_pct: form.linked ? Number(form.waste_pct || 0) : 0,
+      manual_qty: form.linked ? null : Number(form.manual_qty || 0),
+      supplier: form.supplier.trim() || null,
+      ordered_qty: Number(form.ordered_qty || 0),
+      received_qty: Number(form.received_qty || 0),
+      eta: form.eta || null,
+      status,
+      notes: form.notes.trim() || null,
+      updated_at: new Date().toISOString(),
+    };
+    const res = form.id
+      ? await supabase.from('accessories').update(payload).eq('id', form.id)
+      : await supabase.from('accessories').insert(payload);
+    setSaving(false);
+    if (res.error) { setError('Kaydedilemedi: ' + res.error.message); return; }
+    setForm(null);
+    load();
+  };
+
+  const remove = async (r) => {
+    if (!window.confirm(`${r.category}${r.name ? ' - ' + r.name : ''} kalemi silinsin mi?`)) return;
+    const { error: e } = await supabase.from('accessories').delete().eq('id', r.id);
+    if (e) setError('Silinemedi: ' + e.message);
+    load();
+  };
+
+  const quickStatus = async (r, status) => {
+    const patch = { status, updated_at: new Date().toISOString() };
+    if (status === 'geldi') patch.received_qty = r.required;
+    if (status === 'siparis' && !Number(r.ordered_qty)) patch.ordered_qty = r.required;
+    const { error: e } = await supabase.from('accessories').update(patch).eq('id', r.id);
+    if (e) setError('Güncellenemedi: ' + e.message);
+    load();
+  };
+
+  const orderLabel = (r) => r.ord ? `${r.ord.article || ''}${r.ord.color ? ' / ' + r.ord.color : ''}` : (r.order_id ? 'Sipariş bulunamadı' : 'Genel');
+
+  // ── EXCEL ──
+  const exportExcel = async () => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Aksesuar', { pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+    const head = ['Tür', 'Açıklama', 'Müşteri', 'Artikel / Renk', 'Sipariş No', 'Birim', 'Gerekli', 'Sipariş Verilen', 'Gelen', 'Kalan', 'Tedarikçi', 'Termin', 'Durum', 'Not'];
+    ws.addRow(head);
+    ws.getRow(1).eachCell(c => {
+      c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D1D1F' } };
+      c.alignment = { vertical: 'middle', horizontal: 'center' };
+    });
+    filtered.forEach(r => {
+      ws.addRow([r.category, r.name || '', r.ord?.customer || '', orderLabel(r), r.ord?.order_no || '', r.unit, r.required, r.ordered, r.received, r.remaining, r.supplier || '', r.eta ? new Date(r.eta) : '', statusOf(r.status).label, r.notes || '']);
+    });
+    ws.getColumn(12).numFmt = 'dd.mm.yyyy';
+    [14, 22, 18, 26, 14, 8, 10, 14, 10, 10, 20, 12, 16, 24].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+    ws.eachRow((row, n) => {
+      row.eachCell(c => {
+        c.border = { top: { style: 'thin', color: { argb: 'FFD2D2D7' } }, bottom: { style: 'thin', color: { argb: 'FFD2D2D7' } }, left: { style: 'thin', color: { argb: 'FFD2D2D7' } }, right: { style: 'thin', color: { argb: 'FFD2D2D7' } } };
+        if (n > 1) c.alignment = { vertical: 'middle', wrapText: true };
+      });
+    });
+    ws.views = [{ state: 'frozen', ySplit: 1 }];
+    const buf = await wb.xlsx.writeBuffer();
+    saveAs(new Blob([buf]), `Aksesuar_Takip_${new Date().toLocaleDateString('tr-TR').replace(/\./g, '-')}.xlsx`);
+  };
+
+  // ── TEDARİKÇİ SİPARİŞ FORMU (PDF) ──
+  const exportSupplierPdf = () => {
+    // Geldi olmayan, tedarikçisi olan kalemler (mevcut filtreye göre)
+    const list = filtered.filter(r => r.status !== 'geldi' && r.supplier);
+    if (!list.length) { setError('Sipariş formu için tedarikçisi olan ve henüz gelmemiş kalem yok.'); return; }
+    const groups = {};
+    list.forEach(r => { (groups[r.supplier] = groups[r.supplier] || []).push(r); });
+    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    const today = new Date().toLocaleDateString('tr-TR');
+    Object.entries(groups).forEach(([sup, arr], gi) => {
+      if (gi > 0) doc.addPage();
+      doc.setFont('Helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(29, 29, 31);
+      doc.text('ALFA SPOR GIYIM', 14, 18);
+      doc.setFontSize(9); doc.setTextColor(134, 134, 139);
+      doc.text('AKSESUAR SIPARIS FORMU', 14, 24);
+      doc.setFont('Helvetica', 'normal'); doc.setTextColor(66, 66, 69); doc.setFontSize(10);
+      doc.text(`Tarih: ${today}`, 196, 18, { align: 'right' });
+      doc.setFont('Helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(29, 29, 31);
+      doc.text(`Tedarikci: ${trClean(sup)}`, 14, 36);
+
+      autoTable(doc, {
+        startY: 42,
+        head: [['Kalem', 'Aciklama', 'Model / Artikel', 'Birim', 'Miktar', 'Termin']],
+        body: arr.map(r => [
+          trClean(r.category).toUpperCase(),
+          trClean(r.name),
+          trClean(r.ord ? `${r.ord.article || ''}${r.ord.color ? ' / ' + r.ord.color : ''}` : 'Genel'),
+          trClean(r.unit),
+          fmt(r.ordered > 0 ? r.ordered : r.required),
+          r.eta ? fmtDate(r.eta) : '-',
+        ]),
+        theme: 'grid',
+        styles: { font: 'Helvetica', fontSize: 9, textColor: [66, 66, 69], lineColor: [210, 210, 215], lineWidth: 0.2, cellPadding: 2.5 },
+        headStyles: { fillColor: [29, 29, 31], textColor: [255, 255, 255], fontSize: 8, fontStyle: 'bold' },
+        columnStyles: { 4: { halign: 'right', fontStyle: 'bold' } },
+        margin: { left: 14, right: 14 },
+      });
+      const y = (doc.lastAutoTable?.finalY || 60) + 10;
+      doc.setFont('Helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(134, 134, 139);
+      doc.text('Termin tarihlerine uyulmasini rica ederiz.', 14, y);
+    });
+    doc.save(`Aksesuar_Siparis_Formu_${today.replace(/\./g, '-')}.pdf`);
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-6 pb-32">
+      <div className="flex items-center justify-between pt-4 gap-3 flex-wrap">
+        <div>
+          <p className="text-[10px] font-black text-[#86868b] uppercase tracking-[0.3em]">Sarf Malzeme</p>
+          <h1 className="text-2xl md:text-3xl font-black text-[#1d1d1f] tracking-tighter leading-none mt-1">Aksesuar Takibi</h1>
+        </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <button onClick={exportExcel} className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border border-[#d2d2d7] text-[#424245] hover:bg-[#f5f5f7]">
+            <FileSpreadsheet size={14} /> Excel
+          </button>
+          <button onClick={exportSupplierPdf} className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border border-[#d2d2d7] text-[#424245] hover:bg-[#f5f5f7]">
+            <FileText size={14} /> Tedarikçi Formu
+          </button>
+          <button onClick={openNew} className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-white" style={{ background: NAVY }}>
+            <Plus size={14} /> Yeni Kalem
+          </button>
+        </div>
+      </div>
+
+      {error && <div className="text-[11px] font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl p-3">{error}</div>}
+
+      {/* ÖZET */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {STATUSES.map(s => (
+          <button key={s.key} onClick={() => setStatusFilter(statusFilter === s.key ? '' : s.key)}
+            className={`border rounded-xl p-4 text-left transition-all ${statusFilter === s.key ? 'border-[#1d1d1f]' : 'border-[#e8e8ed] hover:border-[#aeaeb2]'}`}>
+            <span className="block text-[8px] font-black uppercase tracking-widest" style={{ color: s.color }}>{s.label}</span>
+            <span className="text-2xl font-black text-[#1d1d1f]">{counts[s.key] || 0}</span>
+          </button>
+        ))}
+        <div className="border border-[#e8e8ed] rounded-xl p-4">
+          <span className="block text-[8px] font-black uppercase tracking-widest text-red-600">Termini Geçen</span>
+          <span className="text-2xl font-black text-[#1d1d1f]">{counts.late}</span>
+        </div>
+      </div>
+
+      {/* ARAMA + FİLTRE */}
+      <div className="border border-[#d2d2d7] rounded-xl p-3 relative">
+        <Search size={15} className="absolute left-6 top-1/2 -translate-y-1/2 text-[#86868b]" />
+        <input type="text" value={search} onChange={e => setSearch(e.target.value)}
+          placeholder="Tür, açıklama, tedarikçi, artikel, müşteri veya sipariş no ara..."
+          className="w-full pl-9 pr-4 py-2 bg-[#f5f5f7] rounded-lg outline-none text-[11px] font-bold" />
+      </div>
+
+      <div className="border border-[#e8e8ed] rounded-xl p-4 space-y-3">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className={labelCls + ' w-16 shrink-0'}>Tür</span>
+          <button onClick={() => setCatFilter('')} className={chipCls(!catFilter)} style={!catFilter ? { background: NAVY } : {}}>Tümü</button>
+          {usedCats.map(c => (
+            <button key={c} onClick={() => setCatFilter(catFilter === c ? '' : c)} className={chipCls(catFilter === c)} style={catFilter === c ? { background: NAVY } : {}}>{c}</button>
+          ))}
+        </div>
+        {suppliers.length > 0 && (
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className={labelCls + ' w-16 shrink-0'}>Tedarikçi</span>
+            <button onClick={() => setSupplierFilter('')} className={chipCls(!supplierFilter)} style={!supplierFilter ? { background: NAVY } : {}}>Tümü</button>
+            {suppliers.map(s => (
+              <button key={s} onClick={() => setSupplierFilter(supplierFilter === s ? '' : s)} className={chipCls(supplierFilter === s)} style={supplierFilter === s ? { background: NAVY } : {}}>{s}</button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* LİSTE */}
+      {loading ? (
+        <div className="text-center py-20 text-[#c7c7cc] font-black animate-pulse uppercase tracking-[0.3em] flex items-center justify-center gap-2"><Loader2 className="animate-spin" size={16} /> Yükleniyor...</div>
+      ) : filtered.length === 0 ? (
+        <div className="text-center py-16 text-[#86868b] text-[11px] font-bold uppercase tracking-widest border border-dashed border-[#d2d2d7] rounded-2xl">
+          <Boxes className="mx-auto mb-3" size={22} /> Kalem yok
+        </div>
+      ) : (
+        <div className="grid gap-3">
+          {filtered.map(r => {
+            const st = statusOf(r.status);
+            return (
+              <div key={r.id} className="bg-white border border-[#e8e8ed] rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center gap-4">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-black text-[#1d1d1f] uppercase tracking-tighter text-base">{r.category}</span>
+                    {r.name && <span className="text-[12px] font-bold text-[#515154]">{r.name}</span>}
+                    <span className="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest text-white" style={{ background: st.color }}>{st.label}</span>
+                    {r.late && <span className="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest bg-red-600 text-white">Termin geçti</span>}
+                  </div>
+                  <div className="text-[9px] font-black text-[#86868b] uppercase tracking-wider mt-1">
+                    {orderLabel(r)}{r.ord?.customer ? ` / ${r.ord.customer}` : ''}{r.ord?.order_no ? ` / ${r.ord.order_no}` : ''}
+                  </div>
+                  <div className="text-[9px] font-bold text-[#86868b] mt-0.5">
+                    {r.supplier || 'Tedarikçi yok'} · Termin: {fmtDate(r.eta)}{r.order_id && r.per_piece ? ` · ${fmt(r.per_piece)} ${r.unit}/ürün${Number(r.waste_pct) ? ` +%${r.waste_pct} fire` : ''}` : ''}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  {[['GEREKLİ', r.required], ['SİPARİŞ', r.ordered], ['GELEN', r.received], ['KALAN', r.remaining]].map(([l, v]) => (
+                    <div key={l} className="border border-[#e8e8ed] px-3 py-2 rounded-xl text-center min-w-[72px]">
+                      <span className="block text-[7px] font-black text-[#86868b] uppercase tracking-widest">{l}</span>
+                      <span className="text-sm font-black text-[#424245]">{fmt(v)} <span className="text-[8px] font-bold text-[#86868b]">{r.unit}</span></span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                  {r.status === 'ihtiyac' && <button onClick={() => quickStatus(r, 'siparis')} className={chipCls(false)}>Sipariş verildi</button>}
+                  {r.status === 'siparis' && <button onClick={() => quickStatus(r, 'geldi')} className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-white" style={{ background: '#34a853' }}>Geldi</button>}
+                  <button onClick={() => openEdit(r)} className="p-2 rounded-lg border border-[#d2d2d7] text-[#515154] hover:bg-[#f5f5f7]" aria-label="Düzenle"><Pencil size={14} /></button>
+                  <button onClick={() => remove(r)} className="p-2 rounded-lg border border-[#d2d2d7] text-red-500 hover:bg-red-50" aria-label="Sil"><Trash2 size={14} /></button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* FORM MODAL */}
+      {form && (
+        <div className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl w-full max-w-2xl my-6 border border-[#e8e8ed]">
+            <div className="flex items-center justify-between p-5 border-b border-[#e8e8ed]">
+              <h2 className="font-black text-[#1d1d1f] uppercase tracking-tighter text-lg">{form.id ? 'Kalemi Düzenle' : 'Yeni Kalem'}</h2>
+              <button onClick={() => setForm(null)} className="text-[#86868b] hover:text-[#1d1d1f]"><X size={18} /></button>
+            </div>
+
+            <div className="p-5 space-y-5">
+              <div className="space-y-2">
+                <span className={labelCls}>Aksesuar Türü</span>
+                <div className="flex flex-wrap gap-2">
+                  {CATEGORIES.map(c => (
+                    <button key={c} onClick={() => setF('category', c)} className={chipCls(form.category === c)} style={form.category === c ? { background: NAVY } : {}}>{c}</button>
+                  ))}
+                </div>
+                <input className={inputCls} value={CATEGORIES.includes(form.category) ? '' : form.category} onChange={e => setF('category', e.target.value)} placeholder="Listede yoksa kendi türünü yaz..." />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <span className={labelCls}>Açıklama / Ölçü / Renk</span>
+                  <input className={inputCls} value={form.name} onChange={e => setF('name', e.target.value)} placeholder="örn. 15 mm, beyaz, 20 cm" />
+                </div>
+                <div className="space-y-1">
+                  <span className={labelCls}>Birim</span>
+                  <div className="flex gap-2 flex-wrap">
+                    {UNITS.map(u => <button key={u} onClick={() => setF('unit', u)} className={chipCls(form.unit === u)} style={form.unit === u ? { background: NAVY } : {}}>{u}</button>)}
+                  </div>
+                </div>
+              </div>
+
+              <div className="border border-[#e8e8ed] rounded-xl p-4 space-y-3">
+                <div className="flex gap-2">
+                  <button onClick={() => setF('linked', true)} className={chipCls(form.linked)} style={form.linked ? { background: NAVY } : {}}>Siparişe bağlı</button>
+                  <button onClick={() => setF('linked', false)} className={chipCls(!form.linked)} style={!form.linked ? { background: NAVY } : {}}>Genel (miktarı elle)</button>
+                </div>
+
+                {form.linked ? (
+                  <>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className={labelCls + ' w-16 shrink-0'}>Müşteri</span>
+                      <button onClick={() => setFormCustomer('')} className={chipCls(!formCustomer)} style={!formCustomer ? { background: NAVY } : {}}>Tümü</button>
+                      {formCustomers.map(c => (
+                        <button key={c} onClick={() => setFormCustomer(c)} className={chipCls(formCustomer === c)} style={formCustomer === c ? { background: NAVY } : {}}>{c}</button>
+                      ))}
+                    </div>
+                    <div className="flex items-start gap-2 flex-wrap">
+                      <span className={labelCls + ' w-16 shrink-0 pt-2'}>Sipariş</span>
+                      <div className="flex flex-wrap gap-1.5 flex-1 max-h-40 overflow-y-auto">
+                        {formOrders.map(o => (
+                          <button key={o.id} onClick={() => setF('order_id', String(o.id))} className={chipCls(String(form.order_id) === String(o.id))} style={String(form.order_id) === String(o.id) ? { background: NAVY } : {}}>
+                            {o.article} — {o.color}{!formCustomer && o.customer ? ` (${o.customer})` : ''}
+                          </button>
+                        ))}
+                        {formOrders.length === 0 && <span className="text-[10px] font-bold text-[#c7c7cc] uppercase">Aktif sipariş yok</span>}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <span className={labelCls}>Ürün başına miktar</span>
+                        <input type="number" step="any" min="0" className={inputCls} value={form.per_piece} onChange={e => setF('per_piece', e.target.value)} placeholder="örn. 4" />
+                      </div>
+                      <div className="space-y-1">
+                        <span className={labelCls}>Fire %</span>
+                        <input type="number" step="any" min="0" className={inputCls} value={form.waste_pct} onChange={e => setF('waste_pct', e.target.value)} placeholder="örn. 3" />
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-1">
+                    <span className={labelCls}>Gereken miktar</span>
+                    <input type="number" step="any" min="0" className={inputCls} value={form.manual_qty} onChange={e => setF('manual_qty', e.target.value)} placeholder="örn. 500" />
+                  </div>
+                )}
+                <div className="text-[11px] font-black text-[#1d1d1f]">Gerekli toplam: {fmt(formRequired)} {form.unit}</div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <span className={labelCls}>Tedarikçi</span>
+                  <input className={inputCls} list="acc-suppliers" value={form.supplier} onChange={e => setF('supplier', e.target.value)} placeholder="Tedarikçi adı" />
+                  <datalist id="acc-suppliers">{suppliers.map(s => <option key={s} value={s} />)}</datalist>
+                </div>
+                <div className="space-y-1">
+                  <span className={labelCls}>Termin Tarihi</span>
+                  <input type="date" className={inputCls} value={form.eta} onChange={e => setF('eta', e.target.value)} />
+                </div>
+                <div className="space-y-1">
+                  <span className={labelCls}>Sipariş verilen miktar</span>
+                  <input type="number" step="any" min="0" className={inputCls} value={form.ordered_qty} onChange={e => setF('ordered_qty', e.target.value)} />
+                </div>
+                <div className="space-y-1">
+                  <span className={labelCls}>Gelen miktar</span>
+                  <input type="number" step="any" min="0" className={inputCls} value={form.received_qty} onChange={e => setF('received_qty', e.target.value)} />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <span className={labelCls}>Durum</span>
+                <div className="flex gap-2 flex-wrap">
+                  {STATUSES.map(s => <button key={s.key} onClick={() => setF('status', s.key)} className={chipCls(form.status === s.key)} style={form.status === s.key ? { background: s.color } : {}}>{s.label}</button>)}
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <span className={labelCls}>Not</span>
+                <textarea rows={2} className="w-full px-3 py-2 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-[12px] font-bold outline-none focus:bg-white focus:border-[#aeaeb2]" value={form.notes} onChange={e => setF('notes', e.target.value)} />
+              </div>
+            </div>
+
+            {error && <div className="mx-5 mb-3 text-[11px] font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl p-3">{error}</div>}
+            <div className="p-5 border-t border-[#e8e8ed] flex justify-end gap-2">
+              <button onClick={() => setForm(null)} className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border border-[#d2d2d7] text-[#424245]">Vazgeç</button>
+              <button onClick={save} disabled={saving} className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-white disabled:opacity-50" style={{ background: NAVY }}>
+                {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Kaydet
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
