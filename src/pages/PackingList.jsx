@@ -9,7 +9,8 @@ import {
   Box, 
   ListFilter, 
   Package,
-  Save
+  Save,
+  Search
 } from 'lucide-react';
 import { supabase } from '../api/orderService';
 import ExcelJS from 'exceljs';
@@ -90,6 +91,7 @@ export default function PackingList() {
 
   // Müşteri / artikel butonlu süzme — satırlardaki sipariş listesini daraltır
   const [custFilter, setCustFilter] = useState(draft0.custFilter || '');
+  const [orderSearch, setOrderSearch] = useState('');
   const [artFilters, setArtFilters] = useState(draft0.artFilters || []);
   const [boxes, setBoxes] = useState(draft0.boxes && draft0.boxes.length ? draft0.boxes : [
     { 
@@ -159,8 +161,13 @@ export default function PackingList() {
     [custOrders, custFilter]
   );
   const visibleOrders = useMemo(
-    () => (artFilters.length ? custOrders.filter(o => artFilters.includes(o.article)) : custOrders),
-    [custOrders, artFilters]
+    () => {
+      let list = artFilters.length ? custOrders.filter(o => artFilters.includes(o.article)) : custOrders;
+      const q = orderSearch.trim().toLocaleLowerCase('tr-TR');
+      if (q) list = list.filter(o => [o.article, o.color, o.model, o.order_no, o.customer].some(v => String(v || '').toLocaleLowerCase('tr-TR').includes(q)));
+      return list;
+    },
+    [custOrders, artFilters, orderSearch]
   );
   const chipCls = (active) => `px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${active ? 'text-white border-transparent' : 'bg-[#f5f5f7] text-[#515154] border-[#d2d2d7] hover:border-[#aeaeb2]'}`;
 
@@ -736,6 +743,13 @@ export default function PackingList() {
       </div>
       )}
 
+      <div className="border border-[#d2d2d7] rounded-xl p-3 relative no-print">
+          <Search size={15} className="absolute left-6 top-1/2 -translate-y-1/2 text-[#86868b]"/>
+          <input type="text" value={orderSearch} onChange={e => setOrderSearch(e.target.value)}
+            placeholder="Artikel, renk, model veya sipariş no ara..."
+            className="w-full pl-9 pr-4 py-2 bg-[#f5f5f7] rounded-lg outline-none text-[11px] font-bold"/>
+        </div>
+
       {/* MÜŞTERİ / ARTİKEL SÜZME */}
       {custFilter && (
       <div className="border border-[#e8e8ed] rounded-xl p-4 space-y-3">
@@ -787,17 +801,17 @@ export default function PackingList() {
                           </button>
                         );
                       })()
-                    ) : custFilter ? (
+                    ) : (custFilter || orderSearch.trim()) ? (
                       <div className="flex flex-wrap gap-1.5 max-w-md">
                         {visibleOrders.map(o => (
                           <button key={o.id} onClick={() => updateRow(box.id, 'orderId', o.id)} className={chipCls(false)}>
-                            {o.article} — {o.color}
+                            {o.article} — {o.color}{!custFilter && o.customer ? ` (${o.customer})` : ''}
                           </button>
                         ))}
                         {visibleOrders.length === 0 && <span className="text-[10px] font-bold text-[#c7c7cc] uppercase">Sipariş yok</span>}
                       </div>
                     ) : (
-                      <span className="text-[10px] font-bold text-[#c7c7cc] uppercase tracking-widest">Önce müşteri seçin</span>
+                      <span className="text-[10px] font-bold text-[#c7c7cc] uppercase tracking-widest">Müşteri seçin veya arayın</span>
                     )}
                   </td>
                   <td className="text-center">

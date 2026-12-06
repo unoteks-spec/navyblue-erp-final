@@ -293,25 +293,14 @@ export default function ProductionReport() {
         </button>
       </div>
 
-      <div className="border border-[#e8e8ed] rounded-xl p-4 space-y-4 no-print">
-        {/* ARTİKEL ARAMA */}
-        <div className="flex items-center gap-2">
-          <span className="text-[9px] font-black text-[#86868b] uppercase tracking-widest w-16 shrink-0">Ara</span>
-          <div className="relative flex-1 max-w-sm">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#86868b]" />
-            <input
-              type="text"
-              value={artSearch}
-              onChange={e => setArtSearch(e.target.value)}
-              placeholder="Artikel ara..."
-              className="w-full h-9 pl-9 pr-8 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-[12px] font-bold outline-none focus:bg-white focus:border-[#aeaeb2] uppercase"
-            />
-            {artSearch && (
-              <button onClick={() => setArtSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-[#86868b] hover:text-[#424245]" aria-label="Aramayı temizle"><X size={14}/></button>
-            )}
-          </div>
+      <div className="border border-[#d2d2d7] rounded-xl p-3 relative no-print">
+          <Search size={15} className="absolute left-6 top-1/2 -translate-y-1/2 text-[#86868b]"/>
+          <input type="text" value={artSearch} onChange={e => setArtSearch(e.target.value)}
+            placeholder="Artikel ara..."
+            className="w-full pl-9 pr-4 py-2 bg-[#f5f5f7] rounded-lg outline-none text-[11px] font-bold"/>
         </div>
 
+      <div className="border border-[#e8e8ed] rounded-xl p-4 space-y-4 no-print">
         {/* MÜŞTERİ */}
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-[9px] font-black text-[#86868b] uppercase tracking-widest w-16 shrink-0">Müşteri</span>

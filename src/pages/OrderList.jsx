@@ -559,7 +559,7 @@ export default function OrderList({ onEditOrder }) {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0 lg:w-[248px] lg:justify-end">
+                <div className="flex items-center gap-2 shrink-0 lg:w-62 lg:justify-end">
                   <button onClick={() => setPreparingOrder(order)} className="w-28 text-center text-white px-4 py-2.5 rounded-xl font-black text-[9px] uppercase hover:opacity-90 transition-opacity" style={{ background: NAVY }}>Kesim Emri</button>
                   <button onClick={() => handleOpenCuttingResult(order)} className={`w-32 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-black text-[9px] uppercase border tracking-tighter transition-all ${isCut ? 'bg-[#34a853] text-white border-[#34a853] hover:bg-[#2e8b57]' : 'bg-[#0071e3] text-white border-[#0071e3] hover:bg-[#0066cc]'}`}>
                     {isCut ? <CheckCircle size={14} /> : <Scissors size={14} />} {isCut ? 'Kesildi' : 'Sonuç Gir'}
