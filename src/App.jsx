@@ -13,11 +13,12 @@ import FabricManagement from './pages/FabricManagement';
 import WaybillHistory from './pages/WaybillHistory';
 import SizeCharts from './pages/SizeCharts';
 import Customers from './pages/Customers';
+import Accessories from './pages/Accessories';
 
 import { 
   LayoutGrid, PlusCircle, PieChart, FileBarChart, Activity,
   Archive, Package, Layers, LogOut, ClipboardList
-, Ruler, Users } from 'lucide-react';
+, Ruler, Users, Boxes } from 'lucide-react';
 
 function App() {
   const [session, setSession]       = useState(null);
@@ -56,6 +57,7 @@ function App() {
     { key: 'create',    label: 'Yeni',   icon: PlusCircle },
     { key: 'sizecharts', label: 'Ölçü',  icon: Ruler },
     { key: 'customers', label: 'Müşteri', icon: Users },
+    { key: 'accessories', label: 'Aksesuar', icon: Boxes },
   ];
 
   return (
@@ -73,6 +75,7 @@ function App() {
         {activePage === 'waybills'  && <WaybillHistory/>}
         {activePage === 'sizecharts' && <SizeCharts/>}
         {activePage === 'customers' && <Customers/>}
+        {activePage === 'accessories' && <Accessories/>}
       </main>
 
       <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#1d1d1f]/95 backdrop-blur-xl px-5 py-4 rounded-[2.5rem] shadow-2xl flex items-center gap-4 md:gap-5 z-50 border border-white/10 max-w-[95vw] overflow-x-auto no-scrollbar">
