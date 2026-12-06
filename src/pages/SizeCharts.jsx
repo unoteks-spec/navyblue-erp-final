@@ -239,7 +239,7 @@ export default function SizeCharts() {
     setShowForm(true);
   };
 
-  // Eski kayıtlardaki ölçü isimlerini yeni standarda çevir + eksik satırları ekle
+  // Eski kayıtlardaki ölçü isimlerini yeni standarda çevir (satır eklemez)
   const normalizeMeasurements = (list, gType, sizes) => {
     const renameMap = {
       'Yaka Genişliği': { tr: 'Yaka Açıklığı', en: 'Neck Opening' },
@@ -249,16 +249,7 @@ export default function SizeCharts() {
       const renamed = renameMap[m.tr];
       return renamed ? { ...m, tr: renamed.tr, en: renamed.en } : m;
     });
-    // Şablonda olup kayıtta olmayan satırları sona ekle (örn. Yaka Yüksekliği)
-    const templateRows = GARMENT_TYPES[gType]?.measurements || [];
-    templateRows.forEach(tpl => {
-      if (!result.some(m => m.tr === tpl.tr)) {
-        result.push({
-          tr: tpl.tr, en: tpl.en, tol: '', custom: false,
-          values: Object.fromEntries((sizes || []).map(s => [s, ''])),
-        });
-      }
-    });
+    // Not: şablondaki eksik satırlar artık otomatik eklenmez — kullanıcının sildiği satırlar geri gelmesin.
     return result;
   };
 
