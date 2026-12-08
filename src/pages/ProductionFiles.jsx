@@ -78,6 +78,11 @@ const drawImageFit = (doc, img, x, y, w, h) => {
   doc.addImage(img.dataUrl, 'JPEG', x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
 };
 
+const sortByType = (list, order) => [...list].sort((a, b) => {
+  const ia = order.indexOf(a.type), ib = order.indexOf(b.type);
+  return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+});
+
 // Resimler: [{ url, caption }] (eski kayıtlarda düz url dizisi veya tek "image" olabilir)
 const imgItems = (x) => {
   const raw = Array.isArray(x?.images) && x.images.length ? x.images : (x?.image ? [x.image] : []);
@@ -451,7 +456,7 @@ export default function ProductionFiles() {
       }
       y += 2;
     };
-    const mats = arr(v.materials);
+    const mats = sortByType(arr(v.materials), MATERIAL_TYPES);
     if (mats.length) {
       ensure(30);
       section('Malzemeler / Garniler / Aksesuarlar');
@@ -477,7 +482,7 @@ export default function ProductionFiles() {
     }
 
     // Baskı / nakış yerleşimleri
-    const pls = arr(v.placements);
+    const pls = sortByType(arr(v.placements), PLACEMENT_TYPES);
     if (pls.length) {
       doc.addPage(); y = 20;
       doc.setFont('Helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(...NAVY_RGB);

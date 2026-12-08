@@ -83,6 +83,11 @@ const drawImageFit = (doc, img, x, y, w, h) => {
   doc.addImage(img.dataUrl, 'JPEG', x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
 };
 
+const sortByType = (list, order) => [...list].sort((a, b) => {
+  const ia = order.indexOf(a.type), ib = order.indexOf(b.type);
+  return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+});
+
 // Resimler: [{ url, caption }] (eski kayıtlarda düz url dizisi veya tek "image" olabilir)
 const imgItems = (x) => {
   const raw = Array.isArray(x?.images) && x.images.length ? x.images : (x?.image ? [x.image] : []);
@@ -182,7 +187,7 @@ const buildCollectionPdf = async (m, chart, showCost) => {
   }
 
   // Malzemeler (baskı/nakış/etiket dışındakiler tablo; onlar sayfa sayfa)
-  const mats = arr(m.materials);
+  const mats = sortByType(arr(m.materials), MATERIAL_TYPES);
   const plain = mats.filter(x => !PLACEMENT_KINDS.includes(x.type));
   const placed = mats.filter(x => PLACEMENT_KINDS.includes(x.type));
   if (plain.length) {
