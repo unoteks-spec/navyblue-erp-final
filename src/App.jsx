@@ -52,7 +52,6 @@ function App() {
     { key: 'list',      label: 'Liste',  icon: LayoutGrid },
     { key: 'track',     label: 'Akış',   icon: Activity },
     { key: 'prodfile',  label: 'Üretim', icon: FileText },
-    { key: 'collections', label: 'Koleksiyon', icon: Shirt },
     { key: 'report',    label: 'Rapor',  icon: FileBarChart },
     { key: 'packing',   label: 'Çeki',   icon: Package },
     { key: 'waybills',  label: 'İrsaliye', icon: ClipboardList },
@@ -61,6 +60,7 @@ function App() {
     { key: 'sizecharts', label: 'Ölçü',  icon: Ruler },
     { key: 'customers', label: 'Müşteri', icon: Users },
     { key: 'create',    label: 'Yeni',   icon: PlusCircle },
+    { key: 'collections', label: 'Koleksiyon', icon: Shirt },
     { key: 'archived',  label: 'Arşiv',  icon: Archive },
   ];
 
