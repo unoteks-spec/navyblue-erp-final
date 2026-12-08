@@ -3,7 +3,7 @@ import { X, Scissors, Calculator } from 'lucide-react';
 import { updateCuttingResults } from '../../api/orderService';
 import { SIZE_ORDER } from '../../constants/sizes';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#14213d';
 
 export default function CuttingResultModal({ order, onClose, onSuccess }) {
   const [loading, setLoading] = useState(false);
@@ -53,7 +53,7 @@ export default function CuttingResultModal({ order, onClose, onSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 z-200 bg-[#1d1d1f]/40 backdrop-blur-sm flex items-center justify-center p-4 text-[#1d1d1f]">
+    <div className="fixed inset-0 z-200 bg-[#14213d]/40 backdrop-blur-sm flex items-center justify-center p-4 text-[#0b0f1a]">
       <div className="bg-white w-full max-w-md max-h-[90vh] rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-in zoom-in duration-200">
 
         <div className="px-6 py-4 flex justify-between items-center text-white shrink-0" style={{ background: NAVY }}>
@@ -65,36 +65,36 @@ export default function CuttingResultModal({ order, onClose, onSuccess }) {
         </div>
 
         <form id="cutting-form" onSubmit={handleSubmit} className="p-6 space-y-4 flex-1 overflow-y-auto custom-scrollbar">
-          <div className="border border-[#e8e8ed] rounded-xl p-4 flex justify-between items-center">
+          <div className="border border-[#e6eaf2] rounded-xl p-4 flex justify-between items-center">
             <div className="flex items-center gap-3">
               <Calculator size={18} style={{ color: NAVY }} />
               <div>
-                <p className="text-[8px] font-black text-[#86868b] uppercase tracking-widest">Toplam Kesim</p>
-                <div className="text-xl font-black text-[#1d1d1f]">{currentTotal} ADET</div>
+                <p className="text-[8px] font-black text-[#8a93a6] uppercase tracking-widest">Toplam Kesim</p>
+                <div className="text-xl font-black text-[#0b0f1a]">{currentTotal} ADET</div>
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 border border-[#e8e8ed] p-4 rounded-xl">
+          <div className="grid grid-cols-2 gap-3 border border-[#e6eaf2] p-4 rounded-xl">
             <div className="space-y-1">
-              <label className="text-[9px] font-black text-[#86868b] uppercase ml-1 tracking-widest">Kesim Tarihi</label>
-              <input type="date" className="w-full h-10 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-xs font-bold outline-none text-[#1d1d1f]" value={details.cuttingDate} onChange={e => setDetails({...details, cuttingDate: e.target.value})} />
+              <label className="text-[9px] font-black text-[#8a93a6] uppercase ml-1 tracking-widest">Kesim Tarihi</label>
+              <input type="date" className="w-full h-10 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-xs font-bold outline-none text-[#0b0f1a]" value={details.cuttingDate} onChange={e => setDetails({...details, cuttingDate: e.target.value})} />
             </div>
             <div className="space-y-1">
-              <label className="text-[9px] font-black uppercase ml-1 text-[#86868b] tracking-widest">En (cm)</label>
-              <input type="number" className="w-full h-10 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-xs font-bold outline-none text-[#1d1d1f]" value={details.markerWidth} onChange={e => setDetails({...details, markerWidth: e.target.value})} />
+              <label className="text-[9px] font-black uppercase ml-1 text-[#8a93a6] tracking-widest">En (cm)</label>
+              <input type="number" className="w-full h-10 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-xs font-bold outline-none text-[#0b0f1a]" value={details.markerWidth} onChange={e => setDetails({...details, markerWidth: e.target.value})} />
             </div>
           </div>
 
           <div className="grid grid-cols-3 gap-2">
             {sortedSizes.map(size => (
-              <div key={size} className="p-2 border border-[#e8e8ed] rounded-lg">
-                <label className="text-[8px] font-black text-[#86868b] uppercase block mb-1 text-center tracking-widest">
+              <div key={size} className="p-2 border border-[#e6eaf2] rounded-lg">
+                <label className="text-[8px] font-black text-[#8a93a6] uppercase block mb-1 text-center tracking-widest">
                   {getDisplayLabel(size)}
                 </label>
                 <input
                   type="number"
-                  className="w-full bg-[#f5f5f7] rounded-lg p-2 font-black text-center text-sm outline-none text-[#1d1d1f] border border-[#d2d2d7]"
+                  className="w-full bg-[#f3f5fa] rounded-lg p-2 font-black text-center text-sm outline-none text-[#0b0f1a] border border-[#d9dfeb]"
                   value={results[size] ?? ""}
                   onChange={e => setResults({...results, [size]: e.target.value})}
                 />
@@ -103,7 +103,7 @@ export default function CuttingResultModal({ order, onClose, onSuccess }) {
           </div>
         </form>
 
-        <div className="p-6 bg-white border-t border-[#e8e8ed] shrink-0">
+        <div className="p-6 bg-white border-t border-[#e6eaf2] shrink-0">
           <button
             type="submit"
             form="cutting-form"

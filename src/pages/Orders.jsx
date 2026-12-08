@@ -10,7 +10,7 @@ import AddOrderModal from '../components/orders/AddOrderModal';
 import { saveOrder, uploadModelImage } from '../api/orderService';
 import { DEFAULT_QTY_BY_SIZE } from '../constants/sizes';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#14213d';
 
 // --- YARDIMCI FONKSİYONLAR ---
 const capitalizeTR = (str) => {
@@ -41,9 +41,9 @@ const FabricCard = ({ id, label, isMain, register, watch, setValue, handleCapita
   const unitValue = watch(`fabrics.${id}.unit`) || 'Kg';
 
   return (
-    <div className={`bg-white p-6 rounded-2xl border ${isMain ? 'relative overflow-hidden' : 'border-[#e8e8ed]'} space-y-5`} style={isMain ? { borderColor: '#d2d2d7', borderWidth: 1 } : {}}>
+    <div className={`bg-white p-6 rounded-2xl border ${isMain ? 'relative overflow-hidden' : 'border-[#e6eaf2]'} space-y-5`} style={isMain ? { borderColor: '#d9dfeb', borderWidth: 1 } : {}}>
       {isMain && <div className="absolute top-0 left-0 w-1 h-full" style={{ background: NAVY }}></div>}
-      <span className="font-black uppercase tracking-widest text-[10px] text-[#86868b]" style={isMain ? { color: NAVY } : {}}>
+      <span className="font-black uppercase tracking-widest text-[10px] text-[#8a93a6]" style={isMain ? { color: NAVY } : {}}>
         {label}
       </span>
       <div className={`grid grid-cols-1 md:grid-cols-4 ${isMain ? 'lg:grid-cols-7' : 'lg:grid-cols-3'} gap-4`}>
@@ -52,7 +52,7 @@ const FabricCard = ({ id, label, isMain, register, watch, setValue, handleCapita
         <Input label="İçerik" {...register(`fabrics.${id}.content`)} onChange={(e) => handleCapitalize(e, `fabrics.${id}.content`)} />
         
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-semibold text-[#424245] ml-1">Tip</label>
+          <label className="text-sm font-semibold text-[#1f2937] ml-1">Tip</label>
           <select 
             {...register(`fabrics.${id}.type`)} 
             onChange={(e) => {
@@ -60,7 +60,7 @@ const FabricCard = ({ id, label, isMain, register, watch, setValue, handleCapita
               setValue(`fabrics.${id}.type`, val);
               setValue(`fabrics.${id}.unit`, val === 'Dokuma' ? 'Mt' : 'Kg');
             }}
-            className="h-10 px-2 rounded-lg border border-[#d2d2d7] bg-[#f5f5f7] text-[11px] font-bold outline-none cursor-pointer hover:bg-white transition-all"
+            className="h-10 px-2 rounded-lg border border-[#d9dfeb] bg-[#f3f5fa] text-[11px] font-bold outline-none cursor-pointer hover:bg-white transition-all"
           >
             <option value="Örme">Örme</option>
             <option value="Dokuma">Dokuma</option>
@@ -68,10 +68,10 @@ const FabricCard = ({ id, label, isMain, register, watch, setValue, handleCapita
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-semibold text-[#424245] ml-1">Birim Gider</label>
-          <div className="flex bg-[#f5f5f7] rounded-lg border border-[#d2d2d7] transition-all overflow-hidden h-10">
+          <label className="text-sm font-semibold text-[#1f2937] ml-1">Birim Gider</label>
+          <div className="flex bg-[#f3f5fa] rounded-lg border border-[#d9dfeb] transition-all overflow-hidden h-10">
             <input type="number" step="0.001" {...register(`fabrics.${id}.perPieceKg`)} className="w-full px-3 bg-transparent outline-none text-sm font-medium" placeholder="0.000" />
-            <div className="bg-white border-l border-[#d2d2d7] px-3 flex items-center text-[10px] font-black uppercase" style={{ color: NAVY }}>
+            <div className="bg-white border-l border-[#d9dfeb] px-3 flex items-center text-[10px] font-black uppercase" style={{ color: NAVY }}>
               {unitValue}
             </div>
           </div>
@@ -181,30 +181,30 @@ export default function Orders({ editingOrder, onComplete }) {
       />
 
       {status.msg && (
-        <div className={`fixed top-6 right-6 flex items-center gap-3 px-6 py-4 rounded-xl shadow-lg z-50 text-white font-black text-[11px] uppercase ${status.type === 'success' ? 'bg-[#1d1d1f]' : 'bg-red-600'}`}>
+        <div className={`fixed top-6 right-6 flex items-center gap-3 px-6 py-4 rounded-xl shadow-lg z-50 text-white font-black text-[11px] uppercase ${status.type === 'success' ? 'bg-[#14213d]' : 'bg-red-600'}`}>
           {status.type === 'success' ? <CheckCircle size={18} /> : <AlertCircle size={18} />}
           {status.msg}
         </div>
       )}
 
       {/* BAŞLIK + AKSİYON ÇUBUĞU */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center bg-white p-5 rounded-2xl border border-[#e8e8ed] sticky top-4 z-40 gap-4">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center bg-white p-5 rounded-2xl border border-[#e6eaf2] sticky top-4 z-40 gap-4">
         <div>
-          <p className="text-[10px] font-black text-[#86868b] uppercase tracking-[0.3em]">
+          <p className="text-[10px] font-black text-[#8a93a6] uppercase tracking-[0.3em]">
             {selectedOrderNo ? `Grup: ${selectedOrderNo}` : (editingOrder ? `Grup: ${editingOrder.order_no}` : 'Üretim Kayıt Girişi')}
           </p>
-          <h1 className="text-xl md:text-2xl font-black text-[#1d1d1f] tracking-tighter uppercase mt-1">
+          <h1 className="text-xl md:text-2xl font-black text-[#0b0f1a] tracking-tighter uppercase mt-1">
             {editingOrder ? 'Siparişi Güncelle' : 'Yeni İş Emri'}
           </h1>
         </div>
         
         <div className="flex gap-2 w-full md:w-auto">
           {!editingOrder && (
-            <button type="button" onClick={() => setIsModalOpen(true)} className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-black text-[10px] uppercase border transition-all bg-[#f5f5f7] text-[#515154] border-[#d2d2d7] hover:bg-[#f5f5f7]">
+            <button type="button" onClick={() => setIsModalOpen(true)} className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-black text-[10px] uppercase border transition-all bg-[#f3f5fa] text-[#374151] border-[#d9dfeb] hover:bg-[#f3f5fa]">
               <Link2 size={16} /> {selectedOrderNo ? 'Grubu Değiştir' : 'Siparişe Ekle'}
             </button>
           )}
-          <button type="submit" form="order-form" disabled={loading || uploading} className={`flex-1 md:flex-none flex items-center justify-center gap-2 text-white px-8 py-2.5 rounded-xl font-black text-[10px] uppercase transition-all hover:opacity-90 ${!editingOrder ? 'bg-[#1d1d1f] hover:bg-[#3a3a3c]' : ''}`} style={editingOrder ? { background: NAVY } : {}}>
+          <button type="submit" form="order-form" disabled={loading || uploading} className={`flex-1 md:flex-none flex items-center justify-center gap-2 text-white px-8 py-2.5 rounded-xl font-black text-[10px] uppercase transition-all hover:opacity-90 ${!editingOrder ? 'bg-[#14213d] hover:bg-[#2a437f]' : ''}`} style={editingOrder ? { background: NAVY } : {}}>
             {loading ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} 
             {editingOrder ? 'Kaydet' : 'Siparişi Oluştur'}
           </button>
@@ -219,10 +219,10 @@ export default function Orders({ editingOrder, onComplete }) {
           </div>
         )}
 
-        <section className="bg-white p-6 md:p-8 rounded-2xl border border-[#e8e8ed] space-y-6">
-          <div className="flex items-center gap-2 border-b border-[#f5f5f7] pb-4">
+        <section className="bg-white p-6 md:p-8 rounded-2xl border border-[#e6eaf2] space-y-6">
+          <div className="flex items-center gap-2 border-b border-[#f3f5fa] pb-4">
             <div className="w-1 h-4 rounded-full" style={{ background: NAVY }}></div>
-            <h2 className="text-[11px] font-black text-[#86868b] uppercase tracking-[0.2em]">Temel Bilgiler</h2>
+            <h2 className="text-[11px] font-black text-[#8a93a6] uppercase tracking-[0.2em]">Temel Bilgiler</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-5">
             <Input label="Müşteri" {...register("customer")} onChange={(e) => handleCapitalize(e, "customer")} readOnly={!!selectedOrderNo || !!editingOrder} />
@@ -233,8 +233,8 @@ export default function Orders({ editingOrder, onComplete }) {
             <Input label="Kesim Fazlalık (%)" type="number" {...register("extraPercent")} />
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-semibold text-[#424245] ml-1">Model Resmi</label>
-              <div className="relative h-10 bg-[#f5f5f7] rounded-lg border border-[#d2d2d7] flex items-center px-3 group hover:bg-white transition-all overflow-hidden cursor-pointer">
+              <label className="text-sm font-semibold text-[#1f2937] ml-1">Model Resmi</label>
+              <div className="relative h-10 bg-[#f3f5fa] rounded-lg border border-[#d9dfeb] flex items-center px-3 group hover:bg-white transition-all overflow-hidden cursor-pointer">
                 {uploading ? (
                    <div className="flex items-center gap-2 font-black text-[9px] uppercase" style={{ color: NAVY }}>
                      <Loader2 size={14} className="animate-spin" /> Yükleniyor...
@@ -243,10 +243,10 @@ export default function Orders({ editingOrder, onComplete }) {
                   <>
                     <input type="file" accept="image/*" onChange={handleFileChange} className="absolute inset-0 opacity-0 cursor-pointer z-10" />
                     <div className="flex items-center justify-between w-full">
-                      <span className="text-[10px] font-black text-[#6e6e73] uppercase truncate">
+                      <span className="text-[10px] font-black text-[#5b6578] uppercase truncate">
                         {modelImageWatcher ? "Resim Hazır ✅" : "Resim Yükle"}
                       </span>
-                      <UploadCloud size={16} className="text-[#86868b] group-hover:text-[#515154] transition-colors" />
+                      <UploadCloud size={16} className="text-[#8a93a6] group-hover:text-[#374151] transition-colors" />
                     </div>
                   </>
                 )}
@@ -260,7 +260,7 @@ export default function Orders({ editingOrder, onComplete }) {
         <section className="space-y-6">
           <div className="flex items-center gap-2 ml-4">
             <div className="w-1 h-4 rounded-full" style={{ background: NAVY }}></div>
-            <h2 className="text-[11px] font-black text-[#86868b] uppercase tracking-[0.2em]">Kumaş Detayları</h2>
+            <h2 className="text-[11px] font-black text-[#8a93a6] uppercase tracking-[0.2em]">Kumaş Detayları</h2>
           </div>
           <FabricCard id="main" label="Ana Kumaş" isMain={true} register={register} watch={watch} setValue={setValue} handleCapitalize={handleCapitalize} />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -270,9 +270,9 @@ export default function Orders({ editingOrder, onComplete }) {
           </div>
         </section>
 
-        <section className="bg-white p-6 md:p-8 rounded-2xl border border-[#e8e8ed]">
+        <section className="bg-white p-6 md:p-8 rounded-2xl border border-[#e6eaf2]">
           <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-semibold text-[#424245] ml-1">Notlar</label>
+              <label className="text-sm font-semibold text-[#1f2937] ml-1">Notlar</label>
               <textarea
                 {...register("postProcesses")}
                 rows={5}
@@ -280,7 +280,7 @@ export default function Orders({ editingOrder, onComplete }) {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') e.stopPropagation();
                 }}
-                className="w-full px-4 py-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-xl outline-none focus:bg-white transition-all text-sm font-medium resize-none leading-relaxed"
+                className="w-full px-4 py-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-xl outline-none focus:bg-white transition-all text-sm font-medium resize-none leading-relaxed"
               />
             </div>
         </section>

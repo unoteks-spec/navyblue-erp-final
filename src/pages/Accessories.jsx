@@ -6,13 +6,13 @@ import { saveAs } from 'file-saver';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#14213d';
 
 const CATEGORIES = ['Düğme', 'Fermuar', 'Lastik', 'Ekstrafor', 'Etiket', 'Karton Etiket', 'Poşet', 'Koli', 'İplik', 'Diğer'];
 const UNITS = ['adet', 'metre', 'kg', 'paket'];
 const STATUSES = [
-  { key: 'ihtiyac', label: 'İhtiyaç', color: '#86868b' },
-  { key: 'siparis', label: 'Sipariş Verildi', color: '#0071e3' },
+  { key: 'ihtiyac', label: 'İhtiyaç', color: '#8a93a6' },
+  { key: 'siparis', label: 'Sipariş Verildi', color: '#2b4a8b' },
   { key: 'geldi', label: 'Geldi', color: '#34a853' },
 ];
 const statusOf = (k) => STATUSES.find(s => s.key === k) || STATUSES[0];
@@ -117,9 +117,9 @@ export default function Accessories() {
     return c;
   }, [rows]);
 
-  const chipCls = (active) => `px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${active ? 'text-white border-transparent' : 'bg-[#f5f5f7] text-[#515154] border-[#d2d2d7] hover:border-[#aeaeb2]'}`;
-  const inputCls = 'w-full h-9 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-[12px] font-bold outline-none focus:bg-white focus:border-[#aeaeb2]';
-  const labelCls = 'text-[9px] font-black text-[#86868b] uppercase tracking-widest';
+  const chipCls = (active) => `px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${active ? 'text-white border-transparent' : 'bg-[#f3f5fa] text-[#374151] border-[#d9dfeb] hover:border-[#aab2c3]'}`;
+  const inputCls = 'w-full h-9 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-[12px] font-bold outline-none focus:bg-white focus:border-[#aab2c3]';
+  const labelCls = 'text-[9px] font-black text-[#8a93a6] uppercase tracking-widest';
 
   // ── FORM ──
   const openNew = () => { setFormCustomer(''); setForm(emptyForm()); };
@@ -236,7 +236,7 @@ export default function Accessories() {
     ws.addRow(head);
     ws.getRow(1).eachCell(c => {
       c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D1D1F' } };
+      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF14213D' } };
       c.alignment = { vertical: 'middle', horizontal: 'center' };
     });
     filtered.forEach(r => {
@@ -246,7 +246,7 @@ export default function Accessories() {
     [14, 22, 18, 26, 14, 8, 10, 14, 10, 10, 20, 12, 16, 24].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
     ws.eachRow((row, n) => {
       row.eachCell(c => {
-        c.border = { top: { style: 'thin', color: { argb: 'FFD2D2D7' } }, bottom: { style: 'thin', color: { argb: 'FFD2D2D7' } }, left: { style: 'thin', color: { argb: 'FFD2D2D7' } }, right: { style: 'thin', color: { argb: 'FFD2D2D7' } } };
+        c.border = { top: { style: 'thin', color: { argb: 'FFD9DFEB' } }, bottom: { style: 'thin', color: { argb: 'FFD9DFEB' } }, left: { style: 'thin', color: { argb: 'FFD9DFEB' } }, right: { style: 'thin', color: { argb: 'FFD9DFEB' } } };
         if (n > 1) c.alignment = { vertical: 'middle', wrapText: true };
       });
     });
@@ -266,13 +266,13 @@ export default function Accessories() {
     const today = new Date().toLocaleDateString('tr-TR');
     Object.entries(groups).forEach(([sup, arr], gi) => {
       if (gi > 0) doc.addPage();
-      doc.setFont('Helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(29, 29, 31);
+      doc.setFont('Helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(20, 33, 61);
       doc.text('ALFA SPOR GIYIM', 14, 18);
-      doc.setFontSize(9); doc.setTextColor(134, 134, 139);
+      doc.setFontSize(9); doc.setTextColor(138, 147, 166);
       doc.text('AKSESUAR SIPARIS FORMU', 14, 24);
-      doc.setFont('Helvetica', 'normal'); doc.setTextColor(66, 66, 69); doc.setFontSize(10);
+      doc.setFont('Helvetica', 'normal'); doc.setTextColor(31, 41, 55); doc.setFontSize(10);
       doc.text(`Tarih: ${today}`, 196, 18, { align: 'right' });
-      doc.setFont('Helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(29, 29, 31);
+      doc.setFont('Helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(20, 33, 61);
       doc.text(`Tedarikci: ${trClean(sup)}`, 14, 36);
 
       autoTable(doc, {
@@ -287,13 +287,13 @@ export default function Accessories() {
           r.eta ? fmtDate(r.eta) : '-',
         ]),
         theme: 'grid',
-        styles: { font: 'Helvetica', fontSize: 9, textColor: [66, 66, 69], lineColor: [210, 210, 215], lineWidth: 0.2, cellPadding: 2.5 },
-        headStyles: { fillColor: [29, 29, 31], textColor: [255, 255, 255], fontSize: 8, fontStyle: 'bold' },
+        styles: { font: 'Helvetica', fontSize: 9, textColor: [31, 41, 55], lineColor: [217, 223, 235], lineWidth: 0.2, cellPadding: 2.5 },
+        headStyles: { fillColor: [20, 33, 61], textColor: [255, 255, 255], fontSize: 8, fontStyle: 'bold' },
         columnStyles: { 4: { halign: 'right', fontStyle: 'bold' } },
         margin: { left: 14, right: 14 },
       });
       const y = (doc.lastAutoTable?.finalY || 60) + 10;
-      doc.setFont('Helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(134, 134, 139);
+      doc.setFont('Helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(138, 147, 166);
       doc.text('Termin tarihlerine uyulmasini rica ederiz.', 14, y);
     });
     doc.save(`Aksesuar_Siparis_Formu_${today.replace(/\./g, '-')}.pdf`);
@@ -303,14 +303,14 @@ export default function Accessories() {
     <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-6 pb-32">
       <div className="flex items-center justify-between pt-4 gap-3 flex-wrap">
         <div>
-          <p className="text-[10px] font-black text-[#86868b] uppercase tracking-[0.3em]">Sarf Malzeme</p>
-          <h1 className="text-2xl md:text-3xl font-black text-[#1d1d1f] tracking-tighter leading-none mt-1">Aksesuar Takibi</h1>
+          <p className="text-[10px] font-black text-[#8a93a6] uppercase tracking-[0.3em]">Sarf Malzeme</p>
+          <h1 className="text-2xl md:text-3xl font-black text-[#0b0f1a] tracking-tighter leading-none mt-1">Aksesuar Takibi</h1>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <button onClick={exportExcel} className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border border-[#d2d2d7] text-[#424245] hover:bg-[#f5f5f7]">
+          <button onClick={exportExcel} className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border border-[#d9dfeb] text-[#1f2937] hover:bg-[#f3f5fa]">
             <FileSpreadsheet size={14} /> Excel
           </button>
-          <button onClick={exportSupplierPdf} className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border border-[#d2d2d7] text-[#424245] hover:bg-[#f5f5f7]">
+          <button onClick={exportSupplierPdf} className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border border-[#d9dfeb] text-[#1f2937] hover:bg-[#f3f5fa]">
             <FileText size={14} /> Tedarikçi Formu
           </button>
           <button onClick={openNew} className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-white" style={{ background: NAVY }}>
@@ -325,26 +325,26 @@ export default function Accessories() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {STATUSES.map(s => (
           <button key={s.key} onClick={() => setStatusFilter(statusFilter === s.key ? '' : s.key)}
-            className={`border rounded-xl p-4 text-left transition-all ${statusFilter === s.key ? 'border-[#1d1d1f]' : 'border-[#e8e8ed] hover:border-[#aeaeb2]'}`}>
+            className={`border rounded-xl p-4 text-left transition-all ${statusFilter === s.key ? 'border-[#14213d]' : 'border-[#e6eaf2] hover:border-[#aab2c3]'}`}>
             <span className="block text-[8px] font-black uppercase tracking-widest" style={{ color: s.color }}>{s.label}</span>
-            <span className="text-2xl font-black text-[#1d1d1f]">{counts[s.key] || 0}</span>
+            <span className="text-2xl font-black text-[#0b0f1a]">{counts[s.key] || 0}</span>
           </button>
         ))}
-        <div className="border border-[#e8e8ed] rounded-xl p-4">
+        <div className="border border-[#e6eaf2] rounded-xl p-4">
           <span className="block text-[8px] font-black uppercase tracking-widest text-red-600">Termini Geçen</span>
-          <span className="text-2xl font-black text-[#1d1d1f]">{counts.late}</span>
+          <span className="text-2xl font-black text-[#0b0f1a]">{counts.late}</span>
         </div>
       </div>
 
       {/* ARAMA + FİLTRE */}
-      <div className="border border-[#d2d2d7] rounded-xl p-3 relative">
-        <Search size={15} className="absolute left-6 top-1/2 -translate-y-1/2 text-[#86868b]" />
+      <div className="border border-[#d9dfeb] rounded-xl p-3 relative">
+        <Search size={15} className="absolute left-6 top-1/2 -translate-y-1/2 text-[#8a93a6]" />
         <input type="text" value={search} onChange={e => setSearch(e.target.value)}
           placeholder="Tür, açıklama, tedarikçi, artikel, müşteri veya sipariş no ara..."
-          className="w-full pl-9 pr-4 py-2 bg-[#f5f5f7] rounded-lg outline-none text-[11px] font-bold" />
+          className="w-full pl-9 pr-4 py-2 bg-[#f3f5fa] rounded-lg outline-none text-[11px] font-bold" />
       </div>
 
-      <div className="border border-[#e8e8ed] rounded-xl p-4 space-y-3">
+      <div className="border border-[#e6eaf2] rounded-xl p-4 space-y-3">
         <div className="flex items-center gap-2 flex-wrap">
           <span className={labelCls + ' w-16 shrink-0'}>Tür</span>
           <button onClick={() => setCatFilter('')} className={chipCls(!catFilter)} style={!catFilter ? { background: NAVY } : {}}>Tümü</button>
@@ -365,9 +365,9 @@ export default function Accessories() {
 
       {/* LİSTE */}
       {loading ? (
-        <div className="text-center py-20 text-[#c7c7cc] font-black animate-pulse uppercase tracking-[0.3em] flex items-center justify-center gap-2"><Loader2 className="animate-spin" size={16} /> Yükleniyor...</div>
+        <div className="text-center py-20 text-[#c3cad9] font-black animate-pulse uppercase tracking-[0.3em] flex items-center justify-center gap-2"><Loader2 className="animate-spin" size={16} /> Yükleniyor...</div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-16 text-[#86868b] text-[11px] font-bold uppercase tracking-widest border border-dashed border-[#d2d2d7] rounded-2xl">
+        <div className="text-center py-16 text-[#8a93a6] text-[11px] font-bold uppercase tracking-widest border border-dashed border-[#d9dfeb] rounded-2xl">
           <Boxes className="mx-auto mb-3" size={22} /> Kalem yok
         </div>
       ) : (
@@ -375,27 +375,27 @@ export default function Accessories() {
           {filtered.map(r => {
             const st = statusOf(r.status);
             return (
-              <div key={r.id} className="bg-white border border-[#e8e8ed] rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center gap-4">
+              <div key={r.id} className="bg-white border border-[#e6eaf2] rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center gap-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-black text-[#1d1d1f] uppercase tracking-tighter text-base">{r.category}</span>
-                    {r.name && <span className="text-[12px] font-bold text-[#515154]">{r.name}</span>}
+                    <span className="font-black text-[#0b0f1a] uppercase tracking-tighter text-base">{r.category}</span>
+                    {r.name && <span className="text-[12px] font-bold text-[#374151]">{r.name}</span>}
                     <span className="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest text-white" style={{ background: st.color }}>{st.label}</span>
                     {r.late && <span className="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest bg-red-600 text-white">Termin geçti</span>}
                   </div>
-                  <div className="text-[9px] font-black text-[#86868b] uppercase tracking-wider mt-1">
+                  <div className="text-[9px] font-black text-[#8a93a6] uppercase tracking-wider mt-1">
                     {orderLabel(r)}{metaLabel(r) ? ` / ${metaLabel(r)}` : ''}
                   </div>
-                  <div className="text-[9px] font-bold text-[#86868b] mt-0.5">
+                  <div className="text-[9px] font-bold text-[#8a93a6] mt-0.5">
                     {r.supplier || 'Tedarikçi yok'} · Termin: {fmtDate(r.eta)}{calcLabel(r)}
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
                   {[['GEREKLİ', r.required], ['SİPARİŞ', r.ordered], ['GELEN', r.received], ['KALAN', r.remaining]].map(([l, v]) => (
-                    <div key={l} className="border border-[#e8e8ed] px-3 py-2 rounded-xl text-center min-w-[72px]">
-                      <span className="block text-[7px] font-black text-[#86868b] uppercase tracking-widest">{l}</span>
-                      <span className="text-sm font-black text-[#424245]">{fmt(v)} <span className="text-[8px] font-bold text-[#86868b]">{r.unit}</span></span>
+                    <div key={l} className="border border-[#e6eaf2] px-3 py-2 rounded-xl text-center min-w-[72px]">
+                      <span className="block text-[7px] font-black text-[#8a93a6] uppercase tracking-widest">{l}</span>
+                      <span className="text-sm font-black text-[#1f2937]">{fmt(v)} <span className="text-[8px] font-bold text-[#8a93a6]">{r.unit}</span></span>
                     </div>
                   ))}
                 </div>
@@ -403,8 +403,8 @@ export default function Accessories() {
                 <div className="flex items-center gap-2 shrink-0 flex-wrap">
                   {r.status === 'ihtiyac' && <button onClick={() => quickStatus(r, 'siparis')} className={chipCls(false)}>Sipariş verildi</button>}
                   {r.status === 'siparis' && <button onClick={() => quickStatus(r, 'geldi')} className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-white" style={{ background: '#34a853' }}>Geldi</button>}
-                  <button onClick={() => openEdit(r)} className="p-2 rounded-lg border border-[#d2d2d7] text-[#515154] hover:bg-[#f5f5f7]" aria-label="Düzenle"><Pencil size={14} /></button>
-                  <button onClick={() => remove(r)} className="p-2 rounded-lg border border-[#d2d2d7] text-red-500 hover:bg-red-50" aria-label="Sil"><Trash2 size={14} /></button>
+                  <button onClick={() => openEdit(r)} className="p-2 rounded-lg border border-[#d9dfeb] text-[#374151] hover:bg-[#f3f5fa]" aria-label="Düzenle"><Pencil size={14} /></button>
+                  <button onClick={() => remove(r)} className="p-2 rounded-lg border border-[#d9dfeb] text-red-500 hover:bg-red-50" aria-label="Sil"><Trash2 size={14} /></button>
                 </div>
               </div>
             );
@@ -415,10 +415,10 @@ export default function Accessories() {
       {/* FORM MODAL */}
       {form && (
         <div className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl w-full max-w-2xl my-6 border border-[#e8e8ed]">
-            <div className="flex items-center justify-between p-5 border-b border-[#e8e8ed]">
-              <h2 className="font-black text-[#1d1d1f] uppercase tracking-tighter text-lg">{form.id ? 'Kalemi Düzenle' : 'Yeni Kalem'}</h2>
-              <button onClick={() => setForm(null)} className="text-[#86868b] hover:text-[#1d1d1f]"><X size={18} /></button>
+          <div className="bg-white rounded-2xl w-full max-w-2xl my-6 border border-[#e6eaf2]">
+            <div className="flex items-center justify-between p-5 border-b border-[#e6eaf2]">
+              <h2 className="font-black text-[#0b0f1a] uppercase tracking-tighter text-lg">{form.id ? 'Kalemi Düzenle' : 'Yeni Kalem'}</h2>
+              <button onClick={() => setForm(null)} className="text-[#8a93a6] hover:text-[#0b0f1a]"><X size={18} /></button>
             </div>
 
             <div className="p-5 space-y-5">
@@ -445,7 +445,7 @@ export default function Accessories() {
                 </div>
               </div>
 
-              <div className="border border-[#e8e8ed] rounded-xl p-4 space-y-3">
+              <div className="border border-[#e6eaf2] rounded-xl p-4 space-y-3">
                 <div className="flex gap-2">
                   <button onClick={() => setF('linked', true)} className={chipCls(form.linked)} style={form.linked ? { background: NAVY } : {}}>Siparişe bağlı</button>
                   <button onClick={() => setF('linked', false)} className={chipCls(!form.linked)} style={!form.linked ? { background: NAVY } : {}}>Genel (miktarı elle)</button>
@@ -475,7 +475,7 @@ export default function Accessories() {
                       <span className={labelCls + ' w-16 shrink-0'}>Hızlı</span>
                       <button onClick={() => setOrders_([...form.order_ids, ...formOrders.map(o => o.id)])} className={chipCls(false)}>Listedekilerin hepsini seç</button>
                       <button onClick={() => setOrders_([])} className={chipCls(false)}>Seçimi temizle</button>
-                      <span className="text-[10px] font-black text-[#1d1d1f] uppercase tracking-widest">{form.order_ids.length} sipariş seçili · {fmt(formTotalPieces)} ürün</span>
+                      <span className="text-[10px] font-black text-[#0b0f1a] uppercase tracking-widest">{form.order_ids.length} sipariş seçili · {fmt(formTotalPieces)} ürün</span>
                     </div>
                     <div className="flex items-start gap-2 flex-wrap">
                       <span className={labelCls + ' w-16 shrink-0 pt-2'}>Artikel</span>
@@ -488,7 +488,7 @@ export default function Accessories() {
                             </button>
                           );
                         })}
-                        {formOrders.length === 0 && <span className="text-[10px] font-bold text-[#c7c7cc] uppercase">Aktif sipariş yok</span>}
+                        {formOrders.length === 0 && <span className="text-[10px] font-bold text-[#c3cad9] uppercase">Aktif sipariş yok</span>}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
@@ -520,7 +520,7 @@ export default function Accessories() {
                     <input type="number" step="any" min="0" className={inputCls} value={form.manual_qty} onChange={e => setF('manual_qty', e.target.value)} placeholder="örn. 500" />
                   </div>
                 )}
-                <div className="text-[11px] font-black text-[#1d1d1f]">Gerekli toplam: {fmt(formRequired)} {form.unit}</div>
+                <div className="text-[11px] font-black text-[#0b0f1a]">Gerekli toplam: {fmt(formRequired)} {form.unit}</div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -552,13 +552,13 @@ export default function Accessories() {
 
               <div className="space-y-1">
                 <span className={labelCls}>Not</span>
-                <textarea rows={2} className="w-full px-3 py-2 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-[12px] font-bold outline-none focus:bg-white focus:border-[#aeaeb2]" value={form.notes} onChange={e => setF('notes', e.target.value)} />
+                <textarea rows={2} className="w-full px-3 py-2 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-[12px] font-bold outline-none focus:bg-white focus:border-[#aab2c3]" value={form.notes} onChange={e => setF('notes', e.target.value)} />
               </div>
             </div>
 
             {error && <div className="mx-5 mb-3 text-[11px] font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl p-3">{error}</div>}
-            <div className="p-5 border-t border-[#e8e8ed] flex justify-end gap-2">
-              <button onClick={() => setForm(null)} className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border border-[#d2d2d7] text-[#424245]">Vazgeç</button>
+            <div className="p-5 border-t border-[#e6eaf2] flex justify-end gap-2">
+              <button onClick={() => setForm(null)} className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border border-[#d9dfeb] text-[#1f2937]">Vazgeç</button>
               <button onClick={save} disabled={saving} className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-white disabled:opacity-50" style={{ background: NAVY }}>
                 {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Kaydet
               </button>

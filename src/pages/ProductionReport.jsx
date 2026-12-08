@@ -8,7 +8,7 @@ import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import { SIZE_ORDER } from '../constants/sizes';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#14213d';
 
 const getLabel = (s) => {
   const prefixes = ['B', 'K', 'C', 'J', 'S', 'Y', 'U', 'N'];
@@ -262,13 +262,13 @@ export default function ProductionReport() {
   };
   const toggleColor = (c) => setColorFilters(prev => prev.includes(c) ? prev.filter(x => x !== c) : [...prev, c]);
 
-  const chipCls = (active) => `px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${active ? 'text-white border-transparent' : 'bg-[#f5f5f7] text-[#515154] border-[#d2d2d7] hover:border-[#aeaeb2]'}`;
+  const chipCls = (active) => `px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${active ? 'text-white border-transparent' : 'bg-[#f3f5fa] text-[#374151] border-[#d9dfeb] hover:border-[#aab2c3]'}`;
 
   const totalPlanned = filteredOrders.reduce((sum, o) => sum + Object.values(o.qty_by_size || {}).reduce((a, b) => a + Number(b || 0), 0), 0);
   const totalCut = filteredOrders.reduce((sum, o) => sum + Object.values(o.cutting_qty || {}).reduce((a, b) => a + Number(b || 0), 0), 0);
   const totalShipped = filteredOrders.reduce((sum, o) => sum + Object.values(o.shipped_qty || {}).reduce((a, b) => a + Number(b || 0), 0), 0);
 
-  if (loading) return <div className="p-20 text-center font-black animate-pulse text-[#86868b] uppercase tracking-[0.3em] text-[10px]">Veriler Hazırlanıyor...</div>;
+  if (loading) return <div className="p-20 text-center font-black animate-pulse text-[#8a93a6] uppercase tracking-[0.3em] text-[10px]">Veriler Hazırlanıyor...</div>;
 
   return (
     <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-6 pb-32">
@@ -285,25 +285,25 @@ export default function ProductionReport() {
 
       <div className="flex items-center justify-between pt-4 no-print">
         <div>
-          <p className="text-[10px] font-black text-[#86868b] uppercase tracking-[0.3em]">Navy Blue ERP Systems</p>
-          <h1 className="text-2xl md:text-3xl font-black text-[#1d1d1f] tracking-tighter leading-none mt-1">Üretim Raporu</h1>
+          <p className="text-[10px] font-black text-[#8a93a6] uppercase tracking-[0.3em]">Navy Blue ERP Systems</p>
+          <h1 className="text-2xl md:text-3xl font-black text-[#0b0f1a] tracking-tighter leading-none mt-1">Üretim Raporu</h1>
         </div>
-        <button onClick={exportToExcel} className="flex items-center gap-2 px-6 py-2.5 bg-[#f5f5f7] text-[#424245] rounded-xl font-black text-[10px] uppercase border border-[#d2d2d7] hover:bg-[#3a3a3c] hover:text-white transition-all">
+        <button onClick={exportToExcel} className="flex items-center gap-2 px-6 py-2.5 bg-[#f3f5fa] text-[#1f2937] rounded-xl font-black text-[10px] uppercase border border-[#d9dfeb] hover:bg-[#2a437f] hover:text-white transition-all">
           <FileSpreadsheet size={16} /> Excel İndir
         </button>
       </div>
 
-      <div className="border border-[#d2d2d7] rounded-xl p-3 relative no-print">
-          <Search size={15} className="absolute left-6 top-1/2 -translate-y-1/2 text-[#86868b]"/>
+      <div className="border border-[#d9dfeb] rounded-xl p-3 relative no-print">
+          <Search size={15} className="absolute left-6 top-1/2 -translate-y-1/2 text-[#8a93a6]"/>
           <input type="text" value={artSearch} onChange={e => setArtSearch(e.target.value)}
             placeholder="Artikel ara..."
-            className="w-full pl-9 pr-4 py-2 bg-[#f5f5f7] rounded-lg outline-none text-[11px] font-bold"/>
+            className="w-full pl-9 pr-4 py-2 bg-[#f3f5fa] rounded-lg outline-none text-[11px] font-bold"/>
         </div>
 
-      <div className="border border-[#e8e8ed] rounded-xl p-4 space-y-4 no-print">
+      <div className="border border-[#e6eaf2] rounded-xl p-4 space-y-4 no-print">
         {/* MÜŞTERİ */}
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-[9px] font-black text-[#86868b] uppercase tracking-widest w-16 shrink-0">Müşteri</span>
+          <span className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest w-16 shrink-0">Müşteri</span>
           <button onClick={() => { setCustomerFilter(''); setArticleFilters([]); setColorFilters([]); }} className={chipCls(!customerFilter)} style={!customerFilter ? { background: NAVY } : {}}>Tümü</button>
           {customers.map(c => (
             <button key={c} onClick={() => pickCustomer(c)} className={chipCls(customerFilter === c)} style={customerFilter === c ? { background: NAVY } : {}}>{c}</button>
@@ -313,7 +313,7 @@ export default function ProductionReport() {
         {/* ARTİKEL — müşteri seçilince */}
         {customerFilter && articles.length > 0 && (
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[9px] font-black text-[#86868b] uppercase tracking-widest w-16 shrink-0">Artikel</span>
+            <span className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest w-16 shrink-0">Artikel</span>
             <button onClick={() => { setArticleFilters([]); setColorFilters([]); }} className={chipCls(articleFilters.length === 0)} style={articleFilters.length === 0 ? { background: NAVY } : {}}>Tümü</button>
             {articles.map(a => (
               <button key={a} onClick={() => toggleArticle(a)} className={chipCls(articleFilters.includes(a))} style={articleFilters.includes(a) ? { background: NAVY } : {}}>{a}</button>
@@ -324,7 +324,7 @@ export default function ProductionReport() {
         {/* RENK — artikel seçilince */}
         {articleFilters.length > 0 && colors.length > 0 && (
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[9px] font-black text-[#86868b] uppercase tracking-widest w-16 shrink-0">Renk</span>
+            <span className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest w-16 shrink-0">Renk</span>
             <button onClick={() => setColorFilters([])} className={chipCls(colorFilters.length === 0)} style={colorFilters.length === 0 ? { background: NAVY } : {}}>Tümü</button>
             {colors.map(c => (
               <button key={c} onClick={() => toggleColor(c)} className={chipCls(colorFilters.includes(c))} style={colorFilters.includes(c) ? { background: NAVY } : {}}>{c}</button>
@@ -336,7 +336,7 @@ export default function ProductionReport() {
           <button
             onClick={() => { setShowArchived(!showArchived); setCustomerFilter(''); setArticleFilters([]); setColorFilters([]); }}
             className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${
-              showArchived ? 'text-white border-transparent' : 'bg-[#f5f5f7] text-[#6e6e73] border-[#d2d2d7] hover:border-[#d2d2d7]'
+              showArchived ? 'text-white border-transparent' : 'bg-[#f3f5fa] text-[#5b6578] border-[#d9dfeb] hover:border-[#d9dfeb]'
             }`}
             style={showArchived ? { background: NAVY } : {}}
           >
@@ -345,41 +345,41 @@ export default function ProductionReport() {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-[#d2d2d7] overflow-hidden print-area">
-        <div className="p-8 border-b border-[#d2d2d7] flex justify-between items-end bg-white">
+      <div className="bg-white rounded-2xl border border-[#d9dfeb] overflow-hidden print-area">
+        <div className="p-8 border-b border-[#d9dfeb] flex justify-between items-end bg-white">
           <div className="space-y-1">
-            <h2 className="text-3xl font-black tracking-tighter uppercase text-[#1d1d1f]">NAVY BLUE</h2>
-            <p className="text-[10px] font-bold text-[#86868b] uppercase tracking-[0.4em]">Üretim Denge ve Sevkiyat Matrisi</p>
+            <h2 className="text-3xl font-black tracking-tighter uppercase text-[#0b0f1a]">NAVY BLUE</h2>
+            <p className="text-[10px] font-bold text-[#8a93a6] uppercase tracking-[0.4em]">Üretim Denge ve Sevkiyat Matrisi</p>
           </div>
           <div className="text-right">
-            <div className="text-[9px] font-black text-[#86868b] uppercase tracking-widest">Rapor Tarihi</div>
-            <div className="text-sm font-black text-[#1d1d1f]">{new Date().toLocaleDateString('tr-TR')}</div>
+            <div className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest">Rapor Tarihi</div>
+            <div className="text-sm font-black text-[#0b0f1a]">{new Date().toLocaleDateString('tr-TR')}</div>
           </div>
         </div>
 
-        <div className="grid grid-cols-4 border-b border-[#e8e8ed] bg-white">
-          <div className="p-6 text-center border-r border-[#e8e8ed]"><div className="text-[9px] font-black text-[#86868b] uppercase mb-1 tracking-widest">İş Adedi</div><div className="text-2xl font-black text-[#1d1d1f]">{filteredOrders.length}</div></div>
-          <div className="p-6 text-center border-r border-[#e8e8ed]"><div className="text-[9px] font-black text-[#86868b] uppercase mb-1 tracking-widest">Planlanan</div><div className="text-2xl font-black text-[#424245]">{totalPlanned.toLocaleString()}</div></div>
-          <div className="p-6 text-center border-r border-[#e8e8ed]"><div className="text-[9px] font-black text-[#86868b] uppercase mb-1 tracking-widest">Kesilen</div><div className="text-2xl font-black text-[#424245]">{totalCut.toLocaleString()}</div></div>
-          <div className="p-6 text-center"><div className="text-[9px] font-black text-[#86868b] uppercase mb-1 tracking-widest">Yüklenen</div><div className="text-2xl font-black" style={{ color: NAVY }}>{totalShipped.toLocaleString()}</div></div>
+        <div className="grid grid-cols-4 border-b border-[#e6eaf2] bg-white">
+          <div className="p-6 text-center border-r border-[#e6eaf2]"><div className="text-[9px] font-black text-[#8a93a6] uppercase mb-1 tracking-widest">İş Adedi</div><div className="text-2xl font-black text-[#0b0f1a]">{filteredOrders.length}</div></div>
+          <div className="p-6 text-center border-r border-[#e6eaf2]"><div className="text-[9px] font-black text-[#8a93a6] uppercase mb-1 tracking-widest">Planlanan</div><div className="text-2xl font-black text-[#1f2937]">{totalPlanned.toLocaleString()}</div></div>
+          <div className="p-6 text-center border-r border-[#e6eaf2]"><div className="text-[9px] font-black text-[#8a93a6] uppercase mb-1 tracking-widest">Kesilen</div><div className="text-2xl font-black text-[#1f2937]">{totalCut.toLocaleString()}</div></div>
+          <div className="p-6 text-center"><div className="text-[9px] font-black text-[#8a93a6] uppercase mb-1 tracking-widest">Yüklenen</div><div className="text-2xl font-black" style={{ color: NAVY }}>{totalShipped.toLocaleString()}</div></div>
         </div>
 
         <div className="p-4 md:p-8 overflow-x-auto bg-white">
           <table className="w-full border-collapse min-w-250">
             <thead>
-              <tr className="text-[9px] font-black text-[#86868b] uppercase tracking-widest border-b border-[#d2d2d7]">
+              <tr className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest border-b border-[#d9dfeb]">
                 <th className="py-4 px-2 no-print"></th>
                 <th className="py-4 px-2 text-left">Artikel No</th>
                 <th className="py-4 px-2 text-left">Model / Renk</th>
                 <th className="py-4 px-2 text-left">Müşteri</th>
                 <th className="py-4 px-2 text-left">Konum</th>
                 <th className="py-4 px-2 text-right">Plan</th>
-                <th className="py-4 px-2 text-right text-[#424245]">Kesim</th>
+                <th className="py-4 px-2 text-right text-[#1f2937]">Kesim</th>
                 <th className="py-4 px-2 text-right" style={{ color: NAVY }}>Yükleme</th>
                 <th className="py-4 px-2 text-center">Durum</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#e8e8ed]">
+            <tbody className="divide-y divide-[#e6eaf2]">
               {filteredOrders.map((o) => {
                 const isExpanded = expandedId === o.id;
                 const isArchived = o.status === 'archived' || o.is_archived === true;
@@ -407,29 +407,29 @@ export default function ProductionReport() {
 
                 return (
                   <React.Fragment key={o.id}>
-                    <tr onClick={() => setExpandedId(isExpanded ? null : o.id)} className={`group cursor-pointer transition-all ${isExpanded ? 'bg-[#f5f5f7]' : 'hover:bg-[#f5f5f7]/50'}`}>
-                      <td className="py-4 px-2 text-[#c7c7cc] no-print">{isExpanded ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</td>
-                      <td className="py-4 px-2 font-black text-[#1d1d1f] text-sm uppercase">{o.article}</td>
+                    <tr onClick={() => setExpandedId(isExpanded ? null : o.id)} className={`group cursor-pointer transition-all ${isExpanded ? 'bg-[#f3f5fa]' : 'hover:bg-[#f3f5fa]/50'}`}>
+                      <td className="py-4 px-2 text-[#c3cad9] no-print">{isExpanded ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</td>
+                      <td className="py-4 px-2 font-black text-[#0b0f1a] text-sm uppercase">{o.article}</td>
                       <td className="py-4 px-2">
-                        <div className="text-[11px] font-bold text-[#424245] uppercase leading-none">{o.model}</div>
-                        <div className="text-[9px] font-bold text-[#86868b] uppercase mt-1">{o.color}</div>
+                        <div className="text-[11px] font-bold text-[#1f2937] uppercase leading-none">{o.model}</div>
+                        <div className="text-[9px] font-bold text-[#8a93a6] uppercase mt-1">{o.color}</div>
                       </td>
-                      <td className="py-4 px-2 text-[10px] font-black text-[#424245] uppercase">{o.customer}</td>
+                      <td className="py-4 px-2 text-[10px] font-black text-[#1f2937] uppercase">{o.customer}</td>
                       <td className="py-4 px-2">
-                        <div className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[8px] font-black border uppercase ${isArchived ? 'text-white border-transparent' : 'bg-white text-[#6e6e73] border-[#d2d2d7]'}`} style={isArchived ? { background: NAVY } : {}}>
+                        <div className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[8px] font-black border uppercase ${isArchived ? 'text-white border-transparent' : 'bg-white text-[#5b6578] border-[#d9dfeb]'}`} style={isArchived ? { background: NAVY } : {}}>
                            {isArchived ? <Truck size={10}/> : <MapPin size={10}/>} {isArchived ? 'SEVK EDİLDİ' : getStageLabel(o.current_stage)}
                         </div>
                       </td>
-                      <td className="py-4 px-2 text-right font-black text-[#86868b] text-sm">{pTotal}</td>
-                      <td className="py-4 px-2 text-right font-black text-[#424245] text-sm">{cTotal || '-'}</td>
+                      <td className="py-4 px-2 text-right font-black text-[#8a93a6] text-sm">{pTotal}</td>
+                      <td className="py-4 px-2 text-right font-black text-[#1f2937] text-sm">{cTotal || '-'}</td>
                       <td className="py-4 px-2 text-right font-black text-sm" style={{ color: NAVY }}>{sTotal || '-'}</td>
-                      <td className="py-4 px-2 text-center">{isArchived ? <Truck size={16} className="mx-auto" style={{ color: NAVY }} /> : <CheckCircle2 size={16} className={cTotal >= pTotal ? "text-[#6e6e73] mx-auto" : "text-[#d2d2d7] mx-auto"} />}</td>
+                      <td className="py-4 px-2 text-center">{isArchived ? <Truck size={16} className="mx-auto" style={{ color: NAVY }} /> : <CheckCircle2 size={16} className={cTotal >= pTotal ? "text-[#5b6578] mx-auto" : "text-[#d9dfeb] mx-auto"} />}</td>
                     </tr>
 
                     {isExpanded && (
-                      <tr className="bg-[#f5f5f7]/50">
+                      <tr className="bg-[#f3f5fa]/50">
                         <td colSpan="9" className="p-6">
-                          <div className="bg-white rounded-xl border border-[#d2d2d7] overflow-hidden max-w-full overflow-x-auto">
+                          <div className="bg-white rounded-xl border border-[#d9dfeb] overflow-hidden max-w-full overflow-x-auto">
                             <div className="px-6 py-3 flex items-center gap-2" style={{ background: NAVY }}>
                               <PackageCheck size={14} className="text-white/70" />
                               <h3 className="text-[10px] font-black text-white/90 uppercase tracking-wider">Beden Dağılım Matrisi</h3>
@@ -437,10 +437,10 @@ export default function ProductionReport() {
                             
                             <table className="w-full text-center text-xs border-collapse">
                               <thead>
-                                <tr className="bg-[#f5f5f7] border-b border-[#e8e8ed] text-[10px] font-black text-[#86868b] uppercase">
-                                  <th className="py-3 px-4 text-left font-black bg-[#f5f5f7] sticky left-0 z-10 w-28">AŞAMA</th>
+                                <tr className="bg-[#f3f5fa] border-b border-[#e6eaf2] text-[10px] font-black text-[#8a93a6] uppercase">
+                                  <th className="py-3 px-4 text-left font-black bg-[#f3f5fa] sticky left-0 z-10 w-28">AŞAMA</th>
                                   {activeSizes.map(s => (
-                                    <th key={s} className="py-3 px-3 min-w-16 border-l border-[#e8e8ed] font-black text-[#515154]">
+                                    <th key={s} className="py-3 px-3 min-w-16 border-l border-[#e6eaf2] font-black text-[#374151]">
                                       {getDisplayLabel(s)}
                                     </th>
                                   ))}
@@ -448,42 +448,42 @@ export default function ProductionReport() {
                                 </tr>
                               </thead>
                               <tbody className="font-bold">
-                                <tr className="border-b border-[#e8e8ed]">
-                                  <td className="py-2.5 px-4 text-left font-black text-[#515154] bg-[#f5f5f7]/80 sticky left-0 text-[10px]">SİPARİŞ</td>
-                                  {activeSizes.map(s => <td key={s} className="py-2.5 px-3 border-l border-[#e8e8ed] text-[#424245] font-bold">{o.qty_by_size?.[s] || 0}</td>)}
-                                  <td className="py-2.5 px-4 text-right font-black text-[#424245] bg-[#f5f5f7]">{pTotal}</td>
+                                <tr className="border-b border-[#e6eaf2]">
+                                  <td className="py-2.5 px-4 text-left font-black text-[#374151] bg-[#f3f5fa]/80 sticky left-0 text-[10px]">SİPARİŞ</td>
+                                  {activeSizes.map(s => <td key={s} className="py-2.5 px-3 border-l border-[#e6eaf2] text-[#1f2937] font-bold">{o.qty_by_size?.[s] || 0}</td>)}
+                                  <td className="py-2.5 px-4 text-right font-black text-[#1f2937] bg-[#f3f5fa]">{pTotal}</td>
                                 </tr>
-                                <tr className="border-b border-[#e8e8ed]">
-                                  <td className="py-2.5 px-4 text-left font-black text-[#6e6e73] bg-[#f5f5f7]/80 sticky left-0 text-[10px]">PLANLANAN</td>
+                                <tr className="border-b border-[#e6eaf2]">
+                                  <td className="py-2.5 px-4 text-left font-black text-[#5b6578] bg-[#f3f5fa]/80 sticky left-0 text-[10px]">PLANLANAN</td>
                                   {activeSizes.map(s => {
                                     const planned = Math.ceil(Number(o.qty_by_size?.[s] || 0) * (1 + Number(o.extra_percent || 5) / 100));
-                                    return <td key={s} className="py-2.5 px-3 border-l border-[#e8e8ed] text-[#6e6e73] font-bold">{planned || 0}</td>;
+                                    return <td key={s} className="py-2.5 px-3 border-l border-[#e6eaf2] text-[#5b6578] font-bold">{planned || 0}</td>;
                                   })}
-                                  <td className="py-2.5 px-4 text-right font-black text-[#6e6e73] bg-[#f5f5f7]">
+                                  <td className="py-2.5 px-4 text-right font-black text-[#5b6578] bg-[#f3f5fa]">
                                     {Math.ceil(pTotal * (1 + Number(o.extra_percent || 5) / 100))}
                                   </td>
                                 </tr>
-                                <tr className="border-b border-[#e8e8ed]">
-                                  <td className="py-2.5 px-4 text-left font-black text-[#424245] bg-[#f5f5f7]/80 sticky left-0 text-[10px]">KESİLEN</td>
-                                  {activeSizes.map(s => <td key={s} className="py-2.5 px-3 border-l border-[#e8e8ed] text-[#2c2c2e] font-black">{normCut[s] || 0}</td>)}
-                                  <td className="py-2.5 px-4 text-right font-black text-[#2c2c2e] bg-[#f5f5f7]">{cTotal}</td>
+                                <tr className="border-b border-[#e6eaf2]">
+                                  <td className="py-2.5 px-4 text-left font-black text-[#1f2937] bg-[#f3f5fa]/80 sticky left-0 text-[10px]">KESİLEN</td>
+                                  {activeSizes.map(s => <td key={s} className="py-2.5 px-3 border-l border-[#e6eaf2] text-[#1e3160] font-black">{normCut[s] || 0}</td>)}
+                                  <td className="py-2.5 px-4 text-right font-black text-[#1e3160] bg-[#f3f5fa]">{cTotal}</td>
                                 </tr>
-                                <tr className="border-b border-[#e8e8ed]">
-                                  <td className="py-2.5 px-4 text-left font-black bg-[#f5f5f7]/80 sticky left-0 text-[10px]" style={{ color: NAVY }}>SEVK EDİLEN</td>
-                                  {activeSizes.map(s => <td key={s} className="py-2.5 px-3 border-l border-[#e8e8ed] font-black" style={{ color: NAVY }}>{o.shipped_qty?.[s] || 0}</td>)}
-                                  <td className="py-2.5 px-4 text-right font-black bg-[#f5f5f7]" style={{ color: NAVY }}>{sTotal}</td>
+                                <tr className="border-b border-[#e6eaf2]">
+                                  <td className="py-2.5 px-4 text-left font-black bg-[#f3f5fa]/80 sticky left-0 text-[10px]" style={{ color: NAVY }}>SEVK EDİLEN</td>
+                                  {activeSizes.map(s => <td key={s} className="py-2.5 px-3 border-l border-[#e6eaf2] font-black" style={{ color: NAVY }}>{o.shipped_qty?.[s] || 0}</td>)}
+                                  <td className="py-2.5 px-4 text-right font-black bg-[#f3f5fa]" style={{ color: NAVY }}>{sTotal}</td>
                                 </tr>
-                                <tr className="bg-[#f5f5f7]/30">
-                                  <td className="py-2.5 px-4 text-left font-black text-[#6e6e73] bg-[#f5f5f7]/50 sticky left-0 text-[10px]">FARK / FİRE</td>
+                                <tr className="bg-[#f3f5fa]/30">
+                                  <td className="py-2.5 px-4 text-left font-black text-[#5b6578] bg-[#f3f5fa]/50 sticky left-0 text-[10px]">FARK / FİRE</td>
                                   {activeSizes.map(s => {
                                     const diff = (Number(o.shipped_qty?.[s] || 0) - Number(normCut[s] || 0));
                                     return (
-                                      <td key={s} className={`py-2.5 px-3 border-l border-[#e8e8ed] font-black text-[11px] ${diff === 0 ? 'text-[#86868b]' : diff > 0 ? 'text-[#6e6e73]' : 'text-red-500'}`}>
+                                      <td key={s} className={`py-2.5 px-3 border-l border-[#e6eaf2] font-black text-[11px] ${diff === 0 ? 'text-[#8a93a6]' : diff > 0 ? 'text-[#5b6578]' : 'text-red-500'}`}>
                                         {diff > 0 ? `+${diff}` : diff}
                                       </td>
                                     );
                                   })}
-                                  <td className={`py-2.5 px-4 text-right font-black text-[11px] bg-[#f5f5f7] ${diffTotal === 0 ? 'text-[#6e6e73]' : diffTotal > 0 ? 'text-[#6e6e73]' : 'text-red-500'}`}>
+                                  <td className={`py-2.5 px-4 text-right font-black text-[11px] bg-[#f3f5fa] ${diffTotal === 0 ? 'text-[#5b6578]' : diffTotal > 0 ? 'text-[#5b6578]' : 'text-red-500'}`}>
                                     {diffTotal > 0 ? `+${diffTotal}` : diffTotal}
                                   </td>
                                 </tr>
@@ -500,7 +500,7 @@ export default function ProductionReport() {
           </table>
         </div>
 
-        <div className="p-8 border-t border-[#d2d2d7] flex justify-between items-center text-[9px] font-black text-[#86868b] uppercase tracking-widest bg-white">
+        <div className="p-8 border-t border-[#d9dfeb] flex justify-between items-center text-[9px] font-black text-[#8a93a6] uppercase tracking-widest bg-white">
           <div>© NAVY BLUE ERP — PRECISION LOGISTICS</div>
         </div>
       </div>

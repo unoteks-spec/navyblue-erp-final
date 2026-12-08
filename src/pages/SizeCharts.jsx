@@ -4,7 +4,7 @@ import { Plus, Trash2, Download, Save, X, Ruler, UploadCloud, Loader2, Search } 
 import { SIZE_GROUPS } from '../constants/sizes';
 import * as ExcelJS from 'exceljs';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#14213d';
 
 const GARMENT_TYPES = {
   top: {
@@ -468,14 +468,14 @@ export default function SizeCharts() {
     ws.mergeCells(cursor, 1, cursor, colCount);
     const cmNote = ws.getCell(cursor, 1);
     cmNote.value = 'All measurements are in cm. / Tüm ölçüler cm cinsindendir.';
-    cmNote.font = { name: 'Arial', size: 8, italic: true, color: { argb: 'FF857A64' } };
+    cmNote.font = { name: 'Arial', size: 8, italic: true, color: { argb: 'FF5B6578' } };
     ws.getRow(cursor).height = ROW_H;
     cursor++;
 
     ws.mergeCells(cursor, 1, cursor, colCount);
     const flatNote = ws.getCell(cursor, 1);
     flatNote.value = 'Garment measured flat. / Ürün düz zeminde ölçülür.';
-    flatNote.font = { name: 'Arial', size: 8, italic: true, color: { argb: 'FF857A64' } };
+    flatNote.font = { name: 'Arial', size: 8, italic: true, color: { argb: 'FF5B6578' } };
     ws.getRow(cursor).height = ROW_H;
     cursor++;
 
@@ -483,7 +483,7 @@ export default function SizeCharts() {
       ws.mergeCells(cursor, 1, cursor, colCount);
       const nc = ws.getCell(cursor, 1);
       nc.value = `Notes / Notlar: ${chart.notes}`;
-      nc.font = { name: 'Arial', size: 8, italic: true, color: { argb: 'FF857A64' } };
+      nc.font = { name: 'Arial', size: 8, italic: true, color: { argb: 'FF5B6578' } };
       ws.getRow(cursor).height = ROW_H;
       cursor++;
     }
@@ -499,14 +499,14 @@ export default function SizeCharts() {
       ws.getCell(sigRow, c).border = { top: BORDER };
     }
     ws.getCell(sigRow, 1).value = 'Prepared by / Hazırlayan';
-    ws.getCell(sigRow, 1).font = { name: 'Arial', size: 8, bold: true, color: { argb: 'FF857A64' } };
+    ws.getCell(sigRow, 1).font = { name: 'Arial', size: 8, bold: true, color: { argb: 'FF5B6578' } };
     // Sağ blok: Approved by
     const sigRightStart = Math.max(sigLeftEnd + 2, colCount - 4);
     for (let c = sigRightStart; c <= colCount; c++) {
       ws.getCell(sigRow, c).border = { top: BORDER };
     }
     ws.getCell(sigRow, sigRightStart).value = 'Approved by (Customer) / Onaylayan (Müşteri)';
-    ws.getCell(sigRow, sigRightStart).font = { name: 'Arial', size: 8, bold: true, color: { argb: 'FF857A64' } };
+    ws.getCell(sigRow, sigRightStart).font = { name: 'Arial', size: 8, bold: true, color: { argb: 'FF5B6578' } };
     ws.getRow(sigRow).height = ROW_H;
 
     // ── SÜTUN GENİŞLİKLERİ ──
@@ -538,8 +538,8 @@ export default function SizeCharts() {
 
       <div className="flex items-center justify-between pt-4">
         <div>
-          <p className="text-[10px] font-black text-[#86868b] uppercase tracking-[0.3em]">Teknik Paket</p>
-          <h1 className="text-2xl md:text-3xl font-black text-[#1d1d1f] tracking-tighter leading-none mt-1">Ölçü Tabloları</h1>
+          <p className="text-[10px] font-black text-[#8a93a6] uppercase tracking-[0.3em]">Teknik Paket</p>
+          <h1 className="text-2xl md:text-3xl font-black text-[#0b0f1a] tracking-tighter leading-none mt-1">Ölçü Tabloları</h1>
         </div>
         <button onClick={startNew}
           className="flex items-center gap-2 px-6 py-3 text-white rounded-xl font-black text-[10px] uppercase tracking-widest hover:opacity-90 transition-opacity"
@@ -549,9 +549,9 @@ export default function SizeCharts() {
       </div>
 
       {/* SÜZME FİLTRESİ */}
-      <div className="border border-[#d2d2d7] rounded-xl">
+      <div className="border border-[#d9dfeb] rounded-xl">
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#86868b]" size={16}/>
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8a93a6]" size={16}/>
           <input
             type="text"
             value={search}
@@ -563,55 +563,55 @@ export default function SizeCharts() {
       </div>
 
       {loading ? (
-        <div className="text-center py-20 text-[#c7c7cc] font-black text-[10px] uppercase animate-pulse">Yükleniyor...</div>
+        <div className="text-center py-20 text-[#c3cad9] font-black text-[10px] uppercase animate-pulse">Yükleniyor...</div>
       ) : filteredCharts.length === 0 ? (
-        <div className="text-center py-20 border border-dashed border-[#d2d2d7] rounded-2xl text-[#c7c7cc] font-black text-[10px] uppercase">
+        <div className="text-center py-20 border border-dashed border-[#d9dfeb] rounded-2xl text-[#c3cad9] font-black text-[10px] uppercase">
           {search ? 'Eşleşen ölçü tablosu bulunamadı' : 'Henüz ölçü tablosu eklenmemiş'}
         </div>
       ) : (
         <div className="grid gap-4">
           {filteredCharts.map(chart => (
-            <div key={chart.id} className="bg-white border border-[#e8e8ed] rounded-2xl p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div key={chart.id} className="bg-white border border-[#e6eaf2] rounded-2xl p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
               <div className="flex items-center gap-4 flex-1">
-                <div className="w-12 h-12 rounded-xl overflow-hidden border border-[#e8e8ed] shrink-0 bg-[#f5f5f7] flex items-center justify-center"
+                <div className="w-12 h-12 rounded-xl overflow-hidden border border-[#e6eaf2] shrink-0 bg-[#f3f5fa] flex items-center justify-center"
                   style={!chart.model_image ? { background: NAVY } : {}}>
                   {chart.model_image
                     ? <img src={chart.model_image} className="w-full h-full object-cover" alt="model"/>
                     : <Ruler size={18} className="text-white"/>}
                 </div>
                 <div>
-                  <div className="font-black text-[#1d1d1f] uppercase tracking-tight">
+                  <div className="font-black text-[#0b0f1a] uppercase tracking-tight">
                     <span style={{ color: NAVY }}>{chart.customer}</span>
-                    <span className="text-[#c7c7cc] mx-1.5">—</span>
+                    <span className="text-[#c3cad9] mx-1.5">—</span>
                     {chart.model_name}
                   </div>
                   <div className="flex items-center gap-2 mt-1 flex-wrap">
-                    <span className="text-[9px] font-bold uppercase text-[#86868b]">{GARMENT_TYPES[chart.garment_type]?.label}</span>
-                    <span className="text-[#d2d2d7]">·</span>
-                    <span className="text-[9px] font-bold text-[#86868b] uppercase">{chart.size_group}</span>
-                    <span className="text-[#d2d2d7]">·</span>
-                    <span className="text-[9px] font-bold text-[#86868b]">
+                    <span className="text-[9px] font-bold uppercase text-[#8a93a6]">{GARMENT_TYPES[chart.garment_type]?.label}</span>
+                    <span className="text-[#d9dfeb]">·</span>
+                    <span className="text-[9px] font-bold text-[#8a93a6] uppercase">{chart.size_group}</span>
+                    <span className="text-[#d9dfeb]">·</span>
+                    <span className="text-[9px] font-bold text-[#8a93a6]">
                       {chart.selected_sizes.map(s => getDisplayLabel(s)).join(' / ')}
                     </span>
                     {chart.approved_at && (
                       <>
-                        <span className="text-[#d2d2d7]">·</span>
-                        <span className="text-[9px] font-bold text-[#424245]">✓ Onay: {new Date(chart.approved_at).toLocaleDateString('tr-TR')}</span>
+                        <span className="text-[#d9dfeb]">·</span>
+                        <span className="text-[9px] font-bold text-[#1f2937]">✓ Onay: {new Date(chart.approved_at).toLocaleDateString('tr-TR')}</span>
                       </>
                     )}
                   </div>
-                  <div className="text-[8px] text-[#c7c7cc] mt-1">
+                  <div className="text-[8px] text-[#c3cad9] mt-1">
                     Kayıt: {new Date(chart.created_at).toLocaleDateString('tr-TR')}
                   </div>
                 </div>
               </div>
               <div className="flex gap-2 shrink-0">
                 <button onClick={() => exportExcel(chart)}
-                  className="flex items-center gap-2 px-4 py-2.5 bg-[#f5f5f7] text-[#424245] rounded-xl font-black text-[10px] uppercase border border-[#d2d2d7] hover:bg-[#3a3a3c] hover:text-white transition-all">
+                  className="flex items-center gap-2 px-4 py-2.5 bg-[#f3f5fa] text-[#1f2937] rounded-xl font-black text-[10px] uppercase border border-[#d9dfeb] hover:bg-[#2a437f] hover:text-white transition-all">
                   <Download size={14}/> Excel
                 </button>
                 <button onClick={() => startEdit(chart)}
-                  className="px-4 py-2.5 bg-[#f5f5f7] text-[#515154] rounded-xl font-black text-[10px] uppercase border border-[#d2d2d7] hover:bg-[#f5f5f7] transition-all">
+                  className="px-4 py-2.5 bg-[#f3f5fa] text-[#374151] rounded-xl font-black text-[10px] uppercase border border-[#d9dfeb] hover:bg-[#f3f5fa] transition-all">
                   Düzenle
                 </button>
                 <button onClick={() => handleDelete(chart.id)}
@@ -626,7 +626,7 @@ export default function SizeCharts() {
 
       {/* FORM MODAL */}
       {showForm && (
-        <div className="fixed inset-0 z-50 bg-[#1d1d1f]/60 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-[#14213d]/60 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
           <div className="bg-white w-full max-w-6xl rounded-2xl shadow-2xl my-6">
             <div className="p-6 text-white flex items-center justify-between rounded-t-2xl" style={{ background: NAVY }}>
               <div>
@@ -642,21 +642,21 @@ export default function SizeCharts() {
               {/* TEMEL BİLGİLER */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[9px] font-black text-[#86868b] uppercase tracking-widest">Müşteri</label>
+                  <label className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest">Müşteri</label>
                   <input type="text" value={customer} onChange={e => setCustomer(e.target.value)}
-                    className="w-full h-11 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-xl text-sm font-bold outline-none uppercase"
+                    className="w-full h-11 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-xl text-sm font-bold outline-none uppercase"
                     placeholder="MÜŞTERİ" />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[9px] font-black text-[#86868b] uppercase tracking-widest">Model Adı</label>
+                  <label className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest">Model Adı</label>
                   <input type="text" value={modelName} onChange={e => setModelName(e.target.value)}
-                    className="w-full h-11 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-xl text-sm font-bold outline-none"
+                    className="w-full h-11 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-xl text-sm font-bold outline-none"
                     placeholder="Oversized T-shirt" />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[9px] font-black text-[#86868b] uppercase tracking-widest">Giysi Türü</label>
+                  <label className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest">Giysi Türü</label>
                   <select value={garmentType} onChange={e => handleGarmentTypeChange(e.target.value)}
-                    className="w-full h-11 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-xl text-sm font-bold outline-none">
+                    className="w-full h-11 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-xl text-sm font-bold outline-none">
                     {Object.entries(GARMENT_TYPES).map(([k, v]) => (
                       <option key={k} value={k}>{v.label}</option>
                     ))}
@@ -667,14 +667,14 @@ export default function SizeCharts() {
               {/* MODEL RESMİ + ONAY TARİHİ */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="text-[9px] font-black text-[#86868b] uppercase tracking-widest">Model Resmi (Opsiyonel)</label>
+                  <label className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest">Model Resmi (Opsiyonel)</label>
                   <div className="flex items-center gap-3">
                     {modelImage && (
-                      <div className="w-16 h-16 rounded-xl overflow-hidden border border-[#d2d2d7] shrink-0">
+                      <div className="w-16 h-16 rounded-xl overflow-hidden border border-[#d9dfeb] shrink-0">
                         <img src={modelImage} className="w-full h-full object-cover" alt="model"/>
                       </div>
                     )}
-                    <div className="relative flex-1 h-11 bg-[#f5f5f7] border border-[#d2d2d7] rounded-xl flex items-center px-3 cursor-pointer hover:bg-white transition-all overflow-hidden">
+                    <div className="relative flex-1 h-11 bg-[#f3f5fa] border border-[#d9dfeb] rounded-xl flex items-center px-3 cursor-pointer hover:bg-white transition-all overflow-hidden">
                       {uploading ? (
                         <div className="flex items-center gap-2 font-black text-[9px] uppercase" style={{ color: NAVY }}>
                           <Loader2 size={14} className="animate-spin"/> Yükleniyor...
@@ -683,10 +683,10 @@ export default function SizeCharts() {
                         <>
                           <input type="file" accept="image/*" onChange={handleFileChange} className="absolute inset-0 opacity-0 cursor-pointer z-10"/>
                           <div className="flex items-center justify-between w-full">
-                            <span className="text-[10px] font-black text-[#6e6e73] uppercase">
+                            <span className="text-[10px] font-black text-[#5b6578] uppercase">
                               {modelImage ? 'Resim Hazır ✅' : 'Resim Yükle'}
                             </span>
-                            <UploadCloud size={16} className="text-[#86868b]"/>
+                            <UploadCloud size={16} className="text-[#8a93a6]"/>
                           </div>
                         </>
                       )}
@@ -699,19 +699,19 @@ export default function SizeCharts() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[9px] font-black text-[#86868b] uppercase tracking-widest">Onay Tarihi (Approval)</label>
+                  <label className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest">Onay Tarihi (Approval)</label>
                   <input type="date" value={approvedAt} onChange={e => setApprovedAt(e.target.value)}
-                    className="w-full h-11 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-xl text-sm font-bold outline-none"/>
+                    className="w-full h-11 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-xl text-sm font-bold outline-none"/>
                 </div>
               </div>
 
               {/* BEDEN GRUBU */}
               <div className="space-y-3">
-                <label className="text-[9px] font-black text-[#86868b] uppercase tracking-widest">Beden Grubu</label>
-                <div className="flex flex-wrap gap-2 p-1.5 bg-[#f5f5f7] rounded-xl w-fit border border-[#e8e8ed]">
+                <label className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest">Beden Grubu</label>
+                <div className="flex flex-wrap gap-2 p-1.5 bg-[#f3f5fa] rounded-xl w-fit border border-[#e6eaf2]">
                   {Object.keys(SIZE_GROUPS).map(group => (
                     <button key={group} type="button" onClick={() => handleSizeGroupChange(group)}
-                      className={`px-4 py-2 rounded-lg text-[10px] font-black tracking-widest transition-all ${sizeGroup === group ? 'bg-white shadow-sm' : 'text-[#86868b] hover:text-[#515154]'}`}
+                      className={`px-4 py-2 rounded-lg text-[10px] font-black tracking-widest transition-all ${sizeGroup === group ? 'bg-white shadow-sm' : 'text-[#8a93a6] hover:text-[#374151]'}`}
                       style={sizeGroup === group ? { color: NAVY } : {}}>
                       {group}
                     </button>
@@ -722,7 +722,7 @@ export default function SizeCharts() {
                     const isSelected = selectedSizes.includes(size);
                     return (
                       <button key={size} type="button" onClick={() => toggleSize(size)}
-                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase border transition-all ${isSelected ? 'text-white border-transparent' : 'bg-white text-[#6e6e73] border-[#d2d2d7] hover:border-[#aeaeb2]'}`}
+                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase border transition-all ${isSelected ? 'text-white border-transparent' : 'bg-white text-[#5b6578] border-[#d9dfeb] hover:border-[#aab2c3]'}`}
                         style={isSelected ? { background: NAVY } : {}}>
                         {getDisplayLabel(size)}
                       </button>
@@ -734,8 +734,8 @@ export default function SizeCharts() {
               {/* ÖLÇÜ TABLOSU */}
               {selectedSizes.length > 0 && (
                 <div className="space-y-2">
-                  <label className="text-[9px] font-black text-[#86868b] uppercase tracking-widest">Ölçü Değerleri (cm)</label>
-                  <div className="overflow-x-auto border border-[#e8e8ed] rounded-xl">
+                  <label className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest">Ölçü Değerleri (cm)</label>
+                  <div className="overflow-x-auto border border-[#e6eaf2] rounded-xl">
                     <table className="w-full text-xs border-collapse">
                       <thead>
                         <tr className="text-[9px] font-black text-white uppercase" style={{ background: NAVY }}>
@@ -748,27 +748,27 @@ export default function SizeCharts() {
                           <th className="py-3 px-2 w-8"></th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#e8e8ed]">
+                      <tbody className="divide-y divide-[#e6eaf2]">
                         {measurements.map((m, mIdx) => (
-                          <tr key={mIdx} className={mIdx % 2 === 1 ? 'bg-[#f5f5f7]/50' : 'bg-white'}>
+                          <tr key={mIdx} className={mIdx % 2 === 1 ? 'bg-[#f3f5fa]/50' : 'bg-white'}>
                             <td className="py-1.5 px-2">
                               {m.custom ? (
                                 <input type="text" value={m.tr}
                                   onChange={e => updateRowLabel(mIdx, 'tr', e.target.value)}
-                                  className="w-full h-8 px-2 rounded-lg bg-white border border-[#d2d2d7] outline-none text-[10px] font-black text-[#424245]"
+                                  className="w-full h-8 px-2 rounded-lg bg-white border border-[#d9dfeb] outline-none text-[10px] font-black text-[#1f2937]"
                                   placeholder="Ölçü adı (TR)"/>
                               ) : (
-                                <span className="font-black text-[#424245] text-[10px] px-2">{m.tr}</span>
+                                <span className="font-black text-[#1f2937] text-[10px] px-2">{m.tr}</span>
                               )}
                             </td>
                             <td className="py-1.5 px-2">
                               {m.custom ? (
                                 <input type="text" value={m.en}
                                   onChange={e => updateRowLabel(mIdx, 'en', e.target.value)}
-                                  className="w-full h-8 px-2 rounded-lg bg-white border border-[#d2d2d7] outline-none text-[10px] text-[#6e6e73]"
+                                  className="w-full h-8 px-2 rounded-lg bg-white border border-[#d9dfeb] outline-none text-[10px] text-[#5b6578]"
                                   placeholder="Measurement (EN)"/>
                               ) : (
-                                <span className="text-[#86868b] text-[10px] px-2">{m.en}</span>
+                                <span className="text-[#8a93a6] text-[10px] px-2">{m.en}</span>
                               )}
                             </td>
                             {selectedSizes.map(s => (
@@ -776,7 +776,7 @@ export default function SizeCharts() {
                                 <input type="number" step="0.1"
                                   value={m.values[s] || ''}
                                   onChange={e => updateValue(mIdx, s, e.target.value)}
-                                  className="w-full h-8 text-center rounded-lg bg-white border border-[#d2d2d7] outline-none text-xs font-bold"
+                                  className="w-full h-8 text-center rounded-lg bg-white border border-[#d9dfeb] outline-none text-xs font-bold"
                                   style={{ color: NAVY }} placeholder="—"/>
                               </td>
                             ))}
@@ -789,7 +789,7 @@ export default function SizeCharts() {
                             </td>
                             <td className="py-1.5 px-1 text-center">
                               <button onClick={() => removeRow(mIdx)}
-                                className="p-1.5 text-[#c7c7cc] hover:text-red-500 transition-colors" title="Satırı sil">
+                                className="p-1.5 text-[#c3cad9] hover:text-red-500 transition-colors" title="Satırı sil">
                                 <Trash2 size={13}/>
                               </button>
                             </td>
@@ -799,7 +799,7 @@ export default function SizeCharts() {
                     </table>
                   </div>
                   <button onClick={addCustomRow}
-                    className="flex items-center gap-2 px-4 py-2 bg-[#f5f5f7] rounded-xl text-[10px] font-black uppercase border border-[#d2d2d7] hover:bg-[#f5f5f7] transition-all"
+                    className="flex items-center gap-2 px-4 py-2 bg-[#f3f5fa] rounded-xl text-[10px] font-black uppercase border border-[#d9dfeb] hover:bg-[#f3f5fa] transition-all"
                     style={{ color: NAVY }}>
                     <Plus size={14}/> Satır Ekle
                   </button>
@@ -807,14 +807,14 @@ export default function SizeCharts() {
               )}
 
               <div className="space-y-1">
-                <label className="text-[9px] font-black text-[#86868b] uppercase tracking-widest">Notlar</label>
+                <label className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest">Notlar</label>
                 <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2}
-                  className="w-full px-3 py-2 bg-[#f5f5f7] border border-[#d2d2d7] rounded-xl text-sm outline-none resize-none"/>
+                  className="w-full px-3 py-2 bg-[#f3f5fa] border border-[#d9dfeb] rounded-xl text-sm outline-none resize-none"/>
               </div>
 
               <div className="flex gap-3 pt-2">
                 <button onClick={() => setShowForm(false)}
-                  className="flex-1 py-3 bg-[#f5f5f7] rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-[#d2d2d7] transition-colors">
+                  className="flex-1 py-3 bg-[#f3f5fa] rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-[#d9dfeb] transition-colors">
                   İptal
                 </button>
                 <button onClick={handleSave} disabled={saving}

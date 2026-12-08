@@ -3,10 +3,10 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
 const NAVY = [20, 33, 61];
-const GRAY_TEXT = [74, 66, 51];
-const GRAY_LIGHT = [168, 157, 134];
-const LIGHT_BG = [246, 241, 230];
-const HEADER_BG = [246, 241, 230];
+const GRAY_TEXT = [31, 41, 55];
+const GRAY_LIGHT = [138, 147, 166];
+const LIGHT_BG = [243, 245, 250];
+const HEADER_BG = [243, 245, 250];
 
 export default function FabricPoPrint({ pos, onClose }) {
   const downloadStarted = useRef(false);
@@ -55,7 +55,7 @@ export default function FabricPoPrint({ pos, onClose }) {
 
       doc.setFont("Helvetica", "bold");
       doc.setFontSize(18);
-      doc.setTextColor(29, 29, 31);
+      doc.setTextColor(20, 33, 61);
       doc.text(`Kumas Satin Alma Formu  #${orderNos || poNos}`, 14, 28);
 
       // Kumaş PO numaraları küçük yazı ile altında
@@ -70,7 +70,7 @@ export default function FabricPoPrint({ pos, onClose }) {
       doc.text(dateStr, 196, 18, { align: 'right' });
 
 
-      doc.setDrawColor(227, 218, 199);
+      doc.setDrawColor(217, 223, 235);
       doc.setLineWidth(0.3);
       doc.line(14, 37, 196, 37);
 
@@ -206,7 +206,7 @@ export default function FabricPoPrint({ pos, onClose }) {
         head: tableHeaders,
         body: tableRows,
         theme: 'plain',
-        styles: { font: 'Helvetica', fontStyle: 'normal', lineColor: [227, 218, 199], lineWidth: 0.2 },
+        styles: { font: 'Helvetica', fontStyle: 'normal', lineColor: [217, 223, 235], lineWidth: 0.2 },
         headStyles: {
           fillColor: false,
           textColor: GRAY_LIGHT,
@@ -221,7 +221,7 @@ export default function FabricPoPrint({ pos, onClose }) {
           fontSize: 9,
           textColor: GRAY_TEXT,
           lineWidth: { bottom: 0.2 },
-          lineColor: [227, 218, 199],
+          lineColor: [217, 223, 235],
           cellPadding: { top: 3, bottom: 3, left: 0, right: 0 },
         },
         columnStyles: {
@@ -238,7 +238,7 @@ export default function FabricPoPrint({ pos, onClose }) {
 
       // ── BİLGİ NOTU ──────────────────────────
       const finalY = doc.lastAutoTable.finalY + 14;
-      doc.setDrawColor(227, 218, 199);
+      doc.setDrawColor(217, 223, 235);
       doc.setLineWidth(0.3);
       doc.line(14, finalY, 196, finalY);
 
@@ -254,14 +254,14 @@ export default function FabricPoPrint({ pos, onClose }) {
 
       // ── İMZA BLOKLARI ───────────────────────
       const sigY = finalY + 36;
-      doc.setDrawColor(227, 218, 199);
+      doc.setDrawColor(217, 223, 235);
       doc.setLineWidth(0.3);
       doc.line(14, sigY, 90, sigY);
       doc.line(120, sigY, 196, sigY);
 
       doc.setFont("Helvetica", "bold");
       doc.setFontSize(9);
-      doc.setTextColor(29, 29, 31);
+      doc.setTextColor(20, 33, 61);
       doc.text("Siparisi Onaylayan", 14, sigY + 6);
       doc.text("Tedarikci Onayi", 120, sigY + 6);
 

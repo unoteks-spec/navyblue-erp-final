@@ -285,30 +285,30 @@ export default function ShippingLabelModal({ boxes, consignee, onClose, hideWeig
   };
 
   return (
-    <div className="fixed inset-0 z-9999 bg-[#1d1d1f]/95 overflow-y-auto p-4 md:p-8 no-print">
+    <div className="fixed inset-0 z-9999 bg-[#14213d]/95 overflow-y-auto p-4 md:p-8 no-print">
       <div className="max-w-4xl mx-auto">
-        <div className="bg-white p-5 rounded-2xl shadow-xl mb-6 flex justify-between items-center sticky top-0 z-50 border border-[#e8e8ed]">
+        <div className="bg-white p-5 rounded-2xl shadow-xl mb-6 flex justify-between items-center sticky top-0 z-50 border border-[#e6eaf2]">
           <div className="flex items-center gap-4">
-            <div className="w-10 h-10 bg-[#1d1d1f] text-white rounded-xl flex items-center justify-center"><Package size={20}/></div>
+            <div className="w-10 h-10 bg-[#14213d] text-white rounded-xl flex items-center justify-center"><Package size={20}/></div>
             <div>
-              <h2 className="text-lg font-black text-[#1d1d1f] uppercase tracking-tighter leading-none">Koli Etiketleri</h2>
-              <p className="text-[9px] font-bold text-[#86868b] uppercase tracking-widest mt-0.5">200×100mm · {labels.length / 2} koli × 2 kopya</p>
+              <h2 className="text-lg font-black text-[#0b0f1a] uppercase tracking-tighter leading-none">Koli Etiketleri</h2>
+              <p className="text-[9px] font-bold text-[#8a93a6] uppercase tracking-widest mt-0.5">200×100mm · {labels.length / 2} koli × 2 kopya</p>
             </div>
           </div>
           <div className="flex gap-2">
             <button onClick={downloadPDF} disabled={isGenerating}
-              className="bg-[#1d1d1f] text-white px-6 py-2.5 rounded-xl font-black text-xs uppercase shadow-lg hover:bg-[#3a3a3c] transition-all flex items-center gap-2 disabled:bg-[#86868b]">
+              className="bg-[#14213d] text-white px-6 py-2.5 rounded-xl font-black text-xs uppercase shadow-lg hover:bg-[#2a437f] transition-all flex items-center gap-2 disabled:bg-[#8a93a6]">
               {isGenerating ? <Loader2 className="animate-spin" size={14}/> : <FileDown size={14}/>}
               {isGenerating ? 'Hazırlanıyor...' : 'PDF İndir'}
             </button>
-            <button onClick={onClose} className="p-2.5 bg-[#f5f5f7] text-[#86868b] rounded-xl hover:text-red-500 transition-colors"><X size={18}/></button>
+            <button onClick={onClose} className="p-2.5 bg-[#f3f5fa] text-[#8a93a6] rounded-xl hover:text-red-500 transition-colors"><X size={18}/></button>
           </div>
         </div>
         <div className="space-y-2 pb-24">
           {labels.map((label, idx) => (
             <div key={idx}>
               <div className="shadow overflow-hidden"><PreviewLabel label={label}/></div>
-              <div className={`text-center text-[9px] font-black uppercase tracking-widest py-1 ${label._copy === 2 ? 'bg-[#d2d2d7] text-[#6e6e73] mb-6' : 'bg-[#f5f5f7] text-[#86868b]'}`}>
+              <div className={`text-center text-[9px] font-black uppercase tracking-widest py-1 ${label._copy === 2 ? 'bg-[#d9dfeb] text-[#5b6578] mb-6' : 'bg-[#f3f5fa] text-[#8a93a6]'}`}>
                 Kopya {label._copy} / 2
               </div>
             </div>

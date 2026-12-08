@@ -78,7 +78,7 @@ function App() {
         {activePage === 'accessories' && <Accessories/>}
       </main>
 
-      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#1d1d1f]/95 backdrop-blur-xl px-5 py-4 rounded-[2.5rem] shadow-2xl flex items-center gap-4 md:gap-5 z-50 border border-white/10 max-w-[95vw] overflow-x-auto no-scrollbar">
+      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#14213d]/95 backdrop-blur-xl px-5 py-4 rounded-[2.5rem] shadow-2xl flex items-center gap-4 md:gap-5 z-50 border border-white/10 max-w-[95vw] overflow-x-auto no-scrollbar">
         {navItems.map((item, i) => {
           const Icon = item.icon;
           const isActive = activePage === item.key;
@@ -86,11 +86,11 @@ function App() {
             <React.Fragment key={item.key}>
               <button
                 onClick={() => { setEditingOrder(null); setActivePage(item.key); }}
-                className={`flex flex-col items-center gap-1 transition-all duration-300 shrink-0 ${isActive ? 'text-[#2997ff] scale-110' : 'text-[#a1a1a6] hover:text-white'}`}
+                className={`flex flex-col items-center gap-1 transition-all duration-300 shrink-0 ${isActive ? 'text-[#9db6ee] scale-110' : 'text-[#aab2c3] hover:text-white'}`}
               >
                 <Icon size={18} strokeWidth={isActive ? 2.5 : 2}/>
                 <span className="text-[8px] font-black uppercase tracking-tighter">{item.label}</span>
-                <span className={`w-1 h-1 rounded-full transition-opacity ${isActive ? 'bg-[#2997ff] opacity-100' : 'opacity-0'}`}></span>
+                <span className={`w-1 h-1 rounded-full transition-opacity ${isActive ? 'bg-[#9db6ee] opacity-100' : 'opacity-0'}`}></span>
               </button>
               {i < navItems.length - 1 && <div className="w-px h-5 bg-white/15 shrink-0"></div>}
             </React.Fragment>

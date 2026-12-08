@@ -13,7 +13,7 @@ import {
 import FabricPoPrint from '../components/orders/FabricPoPrint';
 import { supabase } from '../api/orderService';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#14213d';
 
 export default function FabricManagement() {
   const [activeTab, setActiveTab] = useState('pool');
@@ -524,33 +524,33 @@ export default function FabricManagement() {
       
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pt-4">
         <div>
-          <p className="text-[10px] font-black text-[#86868b] uppercase tracking-[0.3em]">Örme, Dokuma ve Aksesuar Takip Merkezi</p>
-          <h1 className="text-2xl md:text-3xl font-black text-[#1d1d1f] tracking-tighter leading-none mt-1">Kumaş ve Garni Yönetimi</h1>
+          <p className="text-[10px] font-black text-[#8a93a6] uppercase tracking-[0.3em]">Örme, Dokuma ve Aksesuar Takip Merkezi</p>
+          <h1 className="text-2xl md:text-3xl font-black text-[#0b0f1a] tracking-tighter leading-none mt-1">Kumaş ve Garni Yönetimi</h1>
         </div>
 
-        <div className="flex bg-[#f5f5f7] p-1 rounded-xl border border-[#d2d2d7]">
+        <div className="flex bg-[#f3f5fa] p-1 rounded-xl border border-[#d9dfeb]">
           <button onClick={() => setActiveTab('pool')}
-            className={`px-5 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all ${activeTab === 'pool' ? 'bg-white text-[#1d1d1f] shadow-sm' : 'text-[#86868b] hover:text-[#424245]'}`}>
+            className={`px-5 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all ${activeTab === 'pool' ? 'bg-white text-[#0b0f1a] shadow-sm' : 'text-[#8a93a6] hover:text-[#1f2937]'}`}>
             Kumaş Bekleyenler ({flattenedFabricPool.length})
           </button>
           <button onClick={() => setActiveTab('pos')}
-            className={`px-5 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all ${activeTab === 'pos' ? 'bg-white text-[#1d1d1f] shadow-sm' : 'text-[#86868b] hover:text-[#424245]'}`}>
+            className={`px-5 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all ${activeTab === 'pos' ? 'bg-white text-[#0b0f1a] shadow-sm' : 'text-[#8a93a6] hover:text-[#1f2937]'}`}>
             Geçilen Siparişler ({fabricOrders.length})
           </button>
           <button onClick={() => setActiveTab('summary')}
-            className={`px-5 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all ${activeTab === 'summary' ? 'bg-white text-[#1d1d1f] shadow-sm' : 'text-[#86868b] hover:text-[#424245]'}`}>
+            className={`px-5 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all ${activeTab === 'summary' ? 'bg-white text-[#0b0f1a] shadow-sm' : 'text-[#8a93a6] hover:text-[#1f2937]'}`}>
             Genel Kumaş Tablosu
           </button>
         </div>
       </div>
 
       {loading ? (
-        <div className="text-center py-32 text-[#c7c7cc] font-black animate-pulse uppercase tracking-[0.3em]">Kumaş Deposu Yükleniyor...</div>
+        <div className="text-center py-32 text-[#c3cad9] font-black animate-pulse uppercase tracking-[0.3em]">Kumaş Deposu Yükleniyor...</div>
       ) : activeTab === 'pool' ? (
         <div className="space-y-4">
-          <div className="flex justify-between items-center border border-[#e8e8ed] p-4 rounded-xl">
-            <div className="flex items-center gap-2 text-[#6e6e73]">
-              <AlertCircle size={16} className="text-[#86868b]"/>
+          <div className="flex justify-between items-center border border-[#e6eaf2] p-4 rounded-xl">
+            <div className="flex items-center gap-2 text-[#5b6578]">
+              <AlertCircle size={16} className="text-[#8a93a6]"/>
               <p className="text-[11px] font-bold">Aynı kumaş türü ve renkteki satırları seçerek kumaşçıya tek bir toplu sipariş (PO) geçebilirsiniz.</p>
             </div>
             {selectedItems.length > 0 && (
@@ -563,18 +563,18 @@ export default function FabricManagement() {
 
           {/* KUMAŞ TÜRÜ FİLTRESİ */}
           {(allKinds.length > 0 || allColors.length > 0) && (
-            <div className="border border-[#e8e8ed] rounded-xl p-4 space-y-3">
+            <div className="border border-[#e6eaf2] rounded-xl p-4 space-y-3">
               {allKinds.length > 0 && (
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[9px] font-black text-[#86868b] uppercase tracking-widest shrink-0">Kumaş Türü:</span>
+                  <span className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest shrink-0">Kumaş Türü:</span>
                   <button onClick={() => setFilterKind('')}
-                    className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${!filterKind ? 'text-white border-transparent' : 'bg-[#f5f5f7] text-[#6e6e73] border-[#d2d2d7] hover:border-[#aeaeb2]'}`}
+                    className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${!filterKind ? 'text-white border-transparent' : 'bg-[#f3f5fa] text-[#5b6578] border-[#d9dfeb] hover:border-[#aab2c3]'}`}
                     style={!filterKind ? { background: NAVY } : {}}>
                     Tümü
                   </button>
                   {allKinds.map(kind => (
                     <button key={kind} onClick={() => setFilterKind(filterKind === kind ? '' : kind)}
-                      className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${filterKind === kind ? 'text-white border-transparent' : 'bg-[#f5f5f7] text-[#515154] border-[#d2d2d7] hover:border-[#aeaeb2]'}`}
+                      className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${filterKind === kind ? 'text-white border-transparent' : 'bg-[#f3f5fa] text-[#374151] border-[#d9dfeb] hover:border-[#aab2c3]'}`}
                       style={filterKind === kind ? { background: NAVY } : {}}>
                       {kind}
                     </button>
@@ -583,15 +583,15 @@ export default function FabricManagement() {
               )}
               {allColors.length > 0 && (
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[9px] font-black text-[#86868b] uppercase tracking-widest shrink-0">Renk:</span>
+                  <span className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest shrink-0">Renk:</span>
                   <button onClick={() => setFilterColor('')}
-                    className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${!filterColor ? 'text-white border-transparent' : 'bg-[#f5f5f7] text-[#6e6e73] border-[#d2d2d7] hover:border-[#aeaeb2]'}`}
+                    className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${!filterColor ? 'text-white border-transparent' : 'bg-[#f3f5fa] text-[#5b6578] border-[#d9dfeb] hover:border-[#aab2c3]'}`}
                     style={!filterColor ? { background: NAVY } : {}}>
                     Tümü
                   </button>
                   {allColors.map(color => (
                     <button key={color} onClick={() => setFilterColor(filterColor === color ? '' : color)}
-                      className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${filterColor === color ? 'text-white border-transparent' : 'bg-[#f5f5f7] text-[#515154] border-[#d2d2d7] hover:border-[#aeaeb2]'}`}
+                      className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${filterColor === color ? 'text-white border-transparent' : 'bg-[#f3f5fa] text-[#374151] border-[#d9dfeb] hover:border-[#aab2c3]'}`}
                       style={filterColor === color ? { background: NAVY } : {}}>
                       {color}
                     </button>
@@ -599,7 +599,7 @@ export default function FabricManagement() {
                 </div>
               )}
               {(filterKind || filterColor) && (
-                <div className="text-[9px] font-black text-[#86868b] uppercase">
+                <div className="text-[9px] font-black text-[#8a93a6] uppercase">
                   {filteredPool.length} / {flattenedFabricPool.length} satır gösteriliyor
                   {selectedItems.length > 0 && <span className="ml-2" style={{ color: NAVY }}>· {selectedItems.length} satır seçili (filtre dışındakiler dahil)</span>}
                 </div>
@@ -607,10 +607,10 @@ export default function FabricManagement() {
             </div>
           )}
 
-          <div className="border border-[#e8e8ed] rounded-2xl overflow-hidden">
+          <div className="border border-[#e6eaf2] rounded-2xl overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
-                <thead className="bg-[#f5f5f7] text-[9px] font-black text-[#86868b] uppercase tracking-widest border-b border-[#e8e8ed]">
+                <thead className="bg-[#f3f5fa] text-[9px] font-black text-[#8a93a6] uppercase tracking-widest border-b border-[#e6eaf2]">
                   <tr>
                     <th className="py-4 px-6 w-12 text-center">Seç</th>
                     <th className="py-4 px-4">Sipariş No / Müşteri</th>
@@ -621,34 +621,34 @@ export default function FabricManagement() {
                     <th className="py-4 px-6 text-right">Hesaplanan İhtiyaç</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#f5f5f7] font-bold text-[#424245]">
+                <tbody className="divide-y divide-[#f3f5fa] font-bold text-[#1f2937]">
                   {flattenedFabricPool.length === 0 ? (
-                    <tr><td colSpan="7" className="text-center py-20 text-[#c7c7cc] uppercase tracking-widest font-black">Kumaş bekleyen yeni artikel bulunamadı.</td></tr>
+                    <tr><td colSpan="7" className="text-center py-20 text-[#c3cad9] uppercase tracking-widest font-black">Kumaş bekleyen yeni artikel bulunamadı.</td></tr>
                   ) : (
                     filteredPool.map(item => {
                       const isChecked = selectedItems.includes(item.uniqueKey);
                       return (
-                        <tr key={item.uniqueKey} className={`hover:bg-[#f5f5f7]/60 transition-colors ${isChecked ? 'bg-[#f5f5f7]' : ''}`}>
+                        <tr key={item.uniqueKey} className={`hover:bg-[#f3f5fa]/60 transition-colors ${isChecked ? 'bg-[#f3f5fa]' : ''}`}>
                           <td className="py-4 text-center">
-                            <button onClick={() => toggleSelect(item.uniqueKey)} className="text-[#86868b] transition-colors" style={isChecked ? { color: NAVY } : {}}>
+                            <button onClick={() => toggleSelect(item.uniqueKey)} className="text-[#8a93a6] transition-colors" style={isChecked ? { color: NAVY } : {}}>
                               {isChecked ? <CheckSquare size={20}/> : <Square size={20} />}
                             </button>
                           </td>
                           <td className="py-4 px-4">
-                            <div className="font-black text-[#1d1d1f] uppercase">{item.orderNo}</div>
-                            <div className="text-[9px] text-[#86868b] uppercase mt-0.5">{item.customer}</div>
+                            <div className="font-black text-[#0b0f1a] uppercase">{item.orderNo}</div>
+                            <div className="text-[9px] text-[#8a93a6] uppercase mt-0.5">{item.customer}</div>
                           </td>
                           <td className="py-4 px-4">
-                            <div className="font-bold uppercase text-[#2c2c2e]">{item.article}</div>
-                            <div className="text-[10px] text-[#86868b] uppercase font-medium">{item.model}</div>
+                            <div className="font-bold uppercase text-[#1e3160]">{item.article}</div>
+                            <div className="text-[10px] text-[#8a93a6] uppercase font-medium">{item.model}</div>
                           </td>
                           <td className="py-4 px-4 font-black uppercase text-[11px]" style={{ color: NAVY }}>{item.fabricKind}</td>
                           <td className="py-4 px-4 text-left">
-                            <span className="px-2.5 py-1 bg-[#f5f5f7] border border-[#e8e8ed] rounded-lg text-[10px] uppercase font-black text-[#515154] inline-block">{item.fabricColor}</span>
+                            <span className="px-2.5 py-1 bg-[#f3f5fa] border border-[#e6eaf2] rounded-lg text-[10px] uppercase font-black text-[#374151] inline-block">{item.fabricColor}</span>
                           </td>
-                          <td className="py-4 px-4 text-center text-[#6e6e73]">{item.plannedPcs} Pcs</td>
+                          <td className="py-4 px-4 text-center text-[#5b6578]">{item.plannedPcs} Pcs</td>
                           <td className="py-4 px-6 text-right font-black text-sm" style={{ color: NAVY }}>
-                            {item.neededQty} <span className="text-[10px] font-bold text-[#86868b]">{item.unit}</span>
+                            {item.neededQty} <span className="text-[10px] font-bold text-[#8a93a6]">{item.unit}</span>
                           </td>
                         </tr>
                       );
@@ -665,7 +665,7 @@ export default function FabricManagement() {
             <div className="flex items-center gap-3">
               {selectedPoIds.length > 0 && (
                 <>
-                  <span className="text-[10px] font-black text-[#6e6e73] uppercase">{selectedPoIds.length} PO seçildi</span>
+                  <span className="text-[10px] font-black text-[#5b6578] uppercase">{selectedPoIds.length} PO seçildi</span>
                   <button
                     onClick={handlePrintSelected}
                     className="flex items-center gap-2 px-5 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest text-white hover:opacity-90 transition-all"
@@ -675,7 +675,7 @@ export default function FabricManagement() {
                   </button>
                   <button
                     onClick={() => setSelectedPoIds([])}
-                    className="px-4 py-3 rounded-xl text-[10px] font-black uppercase text-[#6e6e73] border border-[#d2d2d7] hover:bg-[#f5f5f7] transition-all"
+                    className="px-4 py-3 rounded-xl text-[10px] font-black uppercase text-[#5b6578] border border-[#d9dfeb] hover:bg-[#f3f5fa] transition-all"
                   >
                     Temizle
                   </button>
@@ -685,7 +685,7 @@ export default function FabricManagement() {
             <button
               onClick={() => setShowArchivedPos(!showArchivedPos)}
               className={`flex items-center gap-2 px-5 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all shrink-0 ${
-                showArchivedPos ? 'text-white border-transparent' : 'bg-white text-[#6e6e73] border-[#d2d2d7] hover:border-[#aeaeb2]'
+                showArchivedPos ? 'text-white border-transparent' : 'bg-white text-[#5b6578] border-[#d9dfeb] hover:border-[#aab2c3]'
               }`}
               style={showArchivedPos ? { background: NAVY } : {}}
             >
@@ -696,11 +696,11 @@ export default function FabricManagement() {
           {/* MÜŞTERİ SÜZME BUTONLARI */}
           {allPoCustomers.length > 0 && (
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[9px] font-black text-[#86868b] uppercase tracking-widest shrink-0">Müşteri:</span>
+              <span className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest shrink-0">Müşteri:</span>
               <button
                 onClick={() => setPoCustomerFilter('')}
                 className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${
-                  !poCustomerFilter ? 'text-white border-transparent' : 'bg-[#f5f5f7] text-[#6e6e73] border-[#d2d2d7] hover:border-[#aeaeb2]'
+                  !poCustomerFilter ? 'text-white border-transparent' : 'bg-[#f3f5fa] text-[#5b6578] border-[#d9dfeb] hover:border-[#aab2c3]'
                 }`}
                 style={!poCustomerFilter ? { background: NAVY } : {}}
               >
@@ -711,7 +711,7 @@ export default function FabricManagement() {
                   key={cust}
                   onClick={() => setPoCustomerFilter(poCustomerFilter === cust ? '' : cust)}
                   className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all ${
-                    poCustomerFilter === cust ? 'text-white border-transparent' : 'bg-[#f5f5f7] text-[#515154] border-[#d2d2d7] hover:border-[#aeaeb2]'
+                    poCustomerFilter === cust ? 'text-white border-transparent' : 'bg-[#f3f5fa] text-[#374151] border-[#d9dfeb] hover:border-[#aab2c3]'
                   }`}
                   style={poCustomerFilter === cust ? { background: NAVY } : {}}
                 >
@@ -719,7 +719,7 @@ export default function FabricManagement() {
                 </button>
               ))}
               {poCustomerFilter && (
-                <span className="text-[9px] font-black text-[#86868b] uppercase ml-1">
+                <span className="text-[9px] font-black text-[#8a93a6] uppercase ml-1">
                   {filteredFabricOrders.length} / {(showArchivedPos ? fabricOrders : fabricOrders.filter(po => {
                     const items = po.fabric_order_items || [];
                     if (items.length === 0) return true;
@@ -734,42 +734,42 @@ export default function FabricManagement() {
           )}
           <div className="grid grid-cols-1 gap-4">
           {filteredFabricOrders.length === 0 ? (
-            <div className="border p-20 text-center rounded-2xl text-[#c7c7cc] font-black uppercase tracking-widest">Henüz geçilmiş bir kumaş satın alma siparişi yok.</div>
+            <div className="border p-20 text-center rounded-2xl text-[#c3cad9] font-black uppercase tracking-widest">Henüz geçilmiş bir kumaş satın alma siparişi yok.</div>
           ) : (
             filteredFabricOrders.map(po => (
-              <div key={po.id} className={`border p-6 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-6 transition-all ${selectedPoIds.includes(po.id) ? 'border-[#aeaeb2] bg-[#f5f5f7]/50' : 'border-[#e8e8ed]'}`}>
+              <div key={po.id} className={`border p-6 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-6 transition-all ${selectedPoIds.includes(po.id) ? 'border-[#aab2c3] bg-[#f3f5fa]/50' : 'border-[#e6eaf2]'}`}>
                 <div className="space-y-3 flex-1">
                   <div className="flex items-center gap-3">
                     <input
                       type="checkbox"
                       checked={selectedPoIds.includes(po.id)}
                       onChange={() => togglePoSelect(po.id)}
-                      className="w-4 h-4 rounded cursor-pointer accent-[#2c2c2e]"
+                      className="w-4 h-4 rounded cursor-pointer accent-[#1e3160]"
                     />
                     <span className="text-white text-[11px] font-black px-3 py-1 rounded-lg tracking-wider" style={{ background: NAVY }}>{po.fabric_po_no}</span>
-                    <span className="text-base font-black text-[#1d1d1f] uppercase tracking-tight">{po.supplier_name}</span>
+                    <span className="text-base font-black text-[#0b0f1a] uppercase tracking-tight">{po.supplier_name}</span>
                     {po.received_rolls > 0 && (
-                      <span className="bg-[#f5f5f7] text-[#515154] text-[9px] font-black px-2.5 py-1 rounded-lg uppercase tracking-tight border border-[#e8e8ed]">📦 {po.received_rolls} Top Kumaş</span>
+                      <span className="bg-[#f3f5fa] text-[#374151] text-[9px] font-black px-2.5 py-1 rounded-lg uppercase tracking-tight border border-[#e6eaf2]">📦 {po.received_rolls} Top Kumaş</span>
                     )}
                   </div>
                   
-                  <div className="grid grid-cols-2 md:grid-cols-5 gap-4 bg-[#f5f5f7] p-4 rounded-xl border border-[#e8e8ed]">
-                    <div><span className="block text-[8px] font-black text-[#86868b] uppercase tracking-widest">KUMAŞ / GARNİ</span><span className="text-xs font-black uppercase" style={{ color: NAVY }}>{po.fabric_type}</span></div>
-                    <div><span className="block text-[8px] font-black text-[#86868b] uppercase tracking-widest">RENK</span><span className="text-xs font-black text-[#424245] uppercase">{po.color}</span></div>
-                    <div><span className="block text-[8px] font-black text-[#86868b] uppercase tracking-widest">SİPARİŞ EDİLEN</span><span className="text-xs font-black text-[#1d1d1f]">{po.ordered_qty_kg} {getPoUnit(po)}</span></div>
-                    <div><span className="block text-[8px] font-black text-[#86868b] uppercase tracking-widest">FİİLEN GELEN</span><span className="text-xs font-black text-[#424245]">{po.received_qty_kg || 0} / {po.ordered_qty_kg} {getPoUnit(po)}</span></div>
-                    <div><span className="block text-[8px] font-black text-[#86868b] uppercase tracking-widest">BİRİM FİYAT</span><span className="text-xs font-black text-[#1d1d1f]">{po.unit_price ? `${Number(po.unit_price).toFixed(2)} ${po.price_currency || 'EUR'}/${getPoUnit(po)}` : '—'}</span></div>
+                  <div className="grid grid-cols-2 md:grid-cols-5 gap-4 bg-[#f3f5fa] p-4 rounded-xl border border-[#e6eaf2]">
+                    <div><span className="block text-[8px] font-black text-[#8a93a6] uppercase tracking-widest">KUMAŞ / GARNİ</span><span className="text-xs font-black uppercase" style={{ color: NAVY }}>{po.fabric_type}</span></div>
+                    <div><span className="block text-[8px] font-black text-[#8a93a6] uppercase tracking-widest">RENK</span><span className="text-xs font-black text-[#1f2937] uppercase">{po.color}</span></div>
+                    <div><span className="block text-[8px] font-black text-[#8a93a6] uppercase tracking-widest">SİPARİŞ EDİLEN</span><span className="text-xs font-black text-[#0b0f1a]">{po.ordered_qty_kg} {getPoUnit(po)}</span></div>
+                    <div><span className="block text-[8px] font-black text-[#8a93a6] uppercase tracking-widest">FİİLEN GELEN</span><span className="text-xs font-black text-[#1f2937]">{po.received_qty_kg || 0} / {po.ordered_qty_kg} {getPoUnit(po)}</span></div>
+                    <div><span className="block text-[8px] font-black text-[#8a93a6] uppercase tracking-widest">BİRİM FİYAT</span><span className="text-xs font-black text-[#0b0f1a]">{po.unit_price ? `${Number(po.unit_price).toFixed(2)} ${po.price_currency || 'EUR'}/${getPoUnit(po)}` : '—'}</span></div>
                   </div>
 
                   <div className="flex flex-wrap gap-2 pt-1">
-                    <span className="text-[8px] font-black text-[#86868b] uppercase flex items-center gap-1"><Package size={10}/> Bağlı Artikeller:</span>
+                    <span className="text-[8px] font-black text-[#8a93a6] uppercase flex items-center gap-1"><Package size={10}/> Bağlı Artikeller:</span>
                     {po.fabric_order_items?.map(item => {
                       const rOrd = item.orders;
                       const singleOrd = Array.isArray(rOrd) ? rOrd[0] : (rOrd || {});
                       return (
-                        <span key={item.id} className="bg-white border border-[#d2d2d7] px-2 py-1 rounded-lg text-[9px] font-black text-[#424245] uppercase">
+                        <span key={item.id} className="bg-white border border-[#d9dfeb] px-2 py-1 rounded-lg text-[9px] font-black text-[#1f2937] uppercase">
                           {singleOrd?.order_no || '—'} <span className="font-bold" style={{ color: NAVY }}>({singleOrd?.article || 'Tanımsız'})</span>
-                          {item.fab_key && item.fab_key !== 'main' && <span className="text-[#86868b]"> · {item.fab_key}</span>}
+                          {item.fab_key && item.fab_key !== 'main' && <span className="text-[#8a93a6]"> · {item.fab_key}</span>}
                           {' '}- {item.allocated_qty_kg} Kg
                         </span>
                       );
@@ -780,13 +780,13 @@ export default function FabricManagement() {
                 <div className="flex flex-row md:flex-col gap-2 w-full md:w-auto shrink-0">
                   {po.status !== 'completed' && (
                     <button onClick={() => { setSelectedPo(po); setShowReceiveModal(true); }}
-                      className="flex-1 bg-[#1d1d1f] hover:bg-[#3a3a3c] text-white px-5 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all">
+                      className="flex-1 bg-[#14213d] hover:bg-[#2a437f] text-white px-5 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all">
                       <Truck size={14}/> İrsaliye Girişi
                     </button>
                   )}
 
                   <button onClick={() => handleOpenEditModal(po)}
-                    className="flex-1 bg-[#f5f5f7] hover:bg-[#f5f5f7] text-[#424245] px-5 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 border border-[#d2d2d7] transition-all">
+                    className="flex-1 bg-[#f3f5fa] hover:bg-[#f3f5fa] text-[#1f2937] px-5 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 border border-[#d9dfeb] transition-all">
                     Düzenle
                   </button>
                   <button onClick={() => handleDeletePo(po.id, po.fabric_po_no)}
@@ -803,20 +803,20 @@ export default function FabricManagement() {
         <div className="space-y-4">
           {/* Arama + Arşiv Toggle */}
           <div className="flex flex-col md:flex-row gap-3">
-            <div className="border border-[#e8e8ed] rounded-xl p-3 relative flex-1">
-              <Package size={15} className="absolute left-6 top-1/2 -translate-y-1/2 text-[#86868b]"/>
+            <div className="border border-[#e6eaf2] rounded-xl p-3 relative flex-1">
+              <Package size={15} className="absolute left-6 top-1/2 -translate-y-1/2 text-[#8a93a6]"/>
               <input
                 type="text"
                 value={summarySearch}
                 onChange={e => setSummarySearch(e.target.value)}
                 placeholder="Artikel, müşteri, renk veya kumaş ara..."
-                className="w-full pl-9 pr-4 py-2 bg-[#f5f5f7] rounded-lg outline-none text-[11px] font-bold"
+                className="w-full pl-9 pr-4 py-2 bg-[#f3f5fa] rounded-lg outline-none text-[11px] font-bold"
               />
             </div>
             <button
               onClick={() => setShowArchivedFabric(!showArchivedFabric)}
               className={`flex items-center gap-2 px-5 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all shrink-0 ${
-                showArchivedFabric ? 'text-white border-transparent' : 'bg-white text-[#6e6e73] border-[#d2d2d7] hover:border-[#aeaeb2]'
+                showArchivedFabric ? 'text-white border-transparent' : 'bg-white text-[#5b6578] border-[#d9dfeb] hover:border-[#aab2c3]'
               }`}
               style={showArchivedFabric ? { background: NAVY } : {}}
             >
@@ -824,60 +824,60 @@ export default function FabricManagement() {
             </button>
           </div>
 
-          <div className="border border-[#e8e8ed] rounded-2xl overflow-hidden">
+          <div className="border border-[#e6eaf2] rounded-2xl overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
-                <thead className="bg-[#f5f5f7] text-[9px] font-black text-[#86868b] uppercase tracking-widest border-b border-[#e8e8ed]">
+                <thead className="bg-[#f3f5fa] text-[9px] font-black text-[#8a93a6] uppercase tracking-widest border-b border-[#e6eaf2]">
                   <tr>
                     <th className="py-4 px-4">Müşteri / Artikel</th>
                     <th className="py-4 px-4">Renk</th>
                     <th className="py-4 px-4">Kumaş / Garni</th>
                     <th className="py-4 px-4">Tedarikçi</th>
                     <th className="py-4 px-4 text-right">Geçilen (KG)</th>
-                    <th className="py-4 px-4 text-right text-[#424245]">Gelen (KG)</th>
-                    <th className="py-4 px-4 text-right text-[#424245]">Kalan (KG)</th>
+                    <th className="py-4 px-4 text-right text-[#1f2937]">Gelen (KG)</th>
+                    <th className="py-4 px-4 text-right text-[#1f2937]">Kalan (KG)</th>
                     <th className="py-4 px-6 text-center">Durum</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#f5f5f7] font-bold text-[#424245]">
+                <tbody className="divide-y divide-[#f3f5fa] font-bold text-[#1f2937]">
                   {filteredSummaryRows.length === 0 ? (
-                    <tr><td colSpan="8" className="text-center py-20 text-[#c7c7cc] uppercase tracking-widest font-black">
+                    <tr><td colSpan="8" className="text-center py-20 text-[#c3cad9] uppercase tracking-widest font-black">
                       {summarySearch ? 'Eşleşen kayıt bulunamadı.' : 'Henüz kumaş siparişi geçilmemiş.'}
                     </td></tr>
                   ) : (
                     filteredSummaryRows.map(row => (
-                      <tr key={row.id} className={`hover:bg-[#f5f5f7]/60 transition-colors ${row.isFirstInGroup ? 'border-t-2 border-t-[#d2d2d7]' : ''}`}>
+                      <tr key={row.id} className={`hover:bg-[#f3f5fa]/60 transition-colors ${row.isFirstInGroup ? 'border-t-2 border-t-[#d9dfeb]' : ''}`}>
                         <td className="py-3 px-4">
                           {row.isFirstInGroup ? (
                             <>
-                              <div className="font-black uppercase text-[#1d1d1f]">{row.article}</div>
-                              <div className="text-[9px] text-[#86868b] uppercase mt-0.5">{row.customer} · {row.orderNo}</div>
+                              <div className="font-black uppercase text-[#0b0f1a]">{row.article}</div>
+                              <div className="text-[9px] text-[#8a93a6] uppercase mt-0.5">{row.customer} · {row.orderNo}</div>
                             </>
                           ) : (
-                            <div className="text-[9px] text-[#c7c7cc] uppercase pl-3">└ devamı</div>
+                            <div className="text-[9px] text-[#c3cad9] uppercase pl-3">└ devamı</div>
                           )}
                         </td>
                         <td className="py-3 px-4">
-                          <span className="px-2 py-1 bg-[#f5f5f7] border border-[#e8e8ed] rounded-lg text-[10px] uppercase font-black text-[#515154]">{row.color}</span>
+                          <span className="px-2 py-1 bg-[#f3f5fa] border border-[#e6eaf2] rounded-lg text-[10px] uppercase font-black text-[#374151]">{row.color}</span>
                         </td>
                         <td className="py-3 px-4">
                           <span className="font-black uppercase text-[11px]" style={{ color: NAVY }}>{row.fabricKind}</span>
                           {!row.isMain && (
-                            <span className="ml-1.5 text-[8px] font-black text-[#86868b] bg-[#f5f5f7] px-1.5 py-0.5 rounded uppercase border border-[#e8e8ed]">{row.fabKey}</span>
+                            <span className="ml-1.5 text-[8px] font-black text-[#8a93a6] bg-[#f3f5fa] px-1.5 py-0.5 rounded uppercase border border-[#e6eaf2]">{row.fabKey}</span>
                           )}
                           {row.isMain && (
-                            <span className="ml-1.5 text-[8px] font-black text-[#6e6e73] bg-[#f5f5f7] px-1.5 py-0.5 rounded uppercase border border-[#d2d2d7]">ana</span>
+                            <span className="ml-1.5 text-[8px] font-black text-[#5b6578] bg-[#f3f5fa] px-1.5 py-0.5 rounded uppercase border border-[#d9dfeb]">ana</span>
                           )}
                         </td>
-                        <td className="py-3 px-4 text-[#6e6e73] uppercase text-[10px]">{row.supplier}</td>
+                        <td className="py-3 px-4 text-[#5b6578] uppercase text-[10px]">{row.supplier}</td>
                         <td className="py-3 px-4 text-right">{row.orderedKg.toFixed(1)}</td>
-                        <td className="py-3 px-4 text-right text-[#424245] font-black">{row.receivedKg.toFixed(1)}</td>
-                        <td className={`py-3 px-4 text-right font-black ${row.remainingKg > 0.1 ? 'text-[#424245]' : 'text-[#c7c7cc]'}`}>
+                        <td className="py-3 px-4 text-right text-[#1f2937] font-black">{row.receivedKg.toFixed(1)}</td>
+                        <td className={`py-3 px-4 text-right font-black ${row.remainingKg > 0.1 ? 'text-[#1f2937]' : 'text-[#c3cad9]'}`}>
                           {row.remainingKg.toFixed(1)}
                         </td>
                         <td className="py-3 px-6 text-center">
                           <span className={`px-2 py-1 rounded-lg text-[9px] font-black uppercase ${
-                            row.status === 'completed' ? 'bg-[#f5f5f7] text-[#2c2c2e]' : 'bg-[#f5f5f7] text-[#2c2c2e]'
+                            row.status === 'completed' ? 'bg-[#f3f5fa] text-[#1e3160]' : 'bg-[#f3f5fa] text-[#1e3160]'
                           }`}>
                             {row.status === 'completed' ? 'Tamamlandı' : 'Bekliyor'}
                           </span>
@@ -891,8 +891,8 @@ export default function FabricManagement() {
                     <tr>
                       <td colSpan="4" className="py-5 px-4 tracking-widest text-white/70">Genel Toplam</td>
                       <td className="py-5 px-4 text-right">{summaryTotals.ordered.toFixed(1)} KG</td>
-                      <td className="py-5 px-4 text-right text-[#c7c7cc]">{summaryTotals.received.toFixed(1)} KG</td>
-                      <td className="py-5 px-4 text-right text-[#c7c7cc]">{summaryTotals.remaining.toFixed(1)} KG</td>
+                      <td className="py-5 px-4 text-right text-[#c3cad9]">{summaryTotals.received.toFixed(1)} KG</td>
+                      <td className="py-5 px-4 text-right text-[#c3cad9]">{summaryTotals.remaining.toFixed(1)} KG</td>
                       <td></td>
                     </tr>
                   </tfoot>
@@ -905,31 +905,31 @@ export default function FabricManagement() {
 
       {/* MODAL 1: SİPARİŞ OLUŞTURMA */}
       {showPoModal && (
-        <div className="fixed inset-0 z-100 flex items-center justify-center bg-[#1d1d1f]/60 backdrop-blur-sm p-4 text-[#1d1d1f]">
+        <div className="fixed inset-0 z-100 flex items-center justify-center bg-[#14213d]/60 backdrop-blur-sm p-4 text-[#0b0f1a]">
           <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
             <div className="p-6 text-white flex items-center gap-2" style={{ background: NAVY }}>
               <FilePlus size={16}/> <h2 className="text-sm font-black uppercase tracking-tight">Satın Alma Siparişi (PO) Hazırla</h2>
             </div>
             <div className="p-6 space-y-6">
-              <div className="bg-[#f5f5f7] p-4 rounded-xl border border-[#e8e8ed] text-xs space-y-2 font-bold text-[#515154]">
+              <div className="bg-[#f3f5fa] p-4 rounded-xl border border-[#e6eaf2] text-xs space-y-2 font-bold text-[#374151]">
                 <p>Kumaş Türü: <span className="font-black uppercase" style={{ color: NAVY }}>{[...new Set(flattenedFabricPool.filter(i => selectedItems.includes(i.uniqueKey)).map(i => i.fabricKind))].join(' + ')}</span></p>
-                <p>Kumaş Rengi: <span className="text-[#1d1d1f] font-black uppercase">{flattenedFabricPool.find(i => selectedItems.includes(i.uniqueKey))?.fabricColor}</span></p>
-                <p>Otomatik Hesaplanan Toplam: <span className="text-[#424245] font-black">{autoTotalCalculatedQty} {selectedUnit}</span></p>
+                <p>Kumaş Rengi: <span className="text-[#0b0f1a] font-black uppercase">{flattenedFabricPool.find(i => selectedItems.includes(i.uniqueKey))?.fabricColor}</span></p>
+                <p>Otomatik Hesaplanan Toplam: <span className="text-[#1f2937] font-black">{autoTotalCalculatedQty} {selectedUnit}</span></p>
               </div>
               <form onSubmit={handleCreatePo} className="space-y-4">
                 <div className="space-y-1">
-                  <label className="text-[9px] font-black uppercase text-[#86868b] ml-1 tracking-widest">Kumaşçı / Tedarikçi Adı</label>
-                  <input required type="text" className="w-full h-11 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-xs font-bold outline-none uppercase" placeholder="Örn: MONNALISA" value={poForm.supplierName} onChange={e => setPoForm({...poForm, supplierName: e.target.value})} />
+                  <label className="text-[9px] font-black uppercase text-[#8a93a6] ml-1 tracking-widest">Kumaşçı / Tedarikçi Adı</label>
+                  <input required type="text" className="w-full h-11 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-xs font-bold outline-none uppercase" placeholder="Örn: MONNALISA" value={poForm.supplierName} onChange={e => setPoForm({...poForm, supplierName: e.target.value})} />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[9px] font-black uppercase text-[#86868b] ml-1 tracking-widest">Sipariş Miktarı (Opsiyonel)</label>
-                  <input type="number" className="w-full h-11 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-xs font-black outline-none" style={{ color: NAVY }} placeholder={`Boş bırakılırsa ${autoTotalCalculatedQty} ${selectedUnit} yazılır`} value={poForm.customQtyKg} onChange={e => setPoForm({...poForm, customQtyKg: e.target.value})} />
+                  <label className="text-[9px] font-black uppercase text-[#8a93a6] ml-1 tracking-widest">Sipariş Miktarı (Opsiyonel)</label>
+                  <input type="number" className="w-full h-11 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-xs font-black outline-none" style={{ color: NAVY }} placeholder={`Boş bırakılırsa ${autoTotalCalculatedQty} ${selectedUnit} yazılır`} value={poForm.customQtyKg} onChange={e => setPoForm({...poForm, customQtyKg: e.target.value})} />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[9px] font-black uppercase text-[#86868b] ml-1 tracking-widest">Birim Fiyat (Opsiyonel)</label>
+                  <label className="text-[9px] font-black uppercase text-[#8a93a6] ml-1 tracking-widest">Birim Fiyat (Opsiyonel)</label>
                   <div className="flex gap-2">
-                    <input type="number" step="0.01" className="flex-1 h-11 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-xs font-black outline-none" style={{ color: NAVY }} placeholder="0.00" value={poForm.unitPrice} onChange={e => setPoForm({...poForm, unitPrice: e.target.value})} />
-                    <select className="h-11 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-xs font-black outline-none" style={{ color: NAVY }} value={poForm.priceCurrency} onChange={e => setPoForm({...poForm, priceCurrency: e.target.value})}>
+                    <input type="number" step="0.01" className="flex-1 h-11 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-xs font-black outline-none" style={{ color: NAVY }} placeholder="0.00" value={poForm.unitPrice} onChange={e => setPoForm({...poForm, unitPrice: e.target.value})} />
+                    <select className="h-11 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-xs font-black outline-none" style={{ color: NAVY }} value={poForm.priceCurrency} onChange={e => setPoForm({...poForm, priceCurrency: e.target.value})}>
                       <option value="EUR">EUR</option>
                       <option value="USD">USD</option>
                       <option value="TL">TL</option>
@@ -937,7 +937,7 @@ export default function FabricManagement() {
                   </div>
                 </div>
                 <div className="flex gap-3 pt-2">
-                  <button type="button" onClick={() => setShowPoModal(false)} className="flex-1 h-12 bg-[#f5f5f7] rounded-xl font-black text-xs uppercase tracking-wider hover:bg-[#d2d2d7] transition-colors">İptal</button>
+                  <button type="button" onClick={() => setShowPoModal(false)} className="flex-1 h-12 bg-[#f3f5fa] rounded-xl font-black text-xs uppercase tracking-wider hover:bg-[#d9dfeb] transition-colors">İptal</button>
                   <button type="submit" className="flex-1 h-12 text-white rounded-xl font-black text-xs uppercase tracking-wider transition-all hover:opacity-90" style={{ background: NAVY }}>Siparişi Onayla</button>
                 </div>
               </form>
@@ -948,44 +948,44 @@ export default function FabricManagement() {
 
       {/* MODAL 2: İRSALİYE GİRİŞİ */}
       {showReceiveModal && (
-        <div className="fixed inset-0 z-100 flex items-center justify-center bg-[#1d1d1f]/60 backdrop-blur-sm p-4 text-[#1d1d1f]">
+        <div className="fixed inset-0 z-100 flex items-center justify-center bg-[#14213d]/60 backdrop-blur-sm p-4 text-[#0b0f1a]">
           <div className="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
             <div className="p-6 text-white flex items-center gap-2" style={{ background: NAVY }}>
               <Truck size={16}/> <h2 className="text-sm font-black uppercase tracking-tight">Fabrikaya Kumaş Girişi</h2>
             </div>
             <div className="p-6 space-y-6">
-              <div className="bg-[#f5f5f7] p-4 rounded-xl border border-[#e8e8ed] text-xs space-y-2 font-bold text-[#515154]">
-                <p>PO No: <span className="text-[#1d1d1f] font-black">{selectedPo?.fabric_po_no}</span></p>
-                <p>Tedarikçi: <span className="text-[#1d1d1f] font-black uppercase">{selectedPo?.supplier_name}</span></p>
+              <div className="bg-[#f3f5fa] p-4 rounded-xl border border-[#e6eaf2] text-xs space-y-2 font-bold text-[#374151]">
+                <p>PO No: <span className="text-[#0b0f1a] font-black">{selectedPo?.fabric_po_no}</span></p>
+                <p>Tedarikçi: <span className="text-[#0b0f1a] font-black uppercase">{selectedPo?.supplier_name}</span></p>
                 <p>Kumaş / Renk: <span className="font-black uppercase" style={{ color: NAVY }}>{selectedPo?.fabric_type} / {selectedPo?.color}</span></p>
-                <p>Beklenen Miktar: <span className="text-[#424245] font-black">{selectedPo?.ordered_qty_kg} {getPoUnit(selectedPo)}</span></p>
+                <p>Beklenen Miktar: <span className="text-[#1f2937] font-black">{selectedPo?.ordered_qty_kg} {getPoUnit(selectedPo)}</span></p>
               </div>
               <form onSubmit={handleReceiveDelivery} className="space-y-4">
                 <div className="space-y-1">
-                  <label className="text-[9px] font-black uppercase text-[#86868b] ml-1 tracking-widest">Gelen Net İrsaliye Miktarı ({getPoUnit(selectedPo)})</label>
-                  <input required type="number" step="0.01" className="w-full h-11 px-4 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-sm font-black text-center text-[#424245] outline-none" placeholder="0.00" value={receiveForm.receivedKg} onChange={e => setReceiveForm({...receiveForm, receivedKg: e.target.value})} />
+                  <label className="text-[9px] font-black uppercase text-[#8a93a6] ml-1 tracking-widest">Gelen Net İrsaliye Miktarı ({getPoUnit(selectedPo)})</label>
+                  <input required type="number" step="0.01" className="w-full h-11 px-4 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-sm font-black text-center text-[#1f2937] outline-none" placeholder="0.00" value={receiveForm.receivedKg} onChange={e => setReceiveForm({...receiveForm, receivedKg: e.target.value})} />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[9px] font-black uppercase text-[#86868b] ml-1 tracking-widest">Gelen Top / Rulo Sayısı</label>
-                  <input required type="number" className="w-full h-11 px-4 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-sm font-black text-center outline-none" style={{ color: NAVY }} placeholder="Örn: 15" value={receiveForm.receivedRolls} onChange={e => setReceiveForm({...receiveForm, receivedRolls: e.target.value})} />
+                  <label className="text-[9px] font-black uppercase text-[#8a93a6] ml-1 tracking-widest">Gelen Top / Rulo Sayısı</label>
+                  <input required type="number" className="w-full h-11 px-4 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-sm font-black text-center outline-none" style={{ color: NAVY }} placeholder="Örn: 15" value={receiveForm.receivedRolls} onChange={e => setReceiveForm({...receiveForm, receivedRolls: e.target.value})} />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="text-[9px] font-black uppercase text-[#86868b] ml-1 tracking-widest">Parti No</label>
-                    <input type="text" className="w-full h-11 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-xs font-bold outline-none uppercase" placeholder="Örn: P-4521" value={receiveForm.batchNo} onChange={e => setReceiveForm({...receiveForm, batchNo: e.target.value})} />
+                    <label className="text-[9px] font-black uppercase text-[#8a93a6] ml-1 tracking-widest">Parti No</label>
+                    <input type="text" className="w-full h-11 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-xs font-bold outline-none uppercase" placeholder="Örn: P-4521" value={receiveForm.batchNo} onChange={e => setReceiveForm({...receiveForm, batchNo: e.target.value})} />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[9px] font-black uppercase text-[#86868b] ml-1 tracking-widest">Geliş Tarihi</label>
-                    <input type="date" className="w-full h-11 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-xs font-bold outline-none" value={receiveForm.deliveryDate} onChange={e => setReceiveForm({...receiveForm, deliveryDate: e.target.value})} />
+                    <label className="text-[9px] font-black uppercase text-[#8a93a6] ml-1 tracking-widest">Geliş Tarihi</label>
+                    <input type="date" className="w-full h-11 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-xs font-bold outline-none" value={receiveForm.deliveryDate} onChange={e => setReceiveForm({...receiveForm, deliveryDate: e.target.value})} />
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[9px] font-black uppercase text-[#86868b] ml-1 tracking-widest">Teslim Alan Kişi</label>
-                  <input type="text" className="w-full h-11 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-xs font-bold outline-none" placeholder="Ad Soyad" value={receiveForm.receivedBy} onChange={e => setReceiveForm({...receiveForm, receivedBy: e.target.value})} />
+                  <label className="text-[9px] font-black uppercase text-[#8a93a6] ml-1 tracking-widest">Teslim Alan Kişi</label>
+                  <input type="text" className="w-full h-11 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-xs font-bold outline-none" placeholder="Ad Soyad" value={receiveForm.receivedBy} onChange={e => setReceiveForm({...receiveForm, receivedBy: e.target.value})} />
                 </div>
                 <div className="flex gap-3 pt-2">
-                  <button type="button" onClick={() => { setShowReceiveModal(false); setSelectedPo(null); }} className="flex-1 h-11 bg-[#f5f5f7] rounded-xl font-black text-xs uppercase hover:bg-[#d2d2d7] transition-colors">Vazgeç</button>
-                  <button type="submit" className="flex-1 h-11 bg-[#1d1d1f] text-white rounded-xl font-black text-xs uppercase hover:bg-[#3a3a3c] transition-all">Depoya Kabul Et</button>
+                  <button type="button" onClick={() => { setShowReceiveModal(false); setSelectedPo(null); }} className="flex-1 h-11 bg-[#f3f5fa] rounded-xl font-black text-xs uppercase hover:bg-[#d9dfeb] transition-colors">Vazgeç</button>
+                  <button type="submit" className="flex-1 h-11 bg-[#14213d] text-white rounded-xl font-black text-xs uppercase hover:bg-[#2a437f] transition-all">Depoya Kabul Et</button>
                 </div>
               </form>
             </div>
@@ -995,7 +995,7 @@ export default function FabricManagement() {
 
       {/* MODAL 3: SİPARİŞ DÜZENLEME */}
       {showEditModal && (
-        <div className="fixed inset-0 z-100 flex items-center justify-center bg-[#1d1d1f]/60 backdrop-blur-sm p-4 text-[#1d1d1f]">
+        <div className="fixed inset-0 z-100 flex items-center justify-center bg-[#14213d]/60 backdrop-blur-sm p-4 text-[#0b0f1a]">
           <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
             <div className="p-6 text-white flex items-center gap-2" style={{ background: NAVY }}>
               <Edit size={16}/> <h2 className="text-sm font-black uppercase tracking-tight">Kumaş Siparişini Düzenle ({selectedPo?.fabric_po_no})</h2>
@@ -1003,43 +1003,43 @@ export default function FabricManagement() {
             <div className="p-6">
               <form onSubmit={handleUpdatePo} className="space-y-4">
                 <div className="space-y-1">
-                  <label className="text-[9px] font-black uppercase text-[#86868b] ml-1 tracking-widest">Kumaşçı / Tedarikçi</label>
-                  <input required type="text" className="w-full h-11 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-xs font-bold outline-none" value={editForm.supplierName} onChange={e => setEditForm({...editForm, supplierName: e.target.value})} />
+                  <label className="text-[9px] font-black uppercase text-[#8a93a6] ml-1 tracking-widest">Kumaşçı / Tedarikçi</label>
+                  <input required type="text" className="w-full h-11 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-xs font-bold outline-none" value={editForm.supplierName} onChange={e => setEditForm({...editForm, supplierName: e.target.value})} />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="text-[9px] font-black uppercase text-[#86868b] ml-1 tracking-widest">Kumaş Türü</label>
-                    <input required type="text" className="w-full h-11 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-xs font-bold outline-none" value={editForm.fabricType} onChange={e => setEditForm({...editForm, fabricType: e.target.value})} />
+                    <label className="text-[9px] font-black uppercase text-[#8a93a6] ml-1 tracking-widest">Kumaş Türü</label>
+                    <input required type="text" className="w-full h-11 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-xs font-bold outline-none" value={editForm.fabricType} onChange={e => setEditForm({...editForm, fabricType: e.target.value})} />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[9px] font-black uppercase text-[#86868b] ml-1 tracking-widest">Kumaş Rengi</label>
-                    <input required type="text" className="w-full h-11 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-xs font-bold outline-none" value={editForm.color} onChange={e => setEditForm({...editForm, color: e.target.value})} />
+                    <label className="text-[9px] font-black uppercase text-[#8a93a6] ml-1 tracking-widest">Kumaş Rengi</label>
+                    <input required type="text" className="w-full h-11 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-xs font-bold outline-none" value={editForm.color} onChange={e => setEditForm({...editForm, color: e.target.value})} />
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[9px] font-black uppercase text-[#86868b] ml-1 tracking-widest">Sipariş Miktarı ({getPoUnit(selectedPo)})</label>
-                  <input required type="number" className="w-full h-11 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-xs font-black outline-none" style={{ color: NAVY }} value={editForm.orderedQtyKg} onChange={e => setEditForm({...editForm, orderedQtyKg: e.target.value})} />
+                  <label className="text-[9px] font-black uppercase text-[#8a93a6] ml-1 tracking-widest">Sipariş Miktarı ({getPoUnit(selectedPo)})</label>
+                  <input required type="number" className="w-full h-11 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-xs font-black outline-none" style={{ color: NAVY }} value={editForm.orderedQtyKg} onChange={e => setEditForm({...editForm, orderedQtyKg: e.target.value})} />
                 </div>
-                <div className="border-t border-[#e8e8ed] pt-4 mt-2">
-                  <p className="text-[9px] font-black uppercase text-[#424245] ml-1 tracking-widest mb-3">İrsaliye Düzeltme (Fiilen Gelen)</p>
+                <div className="border-t border-[#e6eaf2] pt-4 mt-2">
+                  <p className="text-[9px] font-black uppercase text-[#1f2937] ml-1 tracking-widest mb-3">İrsaliye Düzeltme (Fiilen Gelen)</p>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <label className="text-[9px] font-black uppercase text-[#86868b] ml-1 tracking-widest">Gelen Miktar ({getPoUnit(selectedPo)})</label>
-                      <input type="number" step="0.01" className="w-full h-11 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-xs font-black text-[#424245] outline-none" value={editForm.receivedQtyKg} onChange={e => setEditForm({...editForm, receivedQtyKg: e.target.value})} />
+                      <label className="text-[9px] font-black uppercase text-[#8a93a6] ml-1 tracking-widest">Gelen Miktar ({getPoUnit(selectedPo)})</label>
+                      <input type="number" step="0.01" className="w-full h-11 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-xs font-black text-[#1f2937] outline-none" value={editForm.receivedQtyKg} onChange={e => setEditForm({...editForm, receivedQtyKg: e.target.value})} />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[9px] font-black uppercase text-[#86868b] ml-1 tracking-widest">Gelen Top / Rulo</label>
-                      <input type="number" className="w-full h-11 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-xs font-black outline-none" style={{ color: NAVY }} value={editForm.receivedRolls} onChange={e => setEditForm({...editForm, receivedRolls: e.target.value})} />
+                      <label className="text-[9px] font-black uppercase text-[#8a93a6] ml-1 tracking-widest">Gelen Top / Rulo</label>
+                      <input type="number" className="w-full h-11 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-xs font-black outline-none" style={{ color: NAVY }} value={editForm.receivedRolls} onChange={e => setEditForm({...editForm, receivedRolls: e.target.value})} />
                     </div>
                   </div>
                   <div className="space-y-1 mt-3">
-                    <label className="text-[9px] font-black uppercase text-[#86868b] ml-1 tracking-widest">Parti No</label>
-                    <input type="text" className="w-full h-11 px-3 bg-[#f5f5f7] border border-[#d2d2d7] rounded-lg text-xs font-bold outline-none uppercase" placeholder="Örn: P-4521" value={editForm.batchNo} onChange={e => setEditForm({...editForm, batchNo: e.target.value})} />
+                    <label className="text-[9px] font-black uppercase text-[#8a93a6] ml-1 tracking-widest">Parti No</label>
+                    <input type="text" className="w-full h-11 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-xs font-bold outline-none uppercase" placeholder="Örn: P-4521" value={editForm.batchNo} onChange={e => setEditForm({...editForm, batchNo: e.target.value})} />
                   </div>
-                  <p className="text-[9px] text-[#86868b] mt-2 ml-1">Bu alanlar toplam gelen miktarı doğrudan değiştirir. Yanlış girilen irsaliyeyi düzeltmek için kullanın.</p>
+                  <p className="text-[9px] text-[#8a93a6] mt-2 ml-1">Bu alanlar toplam gelen miktarı doğrudan değiştirir. Yanlış girilen irsaliyeyi düzeltmek için kullanın.</p>
                 </div>
                 <div className="flex gap-3 pt-2">
-                  <button type="button" onClick={() => { setShowEditModal(false); setSelectedPo(null); }} className="flex-1 h-12 bg-[#f5f5f7] rounded-xl font-black text-xs uppercase tracking-wider hover:bg-[#d2d2d7] transition-colors">Vazgeç</button>
+                  <button type="button" onClick={() => { setShowEditModal(false); setSelectedPo(null); }} className="flex-1 h-12 bg-[#f3f5fa] rounded-xl font-black text-xs uppercase tracking-wider hover:bg-[#d9dfeb] transition-colors">Vazgeç</button>
                   <button type="submit" className="flex-1 h-12 text-white rounded-xl font-black text-xs uppercase tracking-wider transition-all hover:opacity-90" style={{ background: NAVY }}>Değişiklikleri Kaydet</button>
                 </div>
               </form>

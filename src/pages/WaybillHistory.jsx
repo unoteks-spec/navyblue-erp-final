@@ -4,7 +4,7 @@ import { ClipboardList, Search, FileSpreadsheet } from 'lucide-react';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#14213d';
 
 const STAGE_LABELS = {
   kesimhanede:   'KESİMHANE',
@@ -114,7 +114,7 @@ export default function WaybillHistory() {
     header.height = 22;
     header.eachCell((cell) => {
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
-      cell.font = { bold: true, color: { argb: 'FFA89D86' }, size: 9 };
+      cell.font = { bold: true, color: { argb: 'FF8A93A6' }, size: 9 };
       cell.border = { bottom: { style: 'medium', color: { argb: 'FF14213D' } } };
       cell.alignment = { horizontal: 'center', vertical: 'middle' };
     });
@@ -137,7 +137,7 @@ export default function WaybillHistory() {
       });
       const r = worksheet.addRow(rowData);
       r.eachCell((cell, colNumber) => {
-        cell.border = { bottom: { style: 'thin', color: { argb: 'FFE3DAC7' } } };
+        cell.border = { bottom: { style: 'thin', color: { argb: 'FFD9DFEB' } } };
         cell.alignment = { horizontal: colNumber <= 2 ? 'left' : 'center', vertical: 'middle', wrapText: true };
       });
     });
@@ -153,13 +153,13 @@ export default function WaybillHistory() {
       {/* BAŞLIK */}
       <div className="flex items-center justify-between pt-4">
         <div>
-          <p className="text-[10px] font-black text-[#86868b] uppercase tracking-[0.3em]">{filtered.length} Artikel</p>
-          <h1 className="text-2xl md:text-3xl font-black text-[#1d1d1f] tracking-tighter leading-none mt-1">İrsaliye Geçmişi</h1>
+          <p className="text-[10px] font-black text-[#8a93a6] uppercase tracking-[0.3em]">{filtered.length} Artikel</p>
+          <h1 className="text-2xl md:text-3xl font-black text-[#0b0f1a] tracking-tighter leading-none mt-1">İrsaliye Geçmişi</h1>
         </div>
         <button
           onClick={exportToExcel}
           disabled={filtered.length === 0}
-          className="flex items-center gap-2 bg-[#f5f5f7] text-[#424245] px-5 py-3 rounded-xl font-black text-[10px] uppercase border border-[#d2d2d7] hover:bg-[#3a3a3c] hover:text-white transition-all disabled:opacity-40 disabled:hover:bg-[#f5f5f7] disabled:hover:text-[#424245]"
+          className="flex items-center gap-2 bg-[#f3f5fa] text-[#1f2937] px-5 py-3 rounded-xl font-black text-[10px] uppercase border border-[#d9dfeb] hover:bg-[#2a437f] hover:text-white transition-all disabled:opacity-40 disabled:hover:bg-[#f3f5fa] disabled:hover:text-[#1f2937]"
         >
           <FileSpreadsheet size={16}/> Excel'e Aktar
         </button>
@@ -167,16 +167,16 @@ export default function WaybillHistory() {
 
       {/* ARAMA + ARŞİV TOGGLE */}
       <div className="flex flex-col md:flex-row gap-3">
-        <div className="border border-[#d2d2d7] rounded-xl p-3 relative flex-1">
-          <Search size={15} className="absolute left-6 top-1/2 -translate-y-1/2 text-[#86868b]"/>
+        <div className="border border-[#d9dfeb] rounded-xl p-3 relative flex-1">
+          <Search size={15} className="absolute left-6 top-1/2 -translate-y-1/2 text-[#8a93a6]"/>
           <input type="text" value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Artikel, renk, müşteri, irsaliye no veya atölye ara..."
-            className="w-full pl-9 pr-4 py-2 bg-[#f5f5f7] rounded-lg outline-none text-[11px] font-bold"/>
+            className="w-full pl-9 pr-4 py-2 bg-[#f3f5fa] rounded-lg outline-none text-[11px] font-bold"/>
         </div>
         <button
           onClick={() => setShowArchived(!showArchived)}
           className={`flex items-center gap-2 px-5 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all shrink-0 ${
-            showArchived ? 'text-white border-transparent' : 'bg-white text-[#6e6e73] border-[#d2d2d7] hover:border-[#aeaeb2]'
+            showArchived ? 'text-white border-transparent' : 'bg-white text-[#5b6578] border-[#d9dfeb] hover:border-[#aab2c3]'
           }`}
           style={showArchived ? { background: NAVY } : {}}
         >
@@ -186,13 +186,13 @@ export default function WaybillHistory() {
 
       {/* TABLO */}
       {loading ? (
-        <div className="text-center py-16 text-[#c7c7cc] font-black text-[10px] uppercase animate-pulse">Yükleniyor...</div>
+        <div className="text-center py-16 text-[#c3cad9] font-black text-[10px] uppercase animate-pulse">Yükleniyor...</div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-16 text-[#d2d2d7] font-black text-[10px] uppercase">Kayıt bulunamadı</div>
+        <div className="text-center py-16 text-[#d9dfeb] font-black text-[10px] uppercase">Kayıt bulunamadı</div>
       ) : (
-        <div className="border border-[#e8e8ed] rounded-2xl overflow-hidden overflow-x-auto">
+        <div className="border border-[#e6eaf2] rounded-2xl overflow-hidden overflow-x-auto">
           <table className="w-full text-left border-collapse">
-            <thead className="bg-[#f5f5f7] text-[9px] font-black text-[#86868b] uppercase tracking-widest border-b border-[#e8e8ed]">
+            <thead className="bg-[#f3f5fa] text-[9px] font-black text-[#8a93a6] uppercase tracking-widest border-b border-[#e6eaf2]">
               <tr>
                 <th className="py-4 px-4 whitespace-nowrap">Artikel</th>
                 <th className="py-4 px-4 whitespace-nowrap">Renk</th>
@@ -203,34 +203,34 @@ export default function WaybillHistory() {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#f5f5f7]">
+            <tbody className="divide-y divide-[#f3f5fa]">
               {filtered.map((row, i) => (
-                <tr key={`${row.article}__${row.color}`} className={`hover:bg-[#f5f5f7]/60 transition-colors ${row.isArchived ? 'opacity-60' : ''}`}>
+                <tr key={`${row.article}__${row.color}`} className={`hover:bg-[#f3f5fa]/60 transition-colors ${row.isArchived ? 'opacity-60' : ''}`}>
                   <td className="py-3 px-4 whitespace-nowrap">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-black text-[#1d1d1f] uppercase">{row.article || '—'}</span>
+                      <span className="text-sm font-black text-[#0b0f1a] uppercase">{row.article || '—'}</span>
                       {row.isArchived && (
-                        <span className="text-[7px] font-black text-[#86868b] bg-[#f5f5f7] px-1.5 py-0.5 rounded uppercase border border-[#e8e8ed]">arşiv</span>
+                        <span className="text-[7px] font-black text-[#8a93a6] bg-[#f3f5fa] px-1.5 py-0.5 rounded uppercase border border-[#e6eaf2]">arşiv</span>
                       )}
                     </div>
-                    {row.customer && <div className="text-[9px] text-[#86868b] font-bold uppercase">{row.customer}</div>}
+                    {row.customer && <div className="text-[9px] text-[#8a93a6] font-bold uppercase">{row.customer}</div>}
                   </td>
                   <td className="py-3 px-4 whitespace-nowrap">
-                    <span className="text-[11px] font-bold text-[#515154] uppercase">{row.color || '—'}</span>
+                    <span className="text-[11px] font-bold text-[#374151] uppercase">{row.color || '—'}</span>
                   </td>
                   {activeStages.map(s => {
                     const entries = row.stages[s] || [];
                     return (
                       <td key={s} className="py-3 px-4 text-center">
                         {entries.length === 0 ? (
-                          <span className="text-[#d2d2d7] text-[10px] font-black">—</span>
+                          <span className="text-[#d9dfeb] text-[10px] font-black">—</span>
                         ) : (
                           <div className="flex flex-col gap-2">
                             {entries.map((w, j) => (
                               <div key={j}>
-                                <div className="text-[11px] font-black text-[#1d1d1f]">{w.waybill_no}</div>
+                                <div className="text-[11px] font-black text-[#0b0f1a]">{w.waybill_no}</div>
                                 {w.sent_at && (
-                                  <div className="text-[9px] text-[#86868b] font-bold">
+                                  <div className="text-[9px] text-[#8a93a6] font-bold">
                                     {new Date(w.sent_at).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
                                   </div>
                                 )}

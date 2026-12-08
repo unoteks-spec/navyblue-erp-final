@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pipette, Scale, Boxes } from 'lucide-react';
 
-const NAVY = '#1d1d1f';
+const NAVY = '#14213d';
 
 export default function FabricRequirement({ order }) {
   const extraPercent = Number(order.extra_percent) || 0;
@@ -12,10 +12,10 @@ export default function FabricRequirement({ order }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between px-2">
-        <h3 className="text-sm font-black text-[#86868b] uppercase tracking-widest flex items-center gap-2">
+        <h3 className="text-sm font-black text-[#8a93a6] uppercase tracking-widest flex items-center gap-2">
           <Boxes size={16} /> Satın Alma Hesaplaması
         </h3>
-        <span className="text-[10px] bg-[#f5f5f7] px-2 py-1 rounded-lg font-bold border border-[#d2d2d7]" style={{ color: NAVY }}>
+        <span className="text-[10px] bg-[#f3f5fa] px-2 py-1 rounded-lg font-bold border border-[#d9dfeb]" style={{ color: NAVY }}>
           +{extraPercent}% Kesim Fazlası Dahil
         </span>
       </div>
@@ -27,22 +27,22 @@ export default function FabricRequirement({ order }) {
           const requirement = (totalPieces * Number(fabric.perPieceKg)).toFixed(2);
 
           return (
-            <div key={key} className="bg-[#f5f5f7] p-4 rounded-xl border border-[#e8e8ed] flex justify-between items-center group hover:bg-white hover:border-[#d2d2d7] transition-all">
+            <div key={key} className="bg-[#f3f5fa] p-4 rounded-xl border border-[#e6eaf2] flex justify-between items-center group hover:bg-white hover:border-[#d9dfeb] transition-all">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg flex items-center justify-center"
-                  style={key === 'main' ? { background: NAVY, color: '#fff' } : { background: '#d2d2d7', color: '#6e6e73' }}>
+                  style={key === 'main' ? { background: NAVY, color: '#fff' } : { background: '#d9dfeb', color: '#5b6578' }}>
                   <Pipette size={18} />
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-[#86868b] uppercase tracking-tight">
+                  <div className="text-xs font-bold text-[#8a93a6] uppercase tracking-tight">
                     {key === 'main' ? 'ANA KUMAŞ' : `GARNİ ${key.replace('g', '')}`}
                   </div>
-                  <div className="text-sm font-black text-[#424245]">{fabric.kind}</div>
+                  <div className="text-sm font-black text-[#1f2937]">{fabric.kind}</div>
                 </div>
               </div>
 
               <div className="text-right">
-                <div className="text-[10px] font-bold text-[#86868b] uppercase">Gereken Miktar</div>
+                <div className="text-[10px] font-bold text-[#8a93a6] uppercase">Gereken Miktar</div>
                 <div className="text-lg font-black tracking-tight" style={{ color: NAVY }}>
                   {requirement} <span className="text-xs">KG</span>
                 </div>
