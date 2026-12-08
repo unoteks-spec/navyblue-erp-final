@@ -14,11 +14,13 @@ import WaybillHistory from './pages/WaybillHistory';
 import SizeCharts from './pages/SizeCharts';
 import Customers from './pages/Customers';
 import Accessories from './pages/Accessories';
+import ProductionFiles from './pages/ProductionFiles';
+import Collections from './pages/Collections';
 
 import { 
   LayoutGrid, PlusCircle, PieChart, FileBarChart, Activity,
   Archive, Package, Layers, LogOut, ClipboardList
-, Ruler, Users, Boxes } from 'lucide-react';
+, Ruler, Users, Boxes, FileText, Shirt } from 'lucide-react';
 
 function App() {
   const [session, setSession]       = useState(null);
@@ -51,11 +53,13 @@ function App() {
     { key: 'fabric',    label: 'Kumaş',  icon: Layers },
     { key: 'accessories', label: 'Aksesuar', icon: Boxes },
     { key: 'track',     label: 'Akış',   icon: Activity },
+    { key: 'prodfile',  label: 'Üretim', icon: FileText },
     { key: 'waybills',  label: 'İrsaliye', icon: ClipboardList },
     { key: 'report',    label: 'Rapor',  icon: FileBarChart },
     { key: 'archived',  label: 'Arşiv',  icon: Archive },
     { key: 'packing',   label: 'Çeki',   icon: Package },
     { key: 'create',    label: 'Yeni',   icon: PlusCircle },
+    { key: 'collections', label: 'Koleksiyon', icon: Shirt },
     { key: 'customers', label: 'Müşteri', icon: Users },
     { key: 'sizecharts', label: 'Ölçü',  icon: Ruler },
   ];
@@ -76,6 +80,8 @@ function App() {
         {activePage === 'sizecharts' && <SizeCharts/>}
         {activePage === 'customers' && <Customers/>}
         {activePage === 'accessories' && <Accessories/>}
+        {activePage === 'prodfile' && <ProductionFiles/>}
+        {activePage === 'collections' && <Collections/>}
       </main>
 
       <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#14213d]/95 backdrop-blur-xl px-5 py-4 rounded-[2.5rem] shadow-2xl flex items-center gap-4 md:gap-5 z-50 border border-white/10 max-w-[95vw] overflow-x-auto no-scrollbar">
