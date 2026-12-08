@@ -312,6 +312,8 @@ export default function Collections({ onOpenProduction }) {
   const [uploading, setUploading] = useState('');
   const [pdfBusy, setPdfBusy] = useState('');
   const [pdfCost, setPdfCost] = useState(false);
+  const [activeMat, setActiveMat] = useState(null);
+  const [savedMsg, setSavedMsg] = useState('');
 
   const [search, setSearch] = useState('');
   const [seasonFilter, setSeasonFilter] = useState('');
@@ -362,8 +364,9 @@ export default function Collections({ onOpenProduction }) {
   const labelCls = 'text-[9px] font-black text-[#8a93a6] uppercase tracking-widest';
 
   const setF = (k, v) => setForm(f => ({ ...f, [k]: v }));
-  const openNew = () => { setForm({ ...emptyForm(), season: seasonFilter, collection: collFilter, customer: custFilter }); setError(''); };
+  const openNew = () => { setActiveMat(null); setForm({ ...emptyForm(), season: seasonFilter, collection: collFilter, customer: custFilter }); setError(''); };
   const openEdit = (m) => {
+    setActiveMat(null);
     setForm({
       id: m.id, season: m.season || '', collection: m.collection || '', customer: m.customer || '', model_name: m.model_name || '',
       model_image: m.model_image || '', stage: m.stage || 'tasarim', target_price: m.target_price ?? '', est_cost: m.est_cost ?? '',
@@ -382,16 +385,19 @@ export default function Collections({ onOpenProduction }) {
 
   const addSample = () => setForm(f => ({ ...f, samples: [...f.samples, emptySample(f.samples.length + 1)] }));
   const setSm = (i, k, v) => setForm(f => ({ ...f, samples: f.samples.map((s, idx) => idx === i ? { ...s, [k]: v } : s) }));
-  const toggleMatType = (t) => {
-    const existing = form.materials.filter(x => x.type === t);
-    if (existing.length) {
-      const filled = existing.some(x => x.title || x.detail || x.note || x.position || imgItems(x).length);
-      if (filled && !window.confirm(`${t} bölümü, açıklamaları ve resimleri silinsin mi?`)) return;
-      setForm(f => ({ ...f, materials: f.materials.filter(x => x.type !== t) }));
-    } else {
-      setForm(f => ({ ...f, materials: [...f.materials, { ...emptyMaterial(), type: t }] }));
-    }
+  // Türe tıklamak o türün bölümünü gösterir (veri silinmez); bölüm yoksa oluşturulur.
+  const selectMatType = (t) => {
+    if (!form.materials.some(x => x.type === t)) setForm(f => ({ ...f, materials: [...f.materials, { ...emptyMaterial(), type: t }] }));
+    setActiveMat(t);
   };
+  const removeMat = (i) => {
+    const x = form.materials[i];
+    const filled = x.title || x.detail || x.note || x.position || imgItems(x).length;
+    if (filled && !window.confirm(`${x.type} bölümü, açıklamaları ve resimleri silinsin mi?`)) return;
+    setForm(f => ({ ...f, materials: f.materials.filter((_, idx) => idx !== i) }));
+    if (activeMat === x.type) setActiveMat(null);
+  };
+  const matFilled = (t) => form.materials.some(x => x.type === t && (x.title || x.detail || x.note || x.position || imgItems(x).length));
   const addMat = () => setForm(f => ({ ...f, materials: [...f.materials, emptyMaterial()] }));
   const setMat = (i, k, v) => setForm(f => ({ ...f, materials: f.materials.map((x, idx) => idx === i ? { ...x, [k]: v } : x) }));
   const delMat = (i) => setForm(f => ({ ...f, materials: f.materials.filter((_, idx) => idx !== i) }));
@@ -418,11 +424,10 @@ export default function Collections({ onOpenProduction }) {
 
   const allCustomers = useMemo(() => [...new Set([...customersList, ...customers])].sort((a, b) => a.localeCompare(b, 'tr-TR')), [customersList, customers]);
 
-  const save = async () => {
+  const persist = async (close) => {
     if (!form.model_name.trim()) { setError('Model adı gerekli.'); return; }
     setSaving(true); setError('');
     const num = (v) => (v === '' || v === null ? null : Number(v));
-    // Son numunenin onayı varsa ve aşama henüz ilerlemediyse bilgi amaçlı bırakıyoruz; aşama elle seçilir.
     const payload = {
       season: form.season.trim() || null, collection: form.collection.trim() || null,
       customer: form.customer.trim() || null, model_name: form.model_name.trim(),
@@ -433,13 +438,20 @@ export default function Collections({ onOpenProduction }) {
       materials: form.materials.filter(x => x.title || x.detail || imgsOf(x).length || x.note || x.position),
       updated_at: new Date().toISOString(),
     };
-    const res = form.id
-      ? await supabase.from('collection_models').update(payload).eq('id', form.id)
-      : await supabase.from('collection_models').insert([payload]);
+    let res;
+    if (form.id) {
+      res = await supabase.from('collection_models').update(payload).eq('id', form.id);
+    } else {
+      res = await supabase.from('collection_models').insert([payload]).select('id').single();
+      if (!res.error && res.data?.id) setForm(f => ({ ...f, id: res.data.id }));
+    }
     setSaving(false);
     if (res.error) { setError('Kaydedilemedi: ' + res.error.message); return; }
-    setForm(null); load();
+    if (close) setForm(null);
+    else { setSavedMsg('Kaydedildi'); setTimeout(() => setSavedMsg(''), 2000); }
+    load();
   };
+  const save = () => persist(true);
 
   const remove = async (m) => {
     if (!window.confirm(`${m.model_name} modeli silinsin mi?`)) return;
@@ -685,21 +697,33 @@ export default function Collections({ onOpenProduction }) {
               {/* MALZEMELER */}
               <div className="space-y-3">
                 <span className={labelCls}>Kumaş / Garni / Aksesuar / Etiket / Baskı - Nakış</span>
-                <div className="text-[10px] font-bold text-[#8a93a6]">Bir türe tıkladığında aşağıda o türün alanı açılır (açıklama ve resimler). Tekrar tıklarsan kapanır.</div>
+                <div className="text-[10px] font-bold text-[#8a93a6]">Bir türe tıkla, altında açıklama ve resimlerini ekle, Kaydet'e bas. Sonra başka türe geçebilirsin; önceki türün bilgileri silinmez (● işaretli türlerde bilgi var).</div>
                 <div className="flex gap-1.5 flex-wrap">
                   {MATERIAL_TYPES.map(t => {
-                    const on = form.materials.some(x => x.type === t);
-                    return <button key={t} onClick={() => toggleMatType(t)} className={chipCls(on)} style={on ? { background: NAVY } : {}}>{t}</button>;
+                    const active = activeMat === t;
+                    const has = matFilled(t);
+                    return (
+                      <button key={t} onClick={() => selectMatType(t)} className={chipCls(active)} style={active ? { background: NAVY } : (has ? { borderColor: NAVY } : {})}>
+                        {has && <span className={active ? 'text-white' : 'text-[#14213d]'}>● </span>}{t}
+                      </button>
+                    );
                   })}
                 </div>
-                {form.materials.length === 0 && <div className="text-[10px] font-bold text-[#8a93a6] border border-dashed border-[#d9dfeb] rounded-xl p-4 text-center uppercase tracking-widest">Henüz tür seçilmedi</div>}
+                {!activeMat && <div className="text-[10px] font-bold text-[#8a93a6] border border-dashed border-[#d9dfeb] rounded-xl p-4 text-center uppercase tracking-widest">Bir tür seçin</div>}
                 {form.materials.map((x, i) => {
+                  if (x.type !== activeMat) return null;
                   const isPl = PLACEMENT_KINDS.includes(x.type);
                   return (
-                    <div key={x.id || i} className="border border-[#e6eaf2] rounded-xl p-3 space-y-3">
-                      <div className="flex items-center justify-between">
+                    <div key={x.id || i} className="border border-[#14213d] rounded-xl p-3 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="text-[11px] font-black text-[#0b0f1a] uppercase tracking-widest">{x.type}</span>
-                        <button onClick={() => delMat(i)} className="text-red-500 p-1" aria-label="Bölümü kaldır"><Trash2 size={14} /></button>
+                        <div className="flex items-center gap-2">
+                          {savedMsg && <span className="text-[10px] font-black text-[#34a853] uppercase tracking-widest">{savedMsg}</span>}
+                          <button onClick={() => persist(false)} disabled={saving} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-white disabled:opacity-50" style={{ background: NAVY }}>
+                            {saving ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />} Kaydet
+                          </button>
+                          <button onClick={() => removeMat(i)} className="text-red-500 p-1" aria-label="Bölümü sil"><Trash2 size={14} /></button>
+                        </div>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <input className={inputCls} value={x.title} onChange={e => setMat(i, 'title', e.target.value)} placeholder={isPl ? 'Başlık (örn. Ön göğüs logo)' : 'Ad (örn. 4 delikli düğme)'} />
