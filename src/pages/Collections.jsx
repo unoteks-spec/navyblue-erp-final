@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase, uploadModelImage } from '../api/orderService';
-import { Plus, Trash2, Save, X, Search, Loader2, Shirt, Pencil, UploadCloud, Image as ImageIcon, FileText } from 'lucide-react';
+import { Plus, Trash2, Save, X, Search, Loader2, Shirt, Pencil, UploadCloud, Image as ImageIcon, FileText, Download } from 'lucide-react';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 const NAVY = '#14213d';
 
@@ -24,6 +26,9 @@ const SAMPLE_STATUS = [
 ];
 const sampleStatusOf = (k) => SAMPLE_STATUS.find(s => s.key === k) || SAMPLE_STATUS[0];
 const CURRENCIES = ['USD', 'EUR', 'TRY'];
+const MATERIAL_TYPES = ['Kumaş', 'Garni', 'Düğme', 'Fermuar', 'Lastik', 'Etiket', 'Baskı', 'Nakış', 'Diğer'];
+const PLACEMENT_KINDS = ['Baskı', 'Nakış', 'Etiket'];
+const emptyMaterial = () => ({ id: Math.random().toString(36).slice(2, 10), type: 'Kumaş', title: '', detail: '', position: '', size: '', note: '', image: '' });
 
 const lc = (s) => String(s || '').toLocaleLowerCase('tr-TR');
 const arr = (v) => (Array.isArray(v) ? v : []);
@@ -31,10 +36,205 @@ const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('tr-TR', { day: '2-di
 const money = (n, cur) => (n === null || n === undefined || n === '' ? '-' : `${Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} ${cur || ''}`);
 const uid = () => Math.random().toString(36).slice(2, 10);
 
+
+// ───────────── PDF YARDIMCILARI ─────────────
+const NAVY_RGB = [20, 33, 61];
+const GRAY_TEXT = [31, 41, 55];
+const GRAY_LIGHT = [138, 147, 166];
+const LINE = [217, 223, 235];
+const trClean = (str) => {
+  if (str === null || str === undefined || str === '') return '-';
+  return String(str)
+    .replace(/ğ/g, 'g').replace(/Ğ/g, 'G').replace(/ü/g, 'u').replace(/Ü/g, 'U')
+    .replace(/ş/g, 's').replace(/Ş/g, 'S').replace(/ı/g, 'i').replace(/İ/g, 'I')
+    .replace(/ö/g, 'o').replace(/Ö/g, 'O').replace(/ç/g, 'c').replace(/Ç/g, 'C');
+};
+const sizeLabel = (s) => (['B', 'K', 'C', 'J', 'S', 'Y', 'U', 'N'].includes(s.charAt(0)) && s.length > 1 ? s.substring(1) : s);
+
+const loadImageForPdf = async (url) => {
+  if (!url) return null;
+  try {
+    const res = await fetch(url);
+    const blob = await res.blob();
+    const src = await new Promise((resolve, reject) => {
+      const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(blob);
+    });
+    return await new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0);
+        resolve({ dataUrl: c.toDataURL('image/jpeg', 0.88), w: img.naturalWidth, h: img.naturalHeight });
+      };
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  } catch (e) { return null; }
+};
+
+const drawImageFit = (doc, img, x, y, w, h) => {
+  doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.rect(x, y, w, h);
+  if (!img) return;
+  const ratio = Math.min((w - 2) / img.w, (h - 2) / img.h);
+  const iw = img.w * ratio, ih = img.h * ratio;
+  doc.addImage(img.dataUrl, 'JPEG', x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+};
+
+const buildCollectionPdf = async (m, chart, showCost) => {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const BOTTOM = 280;
+  let y = 0;
+  const ensure = (h) => { if (y + h > BOTTOM) { doc.addPage(); y = 20; } };
+  const band = (text) => {
+    ensure(16);
+    doc.setFillColor(...NAVY_RGB); doc.rect(14, y, 182, 7, 'F');
+    doc.setFont('Helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(255, 255, 255);
+    doc.text(trClean(text).toUpperCase(), 17, y + 4.8); y += 10;
+  };
+  const section = (title) => {
+    ensure(14);
+    doc.setFont('Helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...GRAY_LIGHT);
+    doc.text(trClean(title).toUpperCase(), 14, y); y += 3;
+  };
+
+  // Kapak
+  doc.setFont('Helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...GRAY_LIGHT);
+  doc.text('ALFA SPOR GIYIM SAN. TIC. LTD. STI.', 14, 16);
+  doc.setFontSize(20); doc.setTextColor(...NAVY_RGB);
+  doc.text('Model Foyu', 14, 26);
+  doc.setFontSize(9);
+  doc.text(new Date().toLocaleDateString('tr-TR'), 196, 16, { align: 'right' });
+  doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.line(14, 32, 196, 32);
+
+  const fields = [
+    ['MODEL', m.model_name], ['MUSTERI', m.customer], ['SEZON', m.season], ['KOLEKSIYON', m.collection], ['ASAMA', stageOf(m.stage).label],
+  ];
+  if (showCost) {
+    fields.push(['HEDEF FIYAT', m.target_price != null ? `${m.target_price} ${m.currency || ''}` : '-']);
+    fields.push(['MALIYET', m.est_cost != null ? `${m.est_cost} ${m.currency || ''}` : '-']);
+  }
+  let fy = 42;
+  fields.forEach(([l, val]) => {
+    doc.setFont('Helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(...GRAY_LIGHT); doc.text(l, 14, fy);
+    doc.setFontSize(11); doc.setTextColor(...NAVY_RGB); doc.text(trClean(val).toUpperCase().substring(0, 28), 42, fy); fy += 9;
+  });
+  drawImageFit(doc, await loadImageForPdf(m.model_image), 142, 37, 54, 68);
+  y = Math.max(fy, 105) + 6;
+
+  if (m.notes) {
+    section('Notlar');
+    doc.setFont('Helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...GRAY_TEXT);
+    const wrapped = doc.splitTextToSize(trClean(m.notes), 182);
+    ensure(wrapped.length * 5 + 4);
+    doc.text(wrapped, 14, y + 2); y += wrapped.length * 5 + 8;
+  }
+
+  // Malzemeler (baskı/nakış/etiket dışındakiler tablo; onlar sayfa sayfa)
+  const mats = arr(m.materials);
+  const plain = mats.filter(x => !PLACEMENT_KINDS.includes(x.type));
+  const placed = mats.filter(x => PLACEMENT_KINDS.includes(x.type));
+  if (plain.length) {
+    ensure(30);
+    section('Kumas / Garni / Aksesuar');
+    const imgs = await Promise.all(plain.map(x => loadImageForPdf(x.image)));
+    autoTable(doc, {
+      startY: y,
+      head: [['Tur', 'Ad', 'Detay', 'Not', '']],
+      body: plain.map(x => [trClean(x.type).toUpperCase(), trClean(x.title), trClean(x.detail), trClean(x.note), '']),
+      theme: 'grid',
+      styles: { font: 'Helvetica', fontSize: 9, textColor: GRAY_TEXT, lineColor: LINE, lineWidth: 0.2, cellPadding: 2.5, minCellHeight: 14, valign: 'middle' },
+      headStyles: { fillColor: [243, 245, 250], textColor: GRAY_LIGHT, fontSize: 7.5, fontStyle: 'bold' },
+      columnStyles: { 0: { cellWidth: 24, fontStyle: 'bold' }, 4: { cellWidth: 16 } },
+      margin: { left: 14, right: 14 },
+      didDrawCell: (data) => {
+        if (data.section === 'body' && data.column.index === 4) {
+          const im = imgs[data.row.index];
+          if (im) {
+            const r = Math.min((data.cell.width - 2) / im.w, (data.cell.height - 2) / im.h);
+            const iw = im.w * r, ih = im.h * r;
+            doc.addImage(im.dataUrl, 'JPEG', data.cell.x + (data.cell.width - iw) / 2, data.cell.y + (data.cell.height - ih) / 2, iw, ih);
+          }
+        }
+      },
+    });
+    y = doc.lastAutoTable.finalY + 8;
+  }
+
+  if (placed.length) {
+    doc.addPage(); y = 20;
+    doc.setFont('Helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(...NAVY_RGB);
+    doc.text('Baski / Nakis / Etiket', 14, y); y += 8;
+    for (const p of placed) {
+      ensure(78);
+      band(`${p.type}  -  ${p.title || ''}`);
+      drawImageFit(doc, await loadImageForPdf(p.image), 14, y, 80, 62);
+      let ty = y + 5;
+      [['DETAY', p.detail], ['POZISYON', p.position], ['OLCU', p.size], ['NOT', p.note]].forEach(([l, val]) => {
+        if (!val) return;
+        doc.setFont('Helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(...GRAY_LIGHT); doc.text(l, 100, ty); ty += 4;
+        doc.setFont('Helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...GRAY_TEXT);
+        const wrapped = doc.splitTextToSize(trClean(val), 94);
+        doc.text(wrapped, 100, ty); ty += wrapped.length * 4.6 + 3;
+      });
+      y += 62 + 8;
+    }
+  }
+
+  // Ölçü tablosu
+  if (chart) {
+    doc.addPage(); y = 20;
+    doc.setFont('Helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(...NAVY_RGB);
+    doc.text('Olcu Tablosu / Size Chart', 14, y); y += 6;
+    doc.setFontSize(9); doc.setTextColor(...GRAY_LIGHT);
+    doc.text(trClean(`${chart.customer || ''} - ${chart.model_name || ''}`).toUpperCase(), 14, y); y += 5;
+    const sizes = arr(chart.selected_sizes);
+    autoTable(doc, {
+      startY: y,
+      head: [['Olcu / Measurement', ...sizes.map(sizeLabel), 'Tol.']],
+      body: arr(chart.measurements).map(x => [`${trClean(x.tr)} / ${trClean(x.en)}`, ...sizes.map(s => (x.values?.[s] === '' || x.values?.[s] == null ? '-' : x.values[s])), x.tol ? `+/- ${x.tol}` : '-']),
+      theme: 'grid',
+      styles: { font: 'Helvetica', fontSize: sizes.length > 9 ? 7 : 8.5, textColor: GRAY_TEXT, lineColor: LINE, lineWidth: 0.2, cellPadding: 2, halign: 'center' },
+      headStyles: { fillColor: NAVY_RGB, textColor: [255, 255, 255], fontStyle: 'bold' },
+      columnStyles: { 0: { halign: 'left', fontStyle: 'bold' } },
+      margin: { left: 14, right: 14 },
+    });
+  }
+
+  // Numune geçmişi
+  const samples = arr(m.samples);
+  if (samples.length) {
+    doc.addPage(); y = 20;
+    doc.setFont('Helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(...NAVY_RGB);
+    doc.text('Numune Gecmisi', 14, y); y += 8;
+    for (const s of samples) {
+      const hasPhoto = !!s.photo;
+      const wrapped = doc.splitTextToSize(trClean(s.comment || ''), hasPhoto ? 94 : 176);
+      const blockH = Math.max(hasPhoto ? 62 : 0, wrapped.length * 4.6 + 6) + 12;
+      ensure(blockH);
+      band(`${s.kind || 'Numune'}  -  ${sampleStatusOf(s.status).label}  -  ${s.date ? new Date(s.date).toLocaleDateString('tr-TR') : ''}`);
+      if (hasPhoto) drawImageFit(doc, await loadImageForPdf(s.photo), 14, y, 80, 62);
+      doc.setFont('Helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...GRAY_TEXT);
+      if (s.comment) doc.text(wrapped, hasPhoto ? 100 : 14, y + 5);
+      y += Math.max(hasPhoto ? 62 : 0, wrapped.length * 4.6 + 6) + 8;
+    }
+  }
+
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i);
+    doc.setFont('Helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...GRAY_LIGHT);
+    doc.text(trClean(`${m.customer || ''} / ${m.model_name || ''} / ${m.season || ''}`), 14, 289);
+    doc.text(`Sayfa ${i}/${pages}`, 196, 289, { align: 'right' });
+  }
+  return doc;
+};
+
 const emptyForm = () => ({
   id: null, season: '', collection: '', customer: '', model_name: '', model_image: '',
   stage: 'tasarim', target_price: '', est_cost: '', currency: 'USD', size_chart_id: '', notes: '',
-  samples: [], production_file_id: '',
+  samples: [], production_file_id: '', materials: [],
 });
 const emptySample = (n) => ({ id: uid(), no: n, date: new Date().toISOString().slice(0, 10), kind: n === 1 ? 'Proto' : 'Numune 1', status: 'bekliyor', comment: '', photo: '' });
 
@@ -48,6 +248,8 @@ export default function Collections({ onOpenProduction }) {
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState('');
+  const [pdfBusy, setPdfBusy] = useState('');
+  const [pdfCost, setPdfCost] = useState(false);
 
   const [search, setSearch] = useState('');
   const [seasonFilter, setSeasonFilter] = useState('');
@@ -59,7 +261,7 @@ export default function Collections({ onOpenProduction }) {
     setLoading(true);
     const [m, c, cu] = await Promise.all([
       supabase.from('collection_models').select('*').order('updated_at', { ascending: false }),
-      supabase.from('size_charts').select('id, customer, model_name'),
+      supabase.from('size_charts').select('id, customer, model_name, selected_sizes, measurements'),
       supabase.from('customers').select('name'),
     ]);
     if (m.error) setError('Koleksiyon modelleri yüklenemedi: ' + m.error.message + ' (production_collection_tables.sql çalıştırıldı mı?)');
@@ -104,7 +306,7 @@ export default function Collections({ onOpenProduction }) {
       id: m.id, season: m.season || '', collection: m.collection || '', customer: m.customer || '', model_name: m.model_name || '',
       model_image: m.model_image || '', stage: m.stage || 'tasarim', target_price: m.target_price ?? '', est_cost: m.est_cost ?? '',
       currency: m.currency || 'USD', size_chart_id: m.size_chart_id || '', notes: m.notes || '',
-      samples: arr(m.samples), production_file_id: m.production_file_id || '',
+      samples: arr(m.samples), production_file_id: m.production_file_id || '', materials: arr(m.materials),
     });
     setError('');
   };
@@ -118,6 +320,9 @@ export default function Collections({ onOpenProduction }) {
 
   const addSample = () => setForm(f => ({ ...f, samples: [...f.samples, emptySample(f.samples.length + 1)] }));
   const setSm = (i, k, v) => setForm(f => ({ ...f, samples: f.samples.map((s, idx) => idx === i ? { ...s, [k]: v } : s) }));
+  const addMat = () => setForm(f => ({ ...f, materials: [...f.materials, emptyMaterial()] }));
+  const setMat = (i, k, v) => setForm(f => ({ ...f, materials: f.materials.map((x, idx) => idx === i ? { ...x, [k]: v } : x) }));
+  const delMat = (i) => setForm(f => ({ ...f, materials: f.materials.filter((_, idx) => idx !== i) }));
   const delSm = (i) => setForm(f => ({ ...f, samples: f.samples.filter((_, idx) => idx !== i) }));
 
   const formCharts = useMemo(() => {
@@ -139,6 +344,7 @@ export default function Collections({ onOpenProduction }) {
       target_price: num(form.target_price), est_cost: num(form.est_cost), currency: form.currency,
       size_chart_id: form.size_chart_id ? String(form.size_chart_id) : null,
       notes: form.notes.trim() || null, samples: form.samples,
+      materials: form.materials.filter(x => x.title || x.detail || x.image || x.note || x.position),
       updated_at: new Date().toISOString(),
     };
     const res = form.id
@@ -164,16 +370,38 @@ export default function Collections({ onOpenProduction }) {
   // Onaylı modeli üretim dosyası taslağına dönüştür
   const toProduction = async (m) => {
     if (m.production_file_id) { setInfo('Bu model için üretim dosyası zaten oluşturulmuş. Üretim Dosyası sayfasından açabilirsiniz.'); return; }
-    if (!window.confirm(`${m.model_name} için üretim dosyası taslağı oluşturulsun mu?\nResim, ölçü tablosu ve notlar taşınır; baskı/nakış ve talimatları Üretim Dosyası sayfasında tamamlarsınız.`)) return;
+    if (!window.confirm(`${m.model_name} için üretim dosyası taslağı oluşturulsun mu?\nResim, ölçü tablosu, malzemeler, baskı/nakış yerleşimleri ve notlar taşınır; talimatları Üretim Dosyası sayfasında tamamlarsınız.`)) return;
     const { data, error: e } = await supabase.from('production_files').insert([{
       customer: m.customer, article: null, color: null, model: m.model_name, model_image: m.model_image,
       size_chart_id: m.size_chart_id, collection_id: String(m.id), general_notes: m.notes, status: 'taslak',
+      placements: arr(m.materials).filter(x => PLACEMENT_KINDS.includes(x.type)).map(x => ({ type: x.type, title: x.title, position: x.position, size: x.size, note: [x.detail, x.note].filter(Boolean).join(' - '), image: x.image })),
+      materials: arr(m.materials).filter(x => !PLACEMENT_KINDS.includes(x.type)),
     }]).select('id').single();
     if (e) { setError('Üretim dosyası oluşturulamadı: ' + e.message); return; }
     await supabase.from('collection_models').update({ production_file_id: String(data.id), stage: m.stage === 'onay' ? 'uretim' : m.stage, updated_at: new Date().toISOString() }).eq('id', m.id);
     setInfo('Üretim dosyası taslağı oluşturuldu. Üretim Dosyası sayfasında düzenleyip siparişe bağlayabilirsiniz.');
     load();
   };
+
+  const makePdf = async (m, mode) => {
+    setPdfBusy(m.id + mode);
+    try {
+      const chart = m.size_chart_id ? charts.find(c => String(c.id) === String(m.size_chart_id)) : null;
+      const doc = await buildCollectionPdf(m, chart, pdfCost);
+      const name = `${trClean(m.customer)}_${trClean(m.model_name)}_model-foyu.pdf`.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_.-]/g, '');
+      if (mode === 'print') { doc.autoPrint(); window.open(doc.output('bloburl'), '_blank'); }
+      else if (mode === 'share') {
+        const file = new File([doc.output('blob')], name, { type: 'application/pdf' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file], title: name }); } catch (e) { if (e?.name !== 'AbortError') doc.save(name); }
+        } else doc.save(name);
+      } else doc.save(name);
+    } catch (e) { setError('PDF oluşturulamadı: ' + (e?.message || e)); }
+    setPdfBusy('');
+  };
+  const canShare = useMemo(() => {
+    try { return typeof navigator !== 'undefined' && !!navigator.canShare && navigator.canShare({ files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] }); } catch { return false; }
+  }, []);
 
   const lastSample = (m) => { const s = arr(m.samples); return s.length ? s[s.length - 1] : null; };
 
@@ -233,6 +461,12 @@ export default function Collections({ onOpenProduction }) {
         {seasons.length === 0 && collections.length === 0 && customers.length === 0 && <div className="text-[10px] font-bold text-[#8a93a6] uppercase tracking-widest">Filtreler model eklendikçe oluşur</div>}
       </div>
 
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className={labelCls}>PDF'te fiyat / maliyet</span>
+        <button onClick={() => setPdfCost(false)} className={chipCls(!pdfCost)} style={!pdfCost ? { background: NAVY } : {}}>Gizli</button>
+        <button onClick={() => setPdfCost(true)} className={chipCls(pdfCost)} style={pdfCost ? { background: NAVY } : {}}>Göster</button>
+      </div>
+
       {loading ? (
         <div className="text-center py-20 text-[#c3cad9] font-black animate-pulse uppercase tracking-[0.3em] flex items-center justify-center gap-2"><Loader2 className="animate-spin" size={16} /> Yükleniyor...</div>
       ) : filtered.length === 0 ? (
@@ -263,6 +497,13 @@ export default function Collections({ onOpenProduction }) {
                     <span>Maliyet: {money(m.est_cost, m.currency)}</span>
                     <span>{arr(m.samples).length} numune turu</span>
                   </div>
+                  {arr(m.materials).length > 0 && (
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {MATERIAL_TYPES.filter(t => arr(m.materials).some(x => x.type === t)).map(t => (
+                        <span key={t} className="px-2 py-0.5 rounded-md border border-[#d9dfeb] bg-[#f3f5fa] text-[8px] font-black uppercase tracking-widest text-[#374151]">{t} {arr(m.materials).filter(x => x.type === t).length}</span>
+                      ))}
+                    </div>
+                  )}
                   {ls && (
                     <div className="mt-1.5 text-[10px] font-bold text-[#374151] flex items-start gap-2 flex-wrap">
                       <span className="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest text-white shrink-0" style={{ background: lss.color }}>{ls.kind}: {lss.label}</span>
@@ -272,6 +513,11 @@ export default function Collections({ onOpenProduction }) {
                   )}
                 </div>
                 <div className="flex items-center gap-2 flex-wrap shrink-0">
+                  <button onClick={() => makePdf(m, 'save')} disabled={!!pdfBusy} className={chipCls(false) + ' flex items-center gap-1.5 disabled:opacity-50'}>
+                    {pdfBusy === m.id + 'save' ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />} PDF
+                  </button>
+                  <button onClick={() => makePdf(m, 'print')} disabled={!!pdfBusy} className={chipCls(false) + ' disabled:opacity-50'}>Yazdır</button>
+                  {canShare && <button onClick={() => makePdf(m, 'share')} disabled={!!pdfBusy} className={chipCls(false) + ' disabled:opacity-50'}>Paylaş</button>}
                   {(m.stage === 'onay' || m.stage === 'uretim') && (
                     <button onClick={() => toProduction(m)} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest text-white" style={{ background: NAVY }}>
                       <FileText size={13} /> {m.production_file_id ? 'Dosya Var' : 'Üretim Dosyası'}
@@ -288,7 +534,7 @@ export default function Collections({ onOpenProduction }) {
       )}
 
       {form && (
-        <div className="fixed inset-0 z-100 bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl w-full max-w-3xl my-6 border border-[#e6eaf2]">
             <div className="flex items-center justify-between p-5 border-b border-[#e6eaf2]">
               <h2 className="font-black text-[#0b0f1a] uppercase tracking-tighter text-lg">{form.id ? 'Modeli Düzenle' : 'Yeni Koleksiyon Modeli'}</h2>
@@ -348,6 +594,44 @@ export default function Collections({ onOpenProduction }) {
                 {Number(form.target_price) > 0 && Number(form.est_cost) > 0 && (
                   <div className="text-[11px] font-black text-[#1f2937]">Tahmini marj: {money(Number(form.target_price) - Number(form.est_cost), form.currency)} (%{(((Number(form.target_price) - Number(form.est_cost)) / Number(form.target_price)) * 100).toFixed(1)})</div>
                 )}
+              </div>
+
+              {/* MALZEMELER */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className={labelCls}>Kumaş / Garni / Aksesuar / Etiket / Baskı - Nakış</span>
+                  <button onClick={addMat} className={chipCls(false) + ' flex items-center gap-1'}><Plus size={12} /> Malzeme Ekle</button>
+                </div>
+                {form.materials.length === 0 && <div className="text-[10px] font-bold text-[#8a93a6] border border-dashed border-[#d9dfeb] rounded-xl p-4 text-center uppercase tracking-widest">Henüz malzeme yok (kumaş, garni, düğme, etiket, baskı, nakış...)</div>}
+                {form.materials.map((x, i) => {
+                  const isPl = PLACEMENT_KINDS.includes(x.type);
+                  return (
+                    <div key={x.id || i} className="border border-[#e6eaf2] rounded-xl p-3 space-y-3">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex gap-1.5 flex-wrap">{MATERIAL_TYPES.map(t => <button key={t} onClick={() => setMat(i, 'type', t)} className={chipCls(x.type === t)} style={x.type === t ? { background: NAVY } : {}}>{t}</button>)}</div>
+                        <button onClick={() => delMat(i)} className="text-red-500 p-1" aria-label="Sil"><Trash2 size={14} /></button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-[110px_1fr] gap-3">
+                        <div className="space-y-2">
+                          <div className="w-full h-24 rounded-lg border border-[#e6eaf2] bg-[#f3f5fa] flex items-center justify-center overflow-hidden">
+                            {x.image ? <img src={x.image} className="w-full h-full object-contain" alt="" /> : <ImageIcon size={16} className="text-[#aab2c3]" />}
+                          </div>
+                          <label className={chipCls(false) + ' cursor-pointer flex items-center justify-center gap-1 w-full'}>
+                            {uploading === 'm' + i ? <Loader2 size={12} className="animate-spin" /> : <UploadCloud size={12} />} Resim
+                            <input type="file" accept="image/*" className="hidden" onChange={e => upload(e.target.files[0], u => setMat(i, 'image', u), 'm' + i)} />
+                          </label>
+                        </div>
+                        <div className="space-y-2">
+                          <input className={inputCls} value={x.title} onChange={e => setMat(i, 'title', e.target.value)} placeholder={isPl ? 'Başlık (örn. Ön göğüs logo)' : 'Ad (örn. Süprem, 4 delikli düğme, YKK fermuar)'} />
+                          <input className={inputCls} value={x.detail} onChange={e => setMat(i, 'detail', e.target.value)} placeholder="Detay (renk, ölçü, içerik, gramaj, kod)" />
+                          {isPl && <input className={inputCls} value={x.position} onChange={e => setMat(i, 'position', e.target.value)} placeholder="Pozisyon (örn. Sol göğüs, omuzdan 12 cm aşağı)" />}
+                          {isPl && <input className={inputCls} value={x.size} onChange={e => setMat(i, 'size', e.target.value)} placeholder="Ölçü (örn. 8 x 5 cm)" />}
+                          <input className={inputCls} value={x.note} onChange={e => setMat(i, 'note', e.target.value)} placeholder="Not" />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
               {/* NUMUNE GEÇMİŞİ */}

@@ -58,9 +58,9 @@ function App() {
     { key: 'fabric',    label: 'Kumaş',  icon: Layers },
     { key: 'accessories', label: 'Aksesuar', icon: Boxes },
     { key: 'sizecharts', label: 'Ölçü',  icon: Ruler },
-    { key: 'customers', label: 'Müşteri', icon: Users },
     { key: 'create',    label: 'Yeni',   icon: PlusCircle },
     { key: 'collections', label: 'Koleksiyon', icon: Shirt },
+    { key: 'customers', label: 'Müşteri', icon: Users },
     { key: 'archived',  label: 'Arşiv',  icon: Archive },
   ];
 

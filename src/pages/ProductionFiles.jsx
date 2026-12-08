@@ -80,8 +80,10 @@ const drawImageFit = (doc, img, x, y, w, h) => {
 const emptyForm = () => ({
   id: null, order_id: '', customer: '', article: '', color: '', model: '', model_image: '',
   fason_name: '', due: '', placements: [], sewingText: '', packingText: '', general_notes: '',
-  size_chart_id: '', collection_id: '', status: 'taslak',
+  size_chart_id: '', collection_id: '', status: 'taslak', materials: [],
 });
+const MATERIAL_TYPES = ['Kumaş', 'Garni', 'Düğme', 'Fermuar', 'Lastik', 'Etiket', 'Diğer'];
+const emptyMaterial = () => ({ id: Math.random().toString(36).slice(2, 10), type: 'Kumaş', title: '', detail: '', note: '', image: '' });
 const emptyPlacement = () => ({ type: 'Baskı', title: '', position: '', size: '', note: '', image: '' });
 
 export default function ProductionFiles() {
@@ -164,6 +166,7 @@ export default function ProductionFiles() {
       placements: arr(f.placements).map(p => ({ ...emptyPlacement(), ...p })),
       sewingText: arr(f.sewing_steps).join('\n'), packingText: arr(f.packing_steps).join('\n'),
       general_notes: f.general_notes || '', size_chart_id: f.size_chart_id || '', collection_id: f.collection_id || '', status: f.status || 'taslak',
+      materials: arr(f.materials),
     });
     setManual(!f.order_id);
     setPickCustomer(orderMap[String(f.order_id)]?.customer || '');
@@ -206,6 +209,10 @@ export default function ProductionFiles() {
   const setPl = (i, k, v) => setForm(f => ({ ...f, placements: f.placements.map((p, idx) => idx === i ? { ...p, [k]: v } : p) }));
   const delPl = (i) => setForm(f => ({ ...f, placements: f.placements.filter((_, idx) => idx !== i) }));
 
+  const addMat = () => setForm(f => ({ ...f, materials: [...f.materials, emptyMaterial()] }));
+  const setMat = (i, k, v) => setForm(f => ({ ...f, materials: f.materials.map((x, idx) => idx === i ? { ...x, [k]: v } : x) }));
+  const delMat = (i) => setForm(f => ({ ...f, materials: f.materials.filter((_, idx) => idx !== i) }));
+
   const lines = (t) => String(t || '').split('\n').map(s => s.trim()).filter(Boolean);
 
   const save = async () => {
@@ -220,6 +227,7 @@ export default function ProductionFiles() {
       model_image: form.model_image || null,
       fason_name: form.fason_name.trim() || null, due: form.due || null,
       placements: form.placements.filter(p => p.title || p.position || p.image || p.note),
+      materials: form.materials.filter(x => x.title || x.detail || x.note || x.image),
       sewing_steps: lines(form.sewingText), packing_steps: lines(form.packingText),
       general_notes: form.general_notes.trim() || null,
       size_chart_id: form.size_chart_id ? String(form.size_chart_id) : null,
@@ -346,6 +354,35 @@ export default function ProductionFiles() {
         });
         y = doc.lastAutoTable.finalY + 8;
       }
+    }
+
+    // Malzemeler (kumaş / garni / aksesuar / etiket)
+    const mats = arr(v.materials);
+    if (mats.length) {
+      ensure(30);
+      section('Malzemeler / Garniler / Aksesuarlar');
+      const matImgs = await Promise.all(mats.map(m => loadImageForPdf(m.image)));
+      autoTable(doc, {
+        startY: y,
+        head: [['Tur', 'Ad', 'Detay', 'Not', '']],
+        body: mats.map(m => [trClean(m.type).toUpperCase(), trClean(m.title), trClean(m.detail), trClean(m.note), '']),
+        theme: 'grid',
+        styles: { font: 'Helvetica', fontSize: 9, textColor: GRAY_TEXT, lineColor: LINE, lineWidth: 0.2, cellPadding: 2.5, minCellHeight: 14, valign: 'middle' },
+        headStyles: { fillColor: [243, 245, 250], textColor: GRAY_LIGHT, fontSize: 7.5, fontStyle: 'bold' },
+        columnStyles: { 0: { cellWidth: 24, fontStyle: 'bold' }, 4: { cellWidth: 16 } },
+        margin: { left: 14, right: 14 },
+        didDrawCell: (data) => {
+          if (data.section === 'body' && data.column.index === 4) {
+            const im = matImgs[data.row.index];
+            if (im) {
+              const r = Math.min((data.cell.width - 2) / im.w, (data.cell.height - 2) / im.h);
+              const iw = im.w * r, ih = im.h * r;
+              doc.addImage(im.dataUrl, 'JPEG', data.cell.x + (data.cell.width - iw) / 2, data.cell.y + (data.cell.height - ih) / 2, iw, ih);
+            }
+          }
+        },
+      });
+      y = doc.lastAutoTable.finalY + 8;
     }
 
     // Baskı / nakış yerleşimleri
@@ -532,7 +569,7 @@ export default function ProductionFiles() {
       )}
 
       {form && (
-        <div className="fixed inset-0 z-100 bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl w-full max-w-3xl my-6 border border-[#e6eaf2]">
             <div className="flex items-center justify-between p-5 border-b border-[#e6eaf2]">
               <h2 className="font-black text-[#0b0f1a] uppercase tracking-tighter text-lg">{form.id ? 'Üretim Dosyasını Düzenle' : 'Yeni Üretim Dosyası'}</h2>
@@ -599,6 +636,39 @@ export default function ProductionFiles() {
                   </div>
                   <div className="space-y-1"><span className={labelCls}>Termin (boşsa siparişin termini)</span><input type="date" className={inputCls} value={form.due} onChange={e => setF('due', e.target.value)} /></div>
                 </div>
+              </div>
+
+              {/* MALZEMELER */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className={labelCls}>Malzemeler (kumaş, garni, düğme, fermuar, lastik, etiket)</span>
+                  <button onClick={addMat} className={chipCls(false) + ' flex items-center gap-1'}><Plus size={12} /> Ekle</button>
+                </div>
+                {form.materials.length === 0 && <div className="text-[10px] font-bold text-[#8a93a6] border border-dashed border-[#d9dfeb] rounded-xl p-4 text-center uppercase tracking-widest">Malzeme yok (siparişteki ana kumaş ve aksesuarlar zaten otomatik gelir)</div>}
+                {form.materials.map((x, i) => (
+                  <div key={x.id || i} className="border border-[#e6eaf2] rounded-xl p-3 space-y-3">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex gap-1.5 flex-wrap">{MATERIAL_TYPES.map(t => <button key={t} onClick={() => setMat(i, 'type', t)} className={chipCls(x.type === t)} style={x.type === t ? { background: NAVY } : {}}>{t}</button>)}</div>
+                      <button onClick={() => delMat(i)} className="text-red-500 p-1" aria-label="Sil"><Trash2 size={14} /></button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-[110px_1fr] gap-3">
+                      <div className="space-y-2">
+                        <div className="w-full h-20 rounded-lg border border-[#e6eaf2] bg-[#f3f5fa] flex items-center justify-center overflow-hidden">
+                          {x.image ? <img src={x.image} className="w-full h-full object-contain" alt="" /> : <ImageIcon size={16} className="text-[#aab2c3]" />}
+                        </div>
+                        <label className={chipCls(false) + ' cursor-pointer flex items-center justify-center gap-1 w-full'}>
+                          {uploading === 'm' + i ? <Loader2 size={12} className="animate-spin" /> : <UploadCloud size={12} />} Resim
+                          <input type="file" accept="image/*" className="hidden" onChange={e => upload(e.target.files[0], u => setMat(i, 'image', u), 'm' + i)} />
+                        </label>
+                      </div>
+                      <div className="space-y-2">
+                        <input className={inputCls} value={x.title} onChange={e => setMat(i, 'title', e.target.value)} placeholder="Ad (örn. 4 delikli düğme)" />
+                        <input className={inputCls} value={x.detail} onChange={e => setMat(i, 'detail', e.target.value)} placeholder="Detay (renk, ölçü, kod)" />
+                        <input className={inputCls} value={x.note} onChange={e => setMat(i, 'note', e.target.value)} placeholder="Not" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
 
               {/* 3. YERLEŞİMLER */}
