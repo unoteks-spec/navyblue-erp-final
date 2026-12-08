@@ -239,6 +239,16 @@ export default function ProductionFiles() {
   const setPl = (i, k, v) => setForm(f => ({ ...f, placements: f.placements.map((p, idx) => idx === i ? { ...p, [k]: v } : p) }));
   const delPl = (i) => setForm(f => ({ ...f, placements: f.placements.filter((_, idx) => idx !== i) }));
 
+  const toggleType = (listKey, t) => {
+    const existing = form[listKey].filter(x => x.type === t);
+    if (existing.length) {
+      const filled = existing.some(x => x.title || x.detail || x.note || x.position || x.size || imgItems(x).length);
+      if (filled && !window.confirm(`${t} bölümü, açıklamaları ve resimleri silinsin mi?`)) return;
+      setForm(f => ({ ...f, [listKey]: f[listKey].filter(x => x.type !== t) }));
+    } else {
+      setForm(f => ({ ...f, [listKey]: [...f[listKey], { ...(listKey === 'materials' ? emptyMaterial() : emptyPlacement()), type: t }] }));
+    }
+  };
   const addMat = () => setForm(f => ({ ...f, materials: [...f.materials, emptyMaterial()] }));
   const setMat = (i, k, v) => setForm(f => ({ ...f, materials: f.materials.map((x, idx) => idx === i ? { ...x, [k]: v } : x) }));
   const delMat = (i) => setForm(f => ({ ...f, materials: f.materials.filter((_, idx) => idx !== i) }));
@@ -717,53 +727,53 @@ export default function ProductionFiles() {
 
               {/* MALZEMELER */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className={labelCls}>Malzemeler (kumaş, garni, düğme, fermuar, lastik, etiket)</span>
-                  <button onClick={addMat} className={chipCls(false) + ' flex items-center gap-1'}><Plus size={12} /> Ekle</button>
+                <span className={labelCls}>Malzemeler (kumaş, garni, düğme, fermuar, lastik, poşet, koli)</span>
+                <div className="text-[10px] font-bold text-[#8a93a6]">Bir türe tıkladığında aşağıda o türün alanı açılır. Tekrar tıklarsan kapanır. (Siparişteki ana kumaş ve aksesuarlar zaten otomatik gelir.)</div>
+                <div className="flex gap-1.5 flex-wrap">
+                  {MATERIAL_TYPES.map(t => {
+                    const on = form.materials.some(x => x.type === t);
+                    return <button key={t} onClick={() => toggleType('materials', t)} className={chipCls(on)} style={on ? { background: NAVY } : {}}>{t}</button>;
+                  })}
                 </div>
-                {form.materials.length === 0 && <div className="text-[10px] font-bold text-[#8a93a6] border border-dashed border-[#d9dfeb] rounded-xl p-4 text-center uppercase tracking-widest">Malzeme yok (siparişteki ana kumaş ve aksesuarlar zaten otomatik gelir)</div>}
                 {form.materials.map((x, i) => (
                   <div key={x.id || i} className="border border-[#e6eaf2] rounded-xl p-3 space-y-3">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex gap-1.5 flex-wrap">{MATERIAL_TYPES.map(t => <button key={t} onClick={() => setMat(i, 'type', t)} className={chipCls(x.type === t)} style={x.type === t ? { background: NAVY } : {}}>{t}</button>)}</div>
-                      <button onClick={() => delMat(i)} className="text-red-500 p-1" aria-label="Sil"><Trash2 size={14} /></button>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-black text-[#0b0f1a] uppercase tracking-widest">{x.type}</span>
+                      <button onClick={() => delMat(i)} className="text-red-500 p-1" aria-label="Bölümü kaldır"><Trash2 size={14} /></button>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-1 gap-3">
-                      <ImagePicker items={imgItems(x)} busy={uploading === 'm' + i} onAdd={(fl) => addImages('materials', i, fl)} onRemove={(k) => delImage('materials', i, k)} onCaption={(k, v) => capImage('materials', i, k, v)} />
-                      <div className="space-y-2">
-                        <input className={inputCls} value={x.title} onChange={e => setMat(i, 'title', e.target.value)} placeholder="Ad (örn. 4 delikli düğme)" />
-                        <input className={inputCls} value={x.detail} onChange={e => setMat(i, 'detail', e.target.value)} placeholder="Detay (renk, ölçü, kod)" />
-                        <input className={inputCls} value={x.note} onChange={e => setMat(i, 'note', e.target.value)} placeholder="Not" />
-                      </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input className={inputCls} value={x.title} onChange={e => setMat(i, 'title', e.target.value)} placeholder="Ad (örn. 4 delikli düğme)" />
+                      <input className={inputCls} value={x.detail} onChange={e => setMat(i, 'detail', e.target.value)} placeholder="Detay (renk, ölçü, kod)" />
+                      <input className={inputCls + ' sm:col-span-2'} value={x.note} onChange={e => setMat(i, 'note', e.target.value)} placeholder="Not" />
                     </div>
+                    <ImagePicker items={imgItems(x)} busy={uploading === 'm' + i} onAdd={(fl) => addImages('materials', i, fl)} onRemove={(k) => delImage('materials', i, k)} onCaption={(k, v) => capImage('materials', i, k, v)} />
                   </div>
                 ))}
               </div>
 
               {/* 3. YERLEŞİMLER */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className={labelCls}>Baskı / Nakış / Etiket Yerleşimleri</span>
-                  <button onClick={addPlacement} className={chipCls(false) + ' flex items-center gap-1'}><Plus size={12} /> Ekle</button>
+                <span className={labelCls}>Baskı / Nakış / Etiket / Patch Yerleşimleri</span>
+                <div className="text-[10px] font-bold text-[#8a93a6]">Bir türe tıkladığında aşağıda o türün alanı açılır. Tekrar tıklarsan kapanır.</div>
+                <div className="flex gap-1.5 flex-wrap">
+                  {PLACEMENT_TYPES.map(t => {
+                    const on = form.placements.some(x => x.type === t);
+                    return <button key={t} onClick={() => toggleType('placements', t)} className={chipCls(on)} style={on ? { background: NAVY } : {}}>{t}</button>;
+                  })}
                 </div>
-                {form.placements.length === 0 && <div className="text-[10px] font-bold text-[#8a93a6] border border-dashed border-[#d9dfeb] rounded-xl p-4 text-center uppercase tracking-widest">Yerleşim yok (baskı, nakış, etiket vb. için ekleyin)</div>}
                 {form.placements.map((p, i) => (
                   <div key={i} className="border border-[#e6eaf2] rounded-xl p-3 space-y-3">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex gap-1.5 flex-wrap">
-                        {PLACEMENT_TYPES.map(t => <button key={t} onClick={() => setPl(i, 'type', t)} className={chipCls(p.type === t)} style={p.type === t ? { background: NAVY } : {}}>{t}</button>)}
-                      </div>
-                      <button onClick={() => delPl(i)} className="text-red-500 p-1" aria-label="Sil"><Trash2 size={14} /></button>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-black text-[#0b0f1a] uppercase tracking-widest">{p.type}</span>
+                      <button onClick={() => delPl(i)} className="text-red-500 p-1" aria-label="Bölümü kaldır"><Trash2 size={14} /></button>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-1 gap-3">
-                      <ImagePicker items={imgItems(p)} busy={uploading === 'p' + i} onAdd={(fl) => addImages('placements', i, fl)} onRemove={(k) => delImage('placements', i, k)} onCaption={(k, v) => capImage('placements', i, k, v)} />
-                      <div className="space-y-2">
-                        <input className={inputCls} value={p.title} onChange={e => setPl(i, 'title', e.target.value)} placeholder="Başlık (örn. Ön göğüs logo)" />
-                        <input className={inputCls} value={p.position} onChange={e => setPl(i, 'position', e.target.value)} placeholder="Pozisyon (örn. Sol göğüs, omuz dikişinden 12 cm aşağı)" />
-                        <input className={inputCls} value={p.size} onChange={e => setPl(i, 'size', e.target.value)} placeholder="Ölçü (örn. 8 x 5 cm)" />
-                        <input className={inputCls} value={p.note} onChange={e => setPl(i, 'note', e.target.value)} placeholder="Not (örn. renk kodu, iplik, baskı tipi)" />
-                      </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input className={inputCls} value={p.title} onChange={e => setPl(i, 'title', e.target.value)} placeholder="Başlık (örn. Ön göğüs logo)" />
+                      <input className={inputCls} value={p.size} onChange={e => setPl(i, 'size', e.target.value)} placeholder="Ölçü (örn. 8 x 5 cm)" />
+                      <input className={inputCls + ' sm:col-span-2'} value={p.position} onChange={e => setPl(i, 'position', e.target.value)} placeholder="Pozisyon (örn. Sol göğüs, omuz dikişinden 12 cm aşağı)" />
+                      <input className={inputCls + ' sm:col-span-2'} value={p.note} onChange={e => setPl(i, 'note', e.target.value)} placeholder="Not (örn. renk kodu, iplik, baskı tipi)" />
                     </div>
+                    <ImagePicker items={imgItems(p)} busy={uploading === 'p' + i} onAdd={(fl) => addImages('placements', i, fl)} onRemove={(k) => delImage('placements', i, k)} onCaption={(k, v) => capImage('placements', i, k, v)} />
                   </div>
                 ))}
               </div>

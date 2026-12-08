@@ -382,6 +382,16 @@ export default function Collections({ onOpenProduction }) {
 
   const addSample = () => setForm(f => ({ ...f, samples: [...f.samples, emptySample(f.samples.length + 1)] }));
   const setSm = (i, k, v) => setForm(f => ({ ...f, samples: f.samples.map((s, idx) => idx === i ? { ...s, [k]: v } : s) }));
+  const toggleMatType = (t) => {
+    const existing = form.materials.filter(x => x.type === t);
+    if (existing.length) {
+      const filled = existing.some(x => x.title || x.detail || x.note || x.position || imgItems(x).length);
+      if (filled && !window.confirm(`${t} bölümü, açıklamaları ve resimleri silinsin mi?`)) return;
+      setForm(f => ({ ...f, materials: f.materials.filter(x => x.type !== t) }));
+    } else {
+      setForm(f => ({ ...f, materials: [...f.materials, { ...emptyMaterial(), type: t }] }));
+    }
+  };
   const addMat = () => setForm(f => ({ ...f, materials: [...f.materials, emptyMaterial()] }));
   const setMat = (i, k, v) => setForm(f => ({ ...f, materials: f.materials.map((x, idx) => idx === i ? { ...x, [k]: v } : x) }));
   const delMat = (i) => setForm(f => ({ ...f, materials: f.materials.filter((_, idx) => idx !== i) }));
@@ -674,29 +684,31 @@ export default function Collections({ onOpenProduction }) {
 
               {/* MALZEMELER */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className={labelCls}>Kumaş / Garni / Aksesuar / Etiket / Baskı - Nakış</span>
-                  <button onClick={addMat} className={chipCls(false) + ' flex items-center gap-1'}><Plus size={12} /> Malzeme Ekle</button>
+                <span className={labelCls}>Kumaş / Garni / Aksesuar / Etiket / Baskı - Nakış</span>
+                <div className="text-[10px] font-bold text-[#8a93a6]">Bir türe tıkladığında aşağıda o türün alanı açılır (açıklama ve resimler). Tekrar tıklarsan kapanır.</div>
+                <div className="flex gap-1.5 flex-wrap">
+                  {MATERIAL_TYPES.map(t => {
+                    const on = form.materials.some(x => x.type === t);
+                    return <button key={t} onClick={() => toggleMatType(t)} className={chipCls(on)} style={on ? { background: NAVY } : {}}>{t}</button>;
+                  })}
                 </div>
-                {form.materials.length === 0 && <div className="text-[10px] font-bold text-[#8a93a6] border border-dashed border-[#d9dfeb] rounded-xl p-4 text-center uppercase tracking-widest">Henüz malzeme yok (kumaş, garni, düğme, etiket, baskı, nakış...)</div>}
+                {form.materials.length === 0 && <div className="text-[10px] font-bold text-[#8a93a6] border border-dashed border-[#d9dfeb] rounded-xl p-4 text-center uppercase tracking-widest">Henüz tür seçilmedi</div>}
                 {form.materials.map((x, i) => {
                   const isPl = PLACEMENT_KINDS.includes(x.type);
                   return (
                     <div key={x.id || i} className="border border-[#e6eaf2] rounded-xl p-3 space-y-3">
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <div className="flex gap-1.5 flex-wrap">{MATERIAL_TYPES.map(t => <button key={t} onClick={() => setMat(i, 'type', t)} className={chipCls(x.type === t)} style={x.type === t ? { background: NAVY } : {}}>{t}</button>)}</div>
-                        <button onClick={() => delMat(i)} className="text-red-500 p-1" aria-label="Sil"><Trash2 size={14} /></button>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-black text-[#0b0f1a] uppercase tracking-widest">{x.type}</span>
+                        <button onClick={() => delMat(i)} className="text-red-500 p-1" aria-label="Bölümü kaldır"><Trash2 size={14} /></button>
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-1 gap-3">
-                        <ImagePicker items={imgItems(x)} busy={uploading === 'm' + i} onAdd={(fl) => addMatImages(i, fl)} onRemove={(k) => delMatImage(i, k)} onCaption={(k, v) => capMatImage(i, k, v)} />
-                        <div className="space-y-2">
-                          <input className={inputCls} value={x.title} onChange={e => setMat(i, 'title', e.target.value)} placeholder={isPl ? 'Başlık (örn. Ön göğüs logo)' : 'Ad (örn. Süprem, 4 delikli düğme, YKK fermuar)'} />
-                          <input className={inputCls} value={x.detail} onChange={e => setMat(i, 'detail', e.target.value)} placeholder="Detay (renk, ölçü, içerik, gramaj, kod)" />
-                          {isPl && <input className={inputCls} value={x.position} onChange={e => setMat(i, 'position', e.target.value)} placeholder="Pozisyon (örn. Sol göğüs, omuzdan 12 cm aşağı)" />}
-                          {isPl && <input className={inputCls} value={x.size} onChange={e => setMat(i, 'size', e.target.value)} placeholder="Ölçü (örn. 8 x 5 cm)" />}
-                          <input className={inputCls} value={x.note} onChange={e => setMat(i, 'note', e.target.value)} placeholder="Not" />
-                        </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input className={inputCls} value={x.title} onChange={e => setMat(i, 'title', e.target.value)} placeholder={isPl ? 'Başlık (örn. Ön göğüs logo)' : 'Ad (örn. 4 delikli düğme)'} />
+                        <input className={inputCls} value={x.detail} onChange={e => setMat(i, 'detail', e.target.value)} placeholder="Detay (renk, ölçü, içerik, kod)" />
+                        {isPl && <input className={inputCls} value={x.position} onChange={e => setMat(i, 'position', e.target.value)} placeholder="Pozisyon (örn. Sol göğüs, omuzdan 12 cm aşağı)" />}
+                        {isPl && <input className={inputCls} value={x.size} onChange={e => setMat(i, 'size', e.target.value)} placeholder="Ölçü (örn. 8 x 5 cm)" />}
+                        <input className={inputCls + (isPl ? ' sm:col-span-2' : '')} value={x.note} onChange={e => setMat(i, 'note', e.target.value)} placeholder="Not" />
                       </div>
+                      <ImagePicker items={imgItems(x)} busy={uploading === 'm' + i} onAdd={(fl) => addMatImages(i, fl)} onRemove={(k) => delMatImage(i, k)} onCaption={(k, v) => capMatImage(i, k, v)} />
                     </div>
                   );
                 })}
