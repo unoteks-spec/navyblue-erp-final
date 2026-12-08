@@ -78,29 +78,28 @@ const drawImageFit = (doc, img, x, y, w, h) => {
   doc.addImage(img.dataUrl, 'JPEG', x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
 };
 
-const imgsOf = (x) => (Array.isArray(x?.images) && x.images.length ? x.images : (x?.image ? [x.image] : []));
-
-// Birden fazla resmi yan yana (en fazla 4) çizer
-const drawImagesRow = (doc, imgs, x, y, totalW, h) => {
-  const list = imgs.filter(Boolean).slice(0, 4);
-  if (!list.length) { drawImageFit(doc, null, x, y, Math.min(totalW, 80), h); return; }
-  const gap = 3, w = (totalW - gap * (list.length - 1)) / list.length;
-  list.forEach((im, i) => drawImageFit(doc, im, x + i * (w + gap), y, w, h));
+// Resimler: [{ url, caption }] (eski kayıtlarda düz url dizisi veya tek "image" olabilir)
+const imgItems = (x) => {
+  const raw = Array.isArray(x?.images) && x.images.length ? x.images : (x?.image ? [x.image] : []);
+  return raw.map(i => (typeof i === 'string' ? { url: i, caption: '' } : { url: i.url, caption: i.caption || '' })).filter(i => i.url);
 };
-const loadMany = async (urls) => (await Promise.all(urls.map(loadImageForPdf))).filter(Boolean);
+const imgsOf = (x) => imgItems(x).map(i => i.url);
+const loadItems = async (x) => (await Promise.all(imgItems(x).map(async i => ({ img: await loadImageForPdf(i.url), caption: i.caption })))).filter(i => i.img);
 
-// Çoklu resim seçici (ekranda)
-const ImagePicker = ({ images, busy, onAdd, onRemove }) => (
+// Çoklu resim seçici: her resmin kendi açıklaması var (ekranda)
+const ImagePicker = ({ items, busy, onAdd, onRemove, onCaption }) => (
   <div className="space-y-2">
-    <div className="grid grid-cols-2 gap-1.5">
-      {images.map((u, k) => (
-        <div key={k} className="relative h-16 rounded-lg border border-[#e6eaf2] bg-[#f3f5fa] overflow-hidden">
-          <img src={u} className="w-full h-full object-contain" alt="" />
+    {items.length === 0 && <div className="h-16 rounded-lg border border-[#e6eaf2] bg-[#f3f5fa] flex items-center justify-center"><ImageIcon size={16} className="text-[#aab2c3]" /></div>}
+    {items.map((it, k) => (
+      <div key={k} className="flex items-start gap-2">
+        <div className="relative w-20 h-20 shrink-0 rounded-lg border border-[#e6eaf2] bg-[#f3f5fa] overflow-hidden">
+          <img src={it.url} className="w-full h-full object-contain" alt="" />
           <button type="button" onClick={() => onRemove(k)} className="absolute top-0.5 right-0.5 bg-white/90 rounded-full p-0.5 text-red-500" aria-label="Resmi kaldır"><X size={11} /></button>
         </div>
-      ))}
-      {images.length === 0 && <div className="col-span-2 h-16 rounded-lg border border-[#e6eaf2] bg-[#f3f5fa] flex items-center justify-center"><ImageIcon size={16} className="text-[#aab2c3]" /></div>}
-    </div>
+        <textarea rows={3} value={it.caption} onChange={e => onCaption(k, e.target.value)} placeholder="Bu resmin açıklaması (örn. Düğme 1: 15 mm sedef, ön kapama)"
+          className="flex-1 px-3 py-2 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-[11px] font-bold outline-none focus:bg-white focus:border-[#aab2c3]" />
+      </div>
+    ))}
     <label className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border bg-[#f3f5fa] text-[#374151] border-[#d9dfeb] hover:border-[#aab2c3] cursor-pointer flex items-center justify-center gap-1 w-full">
       {busy ? <Loader2 size={12} className="animate-spin" /> : <UploadCloud size={12} />} Resim Ekle
       <input type="file" accept="image/*" multiple className="hidden" onChange={e => { onAdd(e.target.files); e.target.value = ''; }} />
@@ -194,10 +193,10 @@ export default function ProductionFiles() {
     setForm({
       id: f.id, order_id: f.order_id || '', customer: f.customer || '', article: f.article || '', color: f.color || '', model: f.model || '',
       model_image: f.model_image || '', fason_name: f.fason_name || '', due: f.due || '',
-      placements: arr(f.placements).map(p => ({ ...emptyPlacement(), ...p, images: imgsOf(p) })),
+      placements: arr(f.placements).map(p => ({ ...emptyPlacement(), ...p, images: imgItems(p) })),
       sewingText: arr(f.sewing_steps).join('\n'), packingText: arr(f.packing_steps).join('\n'),
       general_notes: f.general_notes || '', size_chart_id: f.size_chart_id || '', collection_id: f.collection_id || '', status: f.status || 'taslak',
-      materials: arr(f.materials).map(x => ({ ...x, images: imgsOf(x) })),
+      materials: arr(f.materials).map(x => ({ ...x, images: imgItems(x) })),
     });
     setManual(!f.order_id);
     setPickCustomer(orderMap[String(f.order_id)]?.customer || '');
@@ -251,12 +250,13 @@ export default function ProductionFiles() {
     for (const f of files) {
       try {
         const url = await uploadModelImage(f);
-        setForm(fm => ({ ...fm, [listKey]: fm[listKey].map((x, idx) => idx === i ? { ...x, images: [...imgsOf(x), url], image: '' } : x) }));
+        setForm(fm => ({ ...fm, [listKey]: fm[listKey].map((x, idx) => idx === i ? { ...x, images: [...imgItems(x), { url, caption: '' }], image: '' } : x) }));
       } catch (e) { setError('Resim yüklenemedi.'); }
     }
     setUploading('');
   };
-  const delImage = (listKey, i, k) => setForm(fm => ({ ...fm, [listKey]: fm[listKey].map((x, idx) => idx === i ? { ...x, images: imgsOf(x).filter((_, j) => j !== k), image: '' } : x) }));
+  const delImage = (listKey, i, k) => setForm(fm => ({ ...fm, [listKey]: fm[listKey].map((x, idx) => idx === i ? { ...x, images: imgItems(x).filter((_, j) => j !== k), image: '' } : x) }));
+  const capImage = (listKey, i, k, val) => setForm(fm => ({ ...fm, [listKey]: fm[listKey].map((x, idx) => idx === i ? { ...x, images: imgItems(x).map((it, j) => j === k ? { ...it, caption: val } : it), image: '' } : x) }));
 
   const lines = (t) => String(t || '').split('\n').map(s => s.trim()).filter(Boolean);
 
@@ -402,35 +402,53 @@ export default function ProductionFiles() {
     }
 
     // Malzemeler (kumaş / garni / aksesuar / etiket)
+    const band = (text) => {
+      ensure(16);
+      doc.setFillColor(...NAVY_RGB); doc.rect(14, y, 182, 7, 'F');
+      doc.setFont('Helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(255, 255, 255);
+      doc.text(trClean(text).toUpperCase(), 17, y + 4.8); y += 10;
+    };
+    const drawCards = (items, size) => {
+      const cardW = 88, gap = 6, rowH = size + 6;
+      for (let i = 0; i < items.length; i += 2) {
+        ensure(rowH);
+        [items[i], items[i + 1]].forEach((it, c) => {
+          if (!it) return;
+          const x = 14 + c * (cardW + gap);
+          drawImageFit(doc, it.img, x, y, size, size);
+          if (it.caption) {
+            doc.setFont('Helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...GRAY_TEXT);
+            const w = doc.splitTextToSize(trClean(it.caption), cardW - size - 4);
+            doc.text(w.slice(0, Math.floor(size / 4.2)), x + size + 3, y + 5);
+          }
+        });
+        y += rowH;
+      }
+      y += 2;
+    };
     const mats = arr(v.materials);
     if (mats.length) {
       ensure(30);
       section('Malzemeler / Garniler / Aksesuarlar');
-      const matImgs = await Promise.all(mats.map(m => loadMany(imgsOf(m).slice(0, 3))));
-      const maxN = Math.max(1, ...matImgs.map(a => a.length));
       autoTable(doc, {
         startY: y,
-        head: [['Tur', 'Ad', 'Detay', 'Not', '']],
-        body: mats.map(m => [trClean(m.type).toUpperCase(), trClean(m.title), trClean(m.detail), trClean(m.note), '']),
+        head: [['Tur', 'Ad', 'Detay', 'Not']],
+        body: mats.map(m => [trClean(m.type).toUpperCase(), trClean(m.title), trClean(m.detail), trClean(m.note)]),
         theme: 'grid',
-        styles: { font: 'Helvetica', fontSize: 9, textColor: GRAY_TEXT, lineColor: LINE, lineWidth: 0.2, cellPadding: 2.5, minCellHeight: 14, valign: 'middle' },
+        styles: { font: 'Helvetica', fontSize: 9, textColor: GRAY_TEXT, lineColor: LINE, lineWidth: 0.2, cellPadding: 2.5, valign: 'middle' },
         headStyles: { fillColor: [243, 245, 250], textColor: GRAY_LIGHT, fontSize: 7.5, fontStyle: 'bold' },
-        columnStyles: { 0: { cellWidth: 24, fontStyle: 'bold' }, 4: { cellWidth: 14 * maxN + 2 } },
+        columnStyles: { 0: { cellWidth: 30, fontStyle: 'bold' } },
         margin: { left: 14, right: 14 },
-        didDrawCell: (data) => {
-          if (data.section === 'body' && data.column.index === 4) {
-            const list = matImgs[data.row.index] || [];
-            if (!list.length) return;
-            const w = (data.cell.width - 2) / list.length;
-            list.forEach((im, k) => {
-              const r = Math.min((w - 1) / im.w, (data.cell.height - 2) / im.h);
-              const iw = im.w * r, ih = im.h * r;
-              doc.addImage(im.dataUrl, 'JPEG', data.cell.x + 1 + k * w + (w - iw) / 2, data.cell.y + (data.cell.height - ih) / 2, iw, ih);
-            });
-          }
-        },
       });
       y = doc.lastAutoTable.finalY + 8;
+      for (const m of mats) {
+        const items = await loadItems(m);
+        if (!items.length) continue;
+        ensure(56);
+        band(`${m.type}  -  ${m.title || ''}`);
+        drawCards(items, 40);
+        y += 2;
+      }
     }
 
     // Baskı / nakış yerleşimleri
@@ -440,18 +458,15 @@ export default function ProductionFiles() {
       doc.setFont('Helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(...NAVY_RGB);
       doc.text('Baski / Nakis / Etiket Yerlesimleri', 14, y); y += 8;
       for (const p of pls) {
-        const pimgs = await loadMany(imgsOf(p));
-        const multi = pimgs.length > 1;
-        ensure(multi ? 96 : 78);
-        doc.setFillColor(...NAVY_RGB); doc.rect(14, y, 182, 7, 'F');
-        doc.setFont('Helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(255, 255, 255);
-        doc.text(`${trClean(p.type).toUpperCase()}  -  ${trClean(p.title).toUpperCase()}`, 17, y + 4.8);
-        y += 9;
-        const fields = [['POZISYON', p.position], ['OLCU', p.size], ['NOT', p.note]].filter(([, val]) => val);
-        if (!multi) {
-          drawImageFit(doc, pimgs[0] || null, 14, y, 80, 62);
+        const items = await loadItems(p);
+        ensure(items.length > 1 ? 80 : 78);
+        band(`${p.type}  -  ${p.title || ''}`);
+        const fields = [['POZISYON', p.position], ['OLCU', p.size], ['NOT', p.note]];
+        if (items.length <= 1) {
+          if (items[0]?.caption) fields.push(['ACIKLAMA', items[0].caption]);
+          drawImageFit(doc, items[0]?.img || null, 14, y, 80, 62);
           let ty = y + 5;
-          fields.forEach(([l, val]) => {
+          fields.filter(([, val]) => val).forEach(([l, val]) => {
             doc.setFont('Helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(...GRAY_LIGHT); doc.text(l, 100, ty); ty += 4;
             doc.setFont('Helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...GRAY_TEXT);
             const wrapped = doc.splitTextToSize(trClean(val), 94);
@@ -459,15 +474,16 @@ export default function ProductionFiles() {
           });
           y += 62 + 8;
         } else {
-          drawImagesRow(doc, pimgs, 14, y, 182, 56);
-          let ty = y + 56 + 6;
-          fields.forEach(([l, val]) => {
+          let ty = y + 2;
+          fields.filter(([, val]) => val).forEach(([l, val]) => {
             const wrapped = doc.splitTextToSize(trClean(val), 150);
             doc.setFont('Helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(...GRAY_LIGHT); doc.text(l, 14, ty);
             doc.setFont('Helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...GRAY_TEXT);
             doc.text(wrapped, 40, ty); ty += wrapped.length * 4.6 + 3;
           });
-          y = ty + 6;
+          y = ty + 3;
+          drawCards(items, 44);
+          y += 4;
         }
       }
     }
@@ -712,8 +728,8 @@ export default function ProductionFiles() {
                       <div className="flex gap-1.5 flex-wrap">{MATERIAL_TYPES.map(t => <button key={t} onClick={() => setMat(i, 'type', t)} className={chipCls(x.type === t)} style={x.type === t ? { background: NAVY } : {}}>{t}</button>)}</div>
                       <button onClick={() => delMat(i)} className="text-red-500 p-1" aria-label="Sil"><Trash2 size={14} /></button>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-[170px_1fr] gap-3">
-                      <ImagePicker images={imgsOf(x)} busy={uploading === 'm' + i} onAdd={(fl) => addImages('materials', i, fl)} onRemove={(k) => delImage('materials', i, k)} />
+                    <div className="grid grid-cols-1 sm:grid-cols-1 gap-3">
+                      <ImagePicker items={imgItems(x)} busy={uploading === 'm' + i} onAdd={(fl) => addImages('materials', i, fl)} onRemove={(k) => delImage('materials', i, k)} onCaption={(k, v) => capImage('materials', i, k, v)} />
                       <div className="space-y-2">
                         <input className={inputCls} value={x.title} onChange={e => setMat(i, 'title', e.target.value)} placeholder="Ad (örn. 4 delikli düğme)" />
                         <input className={inputCls} value={x.detail} onChange={e => setMat(i, 'detail', e.target.value)} placeholder="Detay (renk, ölçü, kod)" />
@@ -739,8 +755,8 @@ export default function ProductionFiles() {
                       </div>
                       <button onClick={() => delPl(i)} className="text-red-500 p-1" aria-label="Sil"><Trash2 size={14} /></button>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-[170px_1fr] gap-3">
-                      <ImagePicker images={imgsOf(p)} busy={uploading === 'p' + i} onAdd={(fl) => addImages('placements', i, fl)} onRemove={(k) => delImage('placements', i, k)} />
+                    <div className="grid grid-cols-1 sm:grid-cols-1 gap-3">
+                      <ImagePicker items={imgItems(p)} busy={uploading === 'p' + i} onAdd={(fl) => addImages('placements', i, fl)} onRemove={(k) => delImage('placements', i, k)} onCaption={(k, v) => capImage('placements', i, k, v)} />
                       <div className="space-y-2">
                         <input className={inputCls} value={p.title} onChange={e => setPl(i, 'title', e.target.value)} placeholder="Başlık (örn. Ön göğüs logo)" />
                         <input className={inputCls} value={p.position} onChange={e => setPl(i, 'position', e.target.value)} placeholder="Pozisyon (örn. Sol göğüs, omuz dikişinden 12 cm aşağı)" />
