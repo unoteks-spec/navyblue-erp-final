@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase, uploadModelImage } from '../api/orderService';
-import { Plus, Trash2, Save, X, Search, Loader2, Shirt, Pencil, UploadCloud, Image as ImageIcon, FileText, Download } from 'lucide-react';
+import { Plus, Trash2, Save, X, Search, Loader2, Shirt, Pencil, Copy, UploadCloud, Image as ImageIcon, FileText, Download } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -427,6 +427,19 @@ export default function Collections({ onOpenProduction }) {
     setError('');
   };
 
+  // Modeli kopyala: yeni kayıt olarak açılır (kaydedene kadar veritabanına yazılmaz)
+  const openCopy = (m) => {
+    setActiveMat(null);
+    setForm({
+      id: null, season: m.season || '', collection: m.collection || '', customer: m.customer || '',
+      model_name: (m.model_name || '') + ' (Kopya)',
+      model_image: m.model_image || '', stage: 'tasarim', target_price: m.target_price ?? '', est_cost: m.est_cost ?? '',
+      currency: m.currency || 'USD', size_chart_id: m.size_chart_id || '', notes: m.notes || '',
+      samples: [], production_file_id: '', materials: JSON.parse(JSON.stringify(arr(m.materials))),
+    });
+    setError('');
+  };
+
   const upload = async (file, onDone, key) => {
     if (!file) return;
     setUploading(key);
@@ -674,6 +687,7 @@ export default function Collections({ onOpenProduction }) {
                     </button>
                   )}
                   {m.stage !== 'onay' && m.stage !== 'uretim' && m.stage !== 'iptal' && <button onClick={() => setStage(m, 'onay')} className={chipCls(false)}>Onaylandı</button>}
+                  <button onClick={() => openCopy(m)} className="p-2 rounded-lg border border-[#d9dfeb] text-[#374151] hover:bg-[#f3f5fa]" aria-label="Kopyala" title="Kopyala"><Copy size={14} /></button>
                   <button onClick={() => openEdit(m)} className="p-2 rounded-lg border border-[#d9dfeb] text-[#374151] hover:bg-[#f3f5fa]" aria-label="Düzenle"><Pencil size={14} /></button>
                   <button onClick={() => remove(m)} className="p-2 rounded-lg border border-[#d9dfeb] text-red-500 hover:bg-red-50" aria-label="Sil"><Trash2 size={14} /></button>
                 </div>
