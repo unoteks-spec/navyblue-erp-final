@@ -11,7 +11,7 @@ const GRAY_TEXT = [31, 41, 55];
 const GRAY_LIGHT = [138, 147, 166];
 const LINE = [217, 223, 235];
 
-const PLACEMENT_TYPES = ['Baskı', 'Nakış', 'Etiket', 'Aplike', 'Diğer'];
+const PLACEMENT_TYPES = ['Baskı', 'Nakış', 'Patch', 'Etiket', 'Karton Etiket', 'Yıkama Talimatı', 'Aplike', 'Diğer'];
 const STATUSES = [
   { key: 'taslak', label: 'Taslak', color: '#8a93a6' },
   { key: 'hazir', label: 'Hazır', color: '#2b4a8b' },
@@ -78,14 +78,44 @@ const drawImageFit = (doc, img, x, y, w, h) => {
   doc.addImage(img.dataUrl, 'JPEG', x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
 };
 
+const imgsOf = (x) => (Array.isArray(x?.images) && x.images.length ? x.images : (x?.image ? [x.image] : []));
+
+// Birden fazla resmi yan yana (en fazla 4) çizer
+const drawImagesRow = (doc, imgs, x, y, totalW, h) => {
+  const list = imgs.filter(Boolean).slice(0, 4);
+  if (!list.length) { drawImageFit(doc, null, x, y, Math.min(totalW, 80), h); return; }
+  const gap = 3, w = (totalW - gap * (list.length - 1)) / list.length;
+  list.forEach((im, i) => drawImageFit(doc, im, x + i * (w + gap), y, w, h));
+};
+const loadMany = async (urls) => (await Promise.all(urls.map(loadImageForPdf))).filter(Boolean);
+
+// Çoklu resim seçici (ekranda)
+const ImagePicker = ({ images, busy, onAdd, onRemove }) => (
+  <div className="space-y-2">
+    <div className="grid grid-cols-2 gap-1.5">
+      {images.map((u, k) => (
+        <div key={k} className="relative h-16 rounded-lg border border-[#e6eaf2] bg-[#f3f5fa] overflow-hidden">
+          <img src={u} className="w-full h-full object-contain" alt="" />
+          <button type="button" onClick={() => onRemove(k)} className="absolute top-0.5 right-0.5 bg-white/90 rounded-full p-0.5 text-red-500" aria-label="Resmi kaldır"><X size={11} /></button>
+        </div>
+      ))}
+      {images.length === 0 && <div className="col-span-2 h-16 rounded-lg border border-[#e6eaf2] bg-[#f3f5fa] flex items-center justify-center"><ImageIcon size={16} className="text-[#aab2c3]" /></div>}
+    </div>
+    <label className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border bg-[#f3f5fa] text-[#374151] border-[#d9dfeb] hover:border-[#aab2c3] cursor-pointer flex items-center justify-center gap-1 w-full">
+      {busy ? <Loader2 size={12} className="animate-spin" /> : <UploadCloud size={12} />} Resim Ekle
+      <input type="file" accept="image/*" multiple className="hidden" onChange={e => { onAdd(e.target.files); e.target.value = ''; }} />
+    </label>
+  </div>
+);
+
 const emptyForm = () => ({
   id: null, order_id: '', customer: '', article: '', color: '', model: '', model_image: '',
   fason_name: '', due: '', placements: [], sewingText: '', packingText: '', general_notes: '',
   size_chart_id: '', collection_id: '', status: 'taslak', materials: [],
 });
-const MATERIAL_TYPES = ['Kumaş', 'Garni', 'Düğme', 'Fermuar', 'Lastik', 'Etiket', 'Diğer'];
-const emptyMaterial = () => ({ id: Math.random().toString(36).slice(2, 10), type: 'Kumaş', title: '', detail: '', note: '', image: '' });
-const emptyPlacement = () => ({ type: 'Baskı', title: '', position: '', size: '', note: '', image: '' });
+const MATERIAL_TYPES = ['Kumaş', 'Garni', 'Düğme', 'Fermuar', 'Lastik', 'Poşet', 'Koli', 'Diğer'];
+const emptyMaterial = () => ({ id: Math.random().toString(36).slice(2, 10), type: 'Kumaş', title: '', detail: '', note: '', images: [] });
+const emptyPlacement = () => ({ type: 'Baskı', title: '', position: '', size: '', note: '', images: [] });
 
 export default function ProductionFiles() {
   const [files, setFiles] = useState([]);
@@ -164,10 +194,10 @@ export default function ProductionFiles() {
     setForm({
       id: f.id, order_id: f.order_id || '', customer: f.customer || '', article: f.article || '', color: f.color || '', model: f.model || '',
       model_image: f.model_image || '', fason_name: f.fason_name || '', due: f.due || '',
-      placements: arr(f.placements).map(p => ({ ...emptyPlacement(), ...p })),
+      placements: arr(f.placements).map(p => ({ ...emptyPlacement(), ...p, images: imgsOf(p) })),
       sewingText: arr(f.sewing_steps).join('\n'), packingText: arr(f.packing_steps).join('\n'),
       general_notes: f.general_notes || '', size_chart_id: f.size_chart_id || '', collection_id: f.collection_id || '', status: f.status || 'taslak',
-      materials: arr(f.materials),
+      materials: arr(f.materials).map(x => ({ ...x, images: imgsOf(x) })),
     });
     setManual(!f.order_id);
     setPickCustomer(orderMap[String(f.order_id)]?.customer || '');
@@ -214,6 +244,20 @@ export default function ProductionFiles() {
   const setMat = (i, k, v) => setForm(f => ({ ...f, materials: f.materials.map((x, idx) => idx === i ? { ...x, [k]: v } : x) }));
   const delMat = (i) => setForm(f => ({ ...f, materials: f.materials.filter((_, idx) => idx !== i) }));
 
+  const addImages = async (listKey, i, fileList) => {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    setUploading(listKey[0] + i);
+    for (const f of files) {
+      try {
+        const url = await uploadModelImage(f);
+        setForm(fm => ({ ...fm, [listKey]: fm[listKey].map((x, idx) => idx === i ? { ...x, images: [...imgsOf(x), url], image: '' } : x) }));
+      } catch (e) { setError('Resim yüklenemedi.'); }
+    }
+    setUploading('');
+  };
+  const delImage = (listKey, i, k) => setForm(fm => ({ ...fm, [listKey]: fm[listKey].map((x, idx) => idx === i ? { ...x, images: imgsOf(x).filter((_, j) => j !== k), image: '' } : x) }));
+
   const lines = (t) => String(t || '').split('\n').map(s => s.trim()).filter(Boolean);
 
   const save = async () => {
@@ -227,8 +271,8 @@ export default function ProductionFiles() {
       color: form.color.trim() || null, model: form.model.trim() || null,
       model_image: form.model_image || null,
       fason_name: form.fason_name.trim() || null, due: form.due || null,
-      placements: form.placements.filter(p => p.title || p.position || p.image || p.note),
-      materials: form.materials.filter(x => x.title || x.detail || x.note || x.image),
+      placements: form.placements.filter(p => p.title || p.position || imgsOf(p).length || p.note),
+      materials: form.materials.filter(x => x.title || x.detail || x.note || imgsOf(x).length),
       sewing_steps: lines(form.sewingText), packing_steps: lines(form.packingText),
       general_notes: form.general_notes.trim() || null,
       size_chart_id: form.size_chart_id ? String(form.size_chart_id) : null,
@@ -362,7 +406,8 @@ export default function ProductionFiles() {
     if (mats.length) {
       ensure(30);
       section('Malzemeler / Garniler / Aksesuarlar');
-      const matImgs = await Promise.all(mats.map(m => loadImageForPdf(m.image)));
+      const matImgs = await Promise.all(mats.map(m => loadMany(imgsOf(m).slice(0, 3))));
+      const maxN = Math.max(1, ...matImgs.map(a => a.length));
       autoTable(doc, {
         startY: y,
         head: [['Tur', 'Ad', 'Detay', 'Not', '']],
@@ -370,16 +415,18 @@ export default function ProductionFiles() {
         theme: 'grid',
         styles: { font: 'Helvetica', fontSize: 9, textColor: GRAY_TEXT, lineColor: LINE, lineWidth: 0.2, cellPadding: 2.5, minCellHeight: 14, valign: 'middle' },
         headStyles: { fillColor: [243, 245, 250], textColor: GRAY_LIGHT, fontSize: 7.5, fontStyle: 'bold' },
-        columnStyles: { 0: { cellWidth: 24, fontStyle: 'bold' }, 4: { cellWidth: 16 } },
+        columnStyles: { 0: { cellWidth: 24, fontStyle: 'bold' }, 4: { cellWidth: 14 * maxN + 2 } },
         margin: { left: 14, right: 14 },
         didDrawCell: (data) => {
           if (data.section === 'body' && data.column.index === 4) {
-            const im = matImgs[data.row.index];
-            if (im) {
-              const r = Math.min((data.cell.width - 2) / im.w, (data.cell.height - 2) / im.h);
+            const list = matImgs[data.row.index] || [];
+            if (!list.length) return;
+            const w = (data.cell.width - 2) / list.length;
+            list.forEach((im, k) => {
+              const r = Math.min((w - 1) / im.w, (data.cell.height - 2) / im.h);
               const iw = im.w * r, ih = im.h * r;
-              doc.addImage(im.dataUrl, 'JPEG', data.cell.x + (data.cell.width - iw) / 2, data.cell.y + (data.cell.height - ih) / 2, iw, ih);
-            }
+              doc.addImage(im.dataUrl, 'JPEG', data.cell.x + 1 + k * w + (w - iw) / 2, data.cell.y + (data.cell.height - ih) / 2, iw, ih);
+            });
           }
         },
       });
@@ -393,22 +440,35 @@ export default function ProductionFiles() {
       doc.setFont('Helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(...NAVY_RGB);
       doc.text('Baski / Nakis / Etiket Yerlesimleri', 14, y); y += 8;
       for (const p of pls) {
-        ensure(78);
+        const pimgs = await loadMany(imgsOf(p));
+        const multi = pimgs.length > 1;
+        ensure(multi ? 96 : 78);
         doc.setFillColor(...NAVY_RGB); doc.rect(14, y, 182, 7, 'F');
         doc.setFont('Helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(255, 255, 255);
         doc.text(`${trClean(p.type).toUpperCase()}  -  ${trClean(p.title).toUpperCase()}`, 17, y + 4.8);
         y += 9;
-        const pimg = await loadImageForPdf(p.image);
-        drawImageFit(doc, pimg, 14, y, 80, 62);
-        let ty = y + 5;
-        [['POZISYON', p.position], ['OLCU', p.size], ['NOT', p.note]].forEach(([l, val]) => {
-          if (!val) return;
-          doc.setFont('Helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(...GRAY_LIGHT); doc.text(l, 100, ty); ty += 4;
-          doc.setFont('Helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...GRAY_TEXT);
-          const wrapped = doc.splitTextToSize(trClean(val), 94);
-          doc.text(wrapped, 100, ty); ty += wrapped.length * 4.6 + 3;
-        });
-        y += 62 + 8;
+        const fields = [['POZISYON', p.position], ['OLCU', p.size], ['NOT', p.note]].filter(([, val]) => val);
+        if (!multi) {
+          drawImageFit(doc, pimgs[0] || null, 14, y, 80, 62);
+          let ty = y + 5;
+          fields.forEach(([l, val]) => {
+            doc.setFont('Helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(...GRAY_LIGHT); doc.text(l, 100, ty); ty += 4;
+            doc.setFont('Helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...GRAY_TEXT);
+            const wrapped = doc.splitTextToSize(trClean(val), 94);
+            doc.text(wrapped, 100, ty); ty += wrapped.length * 4.6 + 3;
+          });
+          y += 62 + 8;
+        } else {
+          drawImagesRow(doc, pimgs, 14, y, 182, 56);
+          let ty = y + 56 + 6;
+          fields.forEach(([l, val]) => {
+            const wrapped = doc.splitTextToSize(trClean(val), 150);
+            doc.setFont('Helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(...GRAY_LIGHT); doc.text(l, 14, ty);
+            doc.setFont('Helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...GRAY_TEXT);
+            doc.text(wrapped, 40, ty); ty += wrapped.length * 4.6 + 3;
+          });
+          y = ty + 6;
+        }
       }
     }
 
@@ -652,16 +712,8 @@ export default function ProductionFiles() {
                       <div className="flex gap-1.5 flex-wrap">{MATERIAL_TYPES.map(t => <button key={t} onClick={() => setMat(i, 'type', t)} className={chipCls(x.type === t)} style={x.type === t ? { background: NAVY } : {}}>{t}</button>)}</div>
                       <button onClick={() => delMat(i)} className="text-red-500 p-1" aria-label="Sil"><Trash2 size={14} /></button>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-[110px_1fr] gap-3">
-                      <div className="space-y-2">
-                        <div className="w-full h-20 rounded-lg border border-[#e6eaf2] bg-[#f3f5fa] flex items-center justify-center overflow-hidden">
-                          {x.image ? <img src={x.image} className="w-full h-full object-contain" alt="" /> : <ImageIcon size={16} className="text-[#aab2c3]" />}
-                        </div>
-                        <label className={chipCls(false) + ' cursor-pointer flex items-center justify-center gap-1 w-full'}>
-                          {uploading === 'm' + i ? <Loader2 size={12} className="animate-spin" /> : <UploadCloud size={12} />} Resim
-                          <input type="file" accept="image/*" className="hidden" onChange={e => upload(e.target.files[0], u => setMat(i, 'image', u), 'm' + i)} />
-                        </label>
-                      </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-[170px_1fr] gap-3">
+                      <ImagePicker images={imgsOf(x)} busy={uploading === 'm' + i} onAdd={(fl) => addImages('materials', i, fl)} onRemove={(k) => delImage('materials', i, k)} />
                       <div className="space-y-2">
                         <input className={inputCls} value={x.title} onChange={e => setMat(i, 'title', e.target.value)} placeholder="Ad (örn. 4 delikli düğme)" />
                         <input className={inputCls} value={x.detail} onChange={e => setMat(i, 'detail', e.target.value)} placeholder="Detay (renk, ölçü, kod)" />
@@ -687,16 +739,8 @@ export default function ProductionFiles() {
                       </div>
                       <button onClick={() => delPl(i)} className="text-red-500 p-1" aria-label="Sil"><Trash2 size={14} /></button>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-[110px_1fr] gap-3">
-                      <div className="space-y-2">
-                        <div className="w-full h-24 rounded-lg border border-[#e6eaf2] bg-[#f3f5fa] flex items-center justify-center overflow-hidden">
-                          {p.image ? <img src={p.image} className="w-full h-full object-contain" alt="" /> : <ImageIcon size={16} className="text-[#aab2c3]" />}
-                        </div>
-                        <label className={chipCls(false) + ' cursor-pointer flex items-center justify-center gap-1 w-full'}>
-                          {uploading === 'p' + i ? <Loader2 size={12} className="animate-spin" /> : <UploadCloud size={12} />} Resim
-                          <input type="file" accept="image/*" className="hidden" onChange={e => upload(e.target.files[0], u => setPl(i, 'image', u), 'p' + i)} />
-                        </label>
-                      </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-[170px_1fr] gap-3">
+                      <ImagePicker images={imgsOf(p)} busy={uploading === 'p' + i} onAdd={(fl) => addImages('placements', i, fl)} onRemove={(k) => delImage('placements', i, k)} />
                       <div className="space-y-2">
                         <input className={inputCls} value={p.title} onChange={e => setPl(i, 'title', e.target.value)} placeholder="Başlık (örn. Ön göğüs logo)" />
                         <input className={inputCls} value={p.position} onChange={e => setPl(i, 'position', e.target.value)} placeholder="Pozisyon (örn. Sol göğüs, omuz dikişinden 12 cm aşağı)" />
