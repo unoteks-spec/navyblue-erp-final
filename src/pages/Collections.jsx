@@ -83,6 +83,7 @@ const drawImageFit = (doc, img, x, y, w, h) => {
   doc.addImage(img.dataUrl, 'JPEG', x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
 };
 
+const labelOf = (x) => (x.type === 'Diğer' && x.typeLabel ? x.typeLabel : x.type);
 const sortByType = (list, order) => [...list].sort((a, b) => {
   const ia = order.indexOf(a.type), ib = order.indexOf(b.type);
   return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
@@ -202,7 +203,7 @@ const buildCollectionPdf = async (m, chart, showCost) => {
       autoTable(doc, {
         startY: y,
         head: [['Tur', 'Ad', 'Detay', 'Not']],
-        body: buf.map(x => [trClean(x.type).toUpperCase(), trClean(x.title), trClean(x.detail), trClean(x.note)]),
+        body: buf.map(x => [trClean(labelOf(x)).toUpperCase(), trClean(x.title), trClean(x.detail), trClean(x.note)]),
         theme: 'grid',
         styles: { font: 'Helvetica', fontSize: 9, textColor: GRAY_TEXT, lineColor: LINE, lineWidth: 0.2, cellPadding: 2.5, valign: 'middle' },
         headStyles: { fillColor: [243, 245, 250], textColor: GRAY_LIGHT, fontSize: 7.5, fontStyle: 'bold' },
@@ -220,7 +221,7 @@ const buildCollectionPdf = async (m, chart, showCost) => {
       if (items.length === 1) {
         if (items[0].caption) fields.push(['ACIKLAMA', items[0].caption]);
         ensure(66);
-        band(`${x.type}`);
+        band(`${labelOf(x)}`);
         drawImageFit(doc, items[0].img, 14, y, 50, 50);
         let ty = y + 5;
         fields.forEach(([l, val]) => {
@@ -232,7 +233,7 @@ const buildCollectionPdf = async (m, chart, showCost) => {
         y += Math.max(50, ty - y) + 6;
       } else {
         ensure(66);
-        band(`${x.type}`);
+        band(`${labelOf(x)}`);
         let ty = y + 2;
         fields.forEach(([l, val]) => {
           const wrapped = doc.splitTextToSize(trClean(val), 150);
@@ -257,7 +258,7 @@ const buildCollectionPdf = async (m, chart, showCost) => {
     for (const p of placed) {
       const items = await loadItems(p);
       ensure(items.length > 1 ? 80 : 78);
-      band(`${p.type}  -  ${p.title || ''}`);
+      band(`${labelOf(p)}  -  ${p.title || ''}`);
       const fields = [['DETAY', p.detail], ['POZISYON', p.position], ['OLCU', p.size], ['NOT', p.note]];
       if (items.length === 0) {
         let ty = y + 2;
@@ -440,6 +441,7 @@ export default function Collections({ onOpenProduction }) {
     if (!form.materials.some(x => x.type === t)) setForm(f => ({ ...f, materials: [...f.materials, { ...emptyMaterial(), type: t }] }));
     setActiveMat(t);
   };
+  const addOtherMat = () => setForm(f => ({ ...f, materials: [...f.materials, { ...emptyMaterial(), type: 'Diğer' }] }));
   const removeMat = (i) => {
     const x = form.materials[i];
     const filled = x.title || x.detail || x.note || x.position || imgItems(x).length;
@@ -766,7 +768,7 @@ export default function Collections({ onOpenProduction }) {
                   return (
                     <div key={x.id || i} className="border border-[#14213d] rounded-xl p-3 space-y-3">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-black text-[#0b0f1a] uppercase tracking-widest">{x.type}</span>
+                        <span className="text-[11px] font-black text-[#0b0f1a] uppercase tracking-widest">{labelOf(x)}</span>
                         <div className="flex items-center gap-2">
                           {savedMsg && <span className="text-[10px] font-black text-[#34a853] uppercase tracking-widest">{savedMsg}</span>}
                           <button onClick={() => persist(false)} disabled={saving} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-white disabled:opacity-50" style={{ background: NAVY }}>
@@ -775,6 +777,12 @@ export default function Collections({ onOpenProduction }) {
                           <button onClick={() => removeMat(i)} className="text-red-500 p-1" aria-label="Bölümü sil"><Trash2 size={14} /></button>
                         </div>
                       </div>
+                      {x.type === 'Diğer' && (
+                        <div className="flex gap-2">
+                          <input className={inputCls} value={x.typeLabel || ''} onChange={e => setMat(i, 'typeLabel', e.target.value)} placeholder="Bu kalemin adı (örn. Poşet etiketi, Askı, Kordon, Hangtag)" />
+                          <button onClick={addOtherMat} className="px-3 shrink-0 rounded-lg text-[10px] font-black uppercase tracking-widest border bg-[#f3f5fa] text-[#374151] border-[#d9dfeb] hover:border-[#aab2c3]">+ Yeni Diğer</button>
+                        </div>
+                      )}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <input className={inputCls} value={x.title} onChange={e => setMat(i, 'title', e.target.value)} placeholder={isPl ? 'Başlık (örn. Ön göğüs logo)' : 'Ad (örn. 4 delikli düğme)'} />
                         <input className={inputCls} value={x.detail} onChange={e => setMat(i, 'detail', e.target.value)} placeholder="Detay (renk, ölçü, içerik, kod)" />
