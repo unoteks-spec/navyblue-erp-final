@@ -193,25 +193,61 @@ const buildCollectionPdf = async (m, chart, showCost) => {
   if (plain.length) {
     ensure(30);
     section('Kumas / Garni / Aksesuar');
-    autoTable(doc, {
-      startY: y,
-      head: [['Tur', 'Ad', 'Detay', 'Not']],
-      body: plain.map(x => [trClean(x.type).toUpperCase(), trClean(x.title), trClean(x.detail), trClean(x.note)]),
-      theme: 'grid',
-      styles: { font: 'Helvetica', fontSize: 9, textColor: GRAY_TEXT, lineColor: LINE, lineWidth: 0.2, cellPadding: 2.5, valign: 'middle' },
-      headStyles: { fillColor: [243, 245, 250], textColor: GRAY_LIGHT, fontSize: 7.5, fontStyle: 'bold' },
-      columnStyles: { 0: { cellWidth: 30, fontStyle: 'bold' } },
-      margin: { left: 14, right: 14 },
-    });
-    y = doc.lastAutoTable.finalY + 8;
-    for (const x of plain) {
+
+  const renderMaterials = async (list) => {
+    let buf = [];
+    const flush = () => {
+      if (!buf.length) return;
+      ensure(24);
+      autoTable(doc, {
+        startY: y,
+        head: [['Tur', 'Ad', 'Detay', 'Not']],
+        body: buf.map(x => [trClean(x.type).toUpperCase(), trClean(x.title), trClean(x.detail), trClean(x.note)]),
+        theme: 'grid',
+        styles: { font: 'Helvetica', fontSize: 9, textColor: GRAY_TEXT, lineColor: LINE, lineWidth: 0.2, cellPadding: 2.5, valign: 'middle' },
+        headStyles: { fillColor: [243, 245, 250], textColor: GRAY_LIGHT, fontSize: 7.5, fontStyle: 'bold' },
+        columnStyles: { 0: { cellWidth: 30, fontStyle: 'bold' } },
+        margin: { left: 14, right: 14 },
+      });
+      y = doc.lastAutoTable.finalY + 6;
+      buf = [];
+    };
+    for (const x of list) {
       const items = await loadItems(x);
-      if (!items.length) continue;
-      ensure(56);
-      band(`${x.type}  -  ${x.title || ''}`);
-      drawCards(items, 40);
-      y += 2;
+      if (!items.length) { buf.push(x); continue; }   // resmi yoksa liste (tablo) halinde
+      flush();
+      const fields = [['AD', x.title], ['DETAY', x.detail], ['NOT', x.note]].filter(([, val]) => val);
+      if (items.length === 1) {
+        if (items[0].caption) fields.push(['ACIKLAMA', items[0].caption]);
+        ensure(66);
+        band(`${x.type}`);
+        drawImageFit(doc, items[0].img, 14, y, 50, 50);
+        let ty = y + 5;
+        fields.forEach(([l, val]) => {
+          doc.setFont('Helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(...GRAY_LIGHT); doc.text(l, 70, ty); ty += 4;
+          doc.setFont('Helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...GRAY_TEXT);
+          const wrapped = doc.splitTextToSize(trClean(val), 124);
+          doc.text(wrapped, 70, ty); ty += wrapped.length * 4.6 + 3;
+        });
+        y += Math.max(50, ty - y) + 6;
+      } else {
+        ensure(66);
+        band(`${x.type}`);
+        let ty = y + 2;
+        fields.forEach(([l, val]) => {
+          const wrapped = doc.splitTextToSize(trClean(val), 150);
+          doc.setFont('Helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(...GRAY_LIGHT); doc.text(l, 14, ty);
+          doc.setFont('Helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...GRAY_TEXT);
+          doc.text(wrapped, 40, ty); ty += wrapped.length * 4.6 + 3;
+        });
+        y = ty + 3;
+        drawCards(items, 40);
+        y += 2;
+      }
     }
+    flush();
+  };
+    await renderMaterials(plain);
   }
 
   if (placed.length) {
@@ -223,7 +259,16 @@ const buildCollectionPdf = async (m, chart, showCost) => {
       ensure(items.length > 1 ? 80 : 78);
       band(`${p.type}  -  ${p.title || ''}`);
       const fields = [['DETAY', p.detail], ['POZISYON', p.position], ['OLCU', p.size], ['NOT', p.note]];
-      if (items.length <= 1) {
+      if (items.length === 0) {
+        let ty = y + 2;
+        fields.filter(([, v]) => v).forEach(([l, val]) => {
+          const wrapped = doc.splitTextToSize(trClean(val), 150);
+          doc.setFont('Helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(...GRAY_LIGHT); doc.text(l, 14, ty);
+          doc.setFont('Helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...GRAY_TEXT);
+          doc.text(wrapped, 40, ty); ty += wrapped.length * 4.6 + 3;
+        });
+        y = ty + 6;
+      } else if (items.length === 1) {
         if (items[0]?.caption) fields.push(['ACIKLAMA', items[0].caption]);
         drawImageFit(doc, items[0]?.img || null, 14, y, 80, 62);
         let ty = y + 5;
