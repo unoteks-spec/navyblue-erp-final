@@ -722,7 +722,7 @@ export default function ProductionFiles() {
       )}
 
       {form && (
-        <div className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-100 bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl w-full max-w-3xl my-6 border border-[#e6eaf2]">
             <div className="flex items-center justify-between p-5 border-b border-[#e6eaf2]">
               <h2 className="font-black text-[#0b0f1a] uppercase tracking-tighter text-lg">{form.id ? 'Üretim Dosyasını Düzenle' : 'Yeni Üretim Dosyası'}</h2>

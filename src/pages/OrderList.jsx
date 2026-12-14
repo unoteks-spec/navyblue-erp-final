@@ -527,7 +527,7 @@ export default function OrderList({ onEditOrder }) {
 
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div onClick={() => setSelectedOrderDetail(order)} className="flex items-start gap-4 flex-1 cursor-pointer hover:opacity-80">
-                  <div className={`w-14 h-14 rounded-xl flex items-center justify-center overflow-hidden shrink-0 text-white`} style={{ background: isCut ? '#14213d' : NAVY }}>
+                  <div className={`w-24 h-24 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center overflow-hidden shrink-0 text-white`} style={{ background: isCut ? '#14213d' : NAVY }}>
                     {order.model_image ? <img src={order.model_image} className="w-full h-full object-cover" /> : <Hash size={20} />}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -560,7 +560,7 @@ export default function OrderList({ onEditOrder }) {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0 lg:w-62 lg:justify-end">
+                <div className="flex items-center gap-2 shrink-0 lg:w-[248px] lg:justify-end">
                   <button onClick={() => setPreparingOrder(order)} className="w-28 text-center text-white px-4 py-2.5 rounded-xl font-black text-[9px] uppercase hover:opacity-90 transition-opacity" style={{ background: NAVY }}>Kesim Emri</button>
                   <button onClick={() => handleOpenCuttingResult(order)} className={`w-32 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-black text-[9px] uppercase border tracking-tighter transition-all ${isCut ? 'bg-[#34a853] text-white border-[#34a853] hover:bg-[#2e8b57]' : 'bg-[#2b4a8b] text-white border-[#2b4a8b] hover:bg-[#2b4a8b]'}`}>
                     {isCut ? <CheckCircle size={14} /> : <Scissors size={14} />} {isCut ? 'Kesildi' : 'Sonuç Gir'}

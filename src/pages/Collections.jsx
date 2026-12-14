@@ -644,7 +644,7 @@ export default function Collections({ onOpenProduction }) {
             const lss = ls ? sampleStatusOf(ls.status) : null;
             return (
               <div key={m.id} className="bg-white border border-[#e6eaf2] rounded-2xl p-4 flex flex-col md:flex-row md:items-center gap-4">
-                <div className="w-16 h-20 rounded-xl border border-[#e6eaf2] bg-[#f3f5fa] flex items-center justify-center overflow-hidden shrink-0">
+                <div className="w-full h-64 md:w-16 md:h-20 rounded-xl border border-[#e6eaf2] bg-[#f3f5fa] flex items-center justify-center overflow-hidden shrink-0">
                   {m.model_image ? <img src={m.model_image} className="w-full h-full object-contain" alt="" /> : <ImageIcon size={18} className="text-[#aab2c3]" />}
                 </div>
                 <div className="flex-1 min-w-0">
