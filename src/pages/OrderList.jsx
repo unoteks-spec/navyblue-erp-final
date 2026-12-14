@@ -527,8 +527,8 @@ export default function OrderList({ onEditOrder }) {
 
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div onClick={() => setSelectedOrderDetail(order)} className="flex items-start gap-4 flex-1 cursor-pointer hover:opacity-80">
-                  <div className={`w-24 h-24 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center overflow-hidden shrink-0 text-white`} style={{ background: isCut ? '#14213d' : NAVY }}>
-                    {order.model_image ? <img src={order.model_image} className="w-full h-full object-cover" /> : <Hash size={20} />}
+                  <div className={`w-24 h-24 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center overflow-hidden shrink-0 ${order.model_image ? 'bg-white border border-[#e6eaf2]' : 'text-white'}`} style={order.model_image ? undefined : { background: isCut ? '#14213d' : NAVY }}>
+                    {order.model_image ? <img src={order.model_image} className="w-full h-full object-contain" alt="" /> : <Hash size={20} />}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap mb-2">
@@ -629,7 +629,7 @@ export default function OrderList({ onEditOrder }) {
                       ))}
                     </div>
                   </div>
-                  <div className="order-first sm:order-last mx-auto sm:mx-0 w-44 h-56 sm:w-32 sm:h-40 bg-[#f3f5fa] rounded-xl border border-[#e6eaf2] overflow-hidden shrink-0 flex items-center justify-center">
+                  <div className="order-first sm:order-last mx-auto sm:mx-0 w-44 h-56 sm:w-32 sm:h-40 bg-white rounded-xl border border-[#e6eaf2] overflow-hidden shrink-0 flex items-center justify-center">
                     {od.model_image
                       ? <img src={od.model_image} className="w-full h-full object-contain" alt="model"/>
                       : <Hash size={28} className="text-[#d9dfeb]"/>}

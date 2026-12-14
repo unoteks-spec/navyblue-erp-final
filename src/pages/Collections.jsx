@@ -103,7 +103,7 @@ const ImagePicker = ({ items, busy, onAdd, onRemove, onCaption }) => (
     {items.length === 0 && <div className="h-16 rounded-lg border border-[#e6eaf2] bg-[#f3f5fa] flex items-center justify-center"><ImageIcon size={16} className="text-[#aab2c3]" /></div>}
     {items.map((it, k) => (
       <div key={k} className="flex items-start gap-2">
-        <div className="relative w-20 h-20 shrink-0 rounded-lg border border-[#e6eaf2] bg-[#f3f5fa] overflow-hidden">
+        <div className="relative w-20 h-20 shrink-0 rounded-lg border border-[#e6eaf2] bg-white overflow-hidden">
           <img src={it.url} className="w-full h-full object-contain" alt="" />
           <button type="button" onClick={() => onRemove(k)} className="absolute top-0.5 right-0.5 bg-white/90 rounded-full p-0.5 text-red-500" aria-label="Resmi kaldır"><X size={11} /></button>
         </div>
@@ -645,7 +645,7 @@ export default function Collections({ onOpenProduction }) {
             return (
               <div key={m.id} className="min-w-0 bg-white border border-[#e6eaf2] rounded-2xl p-4 flex flex-col md:flex-row md:items-center gap-4">
                 <div className="flex items-start md:items-center gap-3 flex-1 min-w-0">
-                <div className="w-24 h-24 md:w-16 md:h-20 rounded-xl border border-[#e6eaf2] bg-[#f3f5fa] flex items-center justify-center overflow-hidden shrink-0">
+                <div className="w-24 h-24 md:w-16 md:h-20 rounded-xl border border-[#e6eaf2] bg-white flex items-center justify-center overflow-hidden shrink-0">
                   {m.model_image ? <img src={m.model_image} className="w-full h-full object-contain" alt="" /> : <ImageIcon size={18} className="text-[#aab2c3]" />}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -700,7 +700,7 @@ export default function Collections({ onOpenProduction }) {
       )}
 
       {form && (
-        <div className="fixed inset-0 z-100 bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl w-full max-w-3xl my-6 border border-[#e6eaf2]">
             <div className="flex items-center justify-between p-5 border-b border-[#e6eaf2]">
               <h2 className="font-black text-[#0b0f1a] uppercase tracking-tighter text-lg">{form.id ? 'Modeli Düzenle' : 'Yeni Koleksiyon Modeli'}</h2>
@@ -710,7 +710,7 @@ export default function Collections({ onOpenProduction }) {
             <div className="p-5 space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-[110px_1fr] gap-4">
                 <div className="space-y-2">
-                  <div className="w-full h-32 rounded-xl border border-[#e6eaf2] bg-[#f3f5fa] flex items-center justify-center overflow-hidden">
+                  <div className="w-full h-32 rounded-xl border border-[#e6eaf2] bg-white flex items-center justify-center overflow-hidden">
                     {form.model_image ? <img src={form.model_image} className="w-full h-full object-contain" alt="" /> : <ImageIcon size={20} className="text-[#aab2c3]" />}
                   </div>
                   <label className={chipCls(false) + ' cursor-pointer flex items-center justify-center gap-1 w-full'}>
@@ -750,11 +750,11 @@ export default function Collections({ onOpenProduction }) {
 
               <div className="border border-[#e6eaf2] rounded-xl p-4 space-y-3">
                 <span className={labelCls}>Fiyat / Maliyet Notları</span>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   <div className="space-y-1"><span className={labelCls}>Hedef / teklif fiyatı</span><input type="number" step="any" min="0" className={inputCls} value={form.target_price} onChange={e => setF('target_price', e.target.value)} /></div>
                   <div className="space-y-1"><span className={labelCls}>Tahmini maliyet</span><input type="number" step="any" min="0" className={inputCls} value={form.est_cost} onChange={e => setF('est_cost', e.target.value)} /></div>
-                  <div className="space-y-1"><span className={labelCls}>Para birimi</span>
-                    <div className="flex gap-1.5">{CURRENCIES.map(c => <button key={c} onClick={() => setF('currency', c)} className={chipCls(form.currency === c)} style={form.currency === c ? { background: NAVY } : {}}>{c}</button>)}</div>
+                  <div className="space-y-1 col-span-2 sm:col-span-1"><span className={labelCls}>Para birimi</span>
+                    <div className="flex flex-wrap gap-1.5">{CURRENCIES.map(c => <button key={c} onClick={() => setF('currency', c)} className={chipCls(form.currency === c)} style={form.currency === c ? { background: NAVY } : {}}>{c}</button>)}</div>
                   </div>
                 </div>
                 {Number(form.target_price) > 0 && Number(form.est_cost) > 0 && (
@@ -831,7 +831,7 @@ export default function Collections({ onOpenProduction }) {
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-[110px_1fr] gap-3">
                       <div className="space-y-2">
-                        <div className="w-full h-20 rounded-lg border border-[#e6eaf2] bg-[#f3f5fa] flex items-center justify-center overflow-hidden">
+                        <div className="w-full h-20 rounded-lg border border-[#e6eaf2] bg-white flex items-center justify-center overflow-hidden">
                           {s.photo ? <img src={s.photo} className="w-full h-full object-contain" alt="" /> : <ImageIcon size={16} className="text-[#aab2c3]" />}
                         </div>
                         <label className={chipCls(false) + ' cursor-pointer flex items-center justify-center gap-1 w-full'}>

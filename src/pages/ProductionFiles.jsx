@@ -98,7 +98,7 @@ const ImagePicker = ({ items, busy, onAdd, onRemove, onCaption }) => (
     {items.length === 0 && <div className="h-16 rounded-lg border border-[#e6eaf2] bg-[#f3f5fa] flex items-center justify-center"><ImageIcon size={16} className="text-[#aab2c3]" /></div>}
     {items.map((it, k) => (
       <div key={k} className="flex items-start gap-2">
-        <div className="relative w-20 h-20 shrink-0 rounded-lg border border-[#e6eaf2] bg-[#f3f5fa] overflow-hidden">
+        <div className="relative w-20 h-20 shrink-0 rounded-lg border border-[#e6eaf2] bg-white overflow-hidden">
           <img src={it.url} className="w-full h-full object-contain" alt="" />
           <button type="button" onClick={() => onRemove(k)} className="absolute top-0.5 right-0.5 bg-white/90 rounded-full p-0.5 text-red-500" aria-label="Resmi kaldır"><X size={11} /></button>
         </div>
@@ -689,7 +689,7 @@ export default function ProductionFiles() {
             const st = statusOf(v.status);
             return (
               <div key={v.id} className="bg-white border border-[#e6eaf2] rounded-2xl p-4 flex flex-col md:flex-row md:items-center gap-4">
-                <div className="w-16 h-20 rounded-xl border border-[#e6eaf2] bg-[#f3f5fa] flex items-center justify-center overflow-hidden shrink-0">
+                <div className="w-16 h-20 rounded-xl border border-[#e6eaf2] bg-white flex items-center justify-center overflow-hidden shrink-0">
                   {v.image ? <img src={v.image} className="w-full h-full object-contain" alt="" /> : <ImageIcon size={18} className="text-[#aab2c3]" />}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -722,7 +722,7 @@ export default function ProductionFiles() {
       )}
 
       {form && (
-        <div className="fixed inset-0 z-100 bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl w-full max-w-3xl my-6 border border-[#e6eaf2]">
             <div className="flex items-center justify-between p-5 border-b border-[#e6eaf2]">
               <h2 className="font-black text-[#0b0f1a] uppercase tracking-tighter text-lg">{form.id ? 'Üretim Dosyasını Düzenle' : 'Yeni Üretim Dosyası'}</h2>
@@ -771,7 +771,7 @@ export default function ProductionFiles() {
                 <div className="space-y-2">
                   <span className={labelCls}>Model Resmi {selOrder?.model_image && !form.model_image ? '(siparişten geliyor)' : ''}</span>
                   <div className="flex items-center gap-3">
-                    <div className="w-20 h-24 rounded-xl border border-[#e6eaf2] bg-[#f3f5fa] flex items-center justify-center overflow-hidden">
+                    <div className="w-20 h-24 rounded-xl border border-[#e6eaf2] bg-white flex items-center justify-center overflow-hidden">
                       {(form.model_image || selOrder?.model_image) ? <img src={form.model_image || selOrder.model_image} className="w-full h-full object-contain" alt="" /> : <ImageIcon size={18} className="text-[#aab2c3]" />}
                     </div>
                     <label className={chipCls(false) + ' cursor-pointer flex items-center gap-1.5'}>
