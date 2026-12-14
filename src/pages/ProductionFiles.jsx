@@ -137,6 +137,7 @@ export default function ProductionFiles() {
   const [activeMat, setActiveMat] = useState(null);
   const [activePl, setActivePl] = useState(null);
   const [savedMsg, setSavedMsg] = useState('');
+  const [detailId, setDetailId] = useState(null);
 
   const [search, setSearch] = useState('');
   const [custFilter, setCustFilter] = useState('');
@@ -689,7 +690,8 @@ export default function ProductionFiles() {
             const st = statusOf(v.status);
             return (
               <div key={v.id} className="bg-white border border-[#e6eaf2] rounded-2xl p-4 flex flex-col md:flex-row md:items-center gap-4">
-                <div className="w-16 h-20 rounded-xl border border-[#e6eaf2] bg-white flex items-center justify-center overflow-hidden shrink-0">
+                <div onClick={() => setDetailId(v.id)} className="flex items-start md:items-center gap-3 flex-1 min-w-0 cursor-pointer hover:opacity-80">
+                <div className="w-24 h-24 md:w-16 md:h-20 rounded-xl border border-[#e6eaf2] bg-white flex items-center justify-center overflow-hidden shrink-0">
                   {v.image ? <img src={v.image} className="w-full h-full object-contain" alt="" /> : <ImageIcon size={18} className="text-[#aab2c3]" />}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -704,6 +706,7 @@ export default function ProductionFiles() {
                   <div className="text-[9px] font-bold text-[#8a93a6] mt-0.5">
                     Fason: {v.fason_name || '-'} · Termin: {fmtDate(v.due || v.o?.due)} · {arr(v.placements).length} yerleşim · {arr(v.sewing_steps).length} dikim / {arr(v.packing_steps).length} paketleme adımı
                   </div>
+                </div>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap shrink-0">
                   <button onClick={() => makePdf(v, 'save')} disabled={!!pdfBusy} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest text-white disabled:opacity-50" style={{ background: NAVY }}>
@@ -721,8 +724,130 @@ export default function ProductionFiles() {
         </div>
       )}
 
+      {detailId && (() => {
+        const det = files.map(view).find(x => x.id === detailId);
+        if (!det) return null;
+        const dst = statusOf(det.status);
+        const chart = chartMap[String(det.size_chart_id)];
+        const mats = sortByType(arr(det.materials), MATERIAL_TYPES);
+        const pls = sortByType(arr(det.placements), PLACEMENT_TYPES);
+        const sewing = arr(det.sewing_steps).filter(Boolean);
+        const packing = arr(det.packing_steps).filter(Boolean);
+        const fields = [
+          ['Müşteri', det.customer], ['Artikel', det.article], ['Renk', det.color], ['Model', det.model],
+          ['Sipariş No', det.o?.order_no], ['Sipariş Adedi', det.o ? orderTotal(det.o).toLocaleString('tr-TR') : ''],
+          ['Fason', det.fason_name], ['Termin', fmtDate(det.due || det.o?.due)],
+          ['Ölçü Tablosu', chart ? (chart.model_name || chart.customer || 'Var') : ''],
+        ];
+        const ItemCard = ({ x, withKind }) => {
+          const imgs = imgItems(x);
+          const lines = [['Ad', x.title], ['Detay', x.detail], ['Konum', x.position], ['Ebat', x.size], ['Not', x.note]].filter(r => r[1]);
+          return (
+            <div className="border border-[#e6eaf2] rounded-xl p-4">
+              <span className="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest text-white" style={{ background: NAVY }}>{labelOf(x)}</span>
+              <div className="mt-2 space-y-0.5">
+                {lines.map(([k, v]) => (
+                  <div key={k} className="flex items-baseline gap-2 min-w-0">
+                    <span className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest w-14 shrink-0">{k}</span>
+                    <span className="text-xs font-bold text-[#1f2937] min-w-0 break-words">{v}</span>
+                  </div>
+                ))}
+              </div>
+              {imgs.length > 0 && (
+                <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {imgs.map((im, k) => (
+                    <div key={k} className="min-w-0">
+                      <div className="aspect-square rounded-lg border border-[#e6eaf2] bg-white overflow-hidden flex items-center justify-center">
+                        <img src={im.url} className="w-full h-full object-contain" alt="" />
+                      </div>
+                      {im.caption && <p className="text-[10px] font-bold text-[#374151] mt-1 break-words">{im.caption}</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        };
+        const Steps = ({ title, list }) => list.length > 0 && (
+          <div className="border border-[#e6eaf2] rounded-xl p-4">
+            <p className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest mb-2">{title}</p>
+            <ol className="space-y-1.5">
+              {list.map((t, i) => (
+                <li key={i} className="flex gap-2 text-xs font-bold text-[#1f2937]">
+                  <span className="text-[#8a93a6] shrink-0 w-5">{i + 1}.</span><span className="min-w-0 break-words">{typeof t === 'string' ? t : (t.text || '')}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        );
+        return (
+          <div className="fixed inset-0 z-[90] flex items-center justify-center p-0 md:p-6 bg-[#14213d]/60 backdrop-blur-sm" onClick={() => setDetailId(null)}>
+            <div className="relative bg-white w-full max-w-3xl h-full md:h-auto md:max-h-[92vh] rounded-none md:rounded-2xl shadow-2xl flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
+              <div className="p-5 border-b border-[#e6eaf2] flex justify-between items-center shrink-0">
+                <span className="text-[10px] font-black text-[#8a93a6] uppercase tracking-widest">Üretim Dosyası Detayı</span>
+                <button onClick={() => setDetailId(null)} className="p-2 bg-[#f3f5fa] text-[#5b6578] rounded-xl hover:bg-red-50 hover:text-red-500"><X size={18} /></button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto">
+                <div className="p-6 space-y-5">
+                  <div className="flex flex-col sm:flex-row gap-5">
+                    <div className="flex-1 min-w-0 space-y-2">
+                      <div className="mb-1">
+                        <span className="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest text-white" style={{ background: dst.color }}>{dst.label}</span>
+                      </div>
+                      {fields.filter(f => f[1]).map(([k, v]) => (
+                        <div key={k} className="flex items-baseline gap-2 min-w-0">
+                          <span className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest w-28 shrink-0">{k}</span>
+                          <span className="text-sm font-black text-[#1e3160] uppercase min-w-0 break-words">{v}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="order-first sm:order-last mx-auto sm:mx-0 w-44 h-56 sm:w-40 sm:h-52 bg-white rounded-xl border border-[#e6eaf2] overflow-hidden shrink-0 flex items-center justify-center">
+                      {det.image ? <img src={det.image} className="w-full h-full object-contain" alt="" /> : <ImageIcon size={28} className="text-[#d9dfeb]" />}
+                    </div>
+                  </div>
+
+                  {det.general_notes && (
+                    <div className="border border-[#e6eaf2] rounded-xl p-4">
+                      <p className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest mb-1">Genel Notlar</p>
+                      <p className="text-xs font-bold text-[#1f2937] whitespace-pre-wrap break-words">{det.general_notes}</p>
+                    </div>
+                  )}
+
+                  {mats.length > 0 && (
+                    <div className="space-y-3">
+                      <p className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest">Malzemeler</p>
+                      {mats.map((x, i) => <ItemCard key={x.id || i} x={x} />)}
+                    </div>
+                  )}
+
+                  {pls.length > 0 && (
+                    <div className="space-y-3">
+                      <p className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest">Baskı / Nakış / Yerleşimler</p>
+                      {pls.map((x, i) => <ItemCard key={x.id || i} x={x} />)}
+                    </div>
+                  )}
+
+                  <Steps title="Dikim Talimatı" list={sewing} />
+                  <Steps title="Paketleme Talimatı" list={packing} />
+                </div>
+              </div>
+
+              <div className="p-4 border-t border-[#e6eaf2] shrink-0 flex flex-wrap gap-2 justify-end">
+                <button onClick={() => { setDetailId(null); openEdit(files.find(f => f.id === det.id)); }} className={chipCls(false) + ' flex items-center gap-1.5'}><Pencil size={13} /> Düzenle</button>
+                <button onClick={() => makePdf(det, 'print')} disabled={!!pdfBusy} className={chipCls(false) + ' disabled:opacity-50'}>Yazdır</button>
+                {canShare && <button onClick={() => makePdf(det, 'share')} disabled={!!pdfBusy} className={chipCls(false) + ' disabled:opacity-50'}>Paylaş</button>}
+                <button onClick={() => makePdf(det, 'save')} disabled={!!pdfBusy} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest text-white disabled:opacity-50" style={{ background: NAVY }}>
+                  {pdfBusy === det.id + 'save' ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />} PDF İndir
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {form && (
-        <div className="fixed inset-0 z-100 bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl w-full max-w-3xl my-6 border border-[#e6eaf2]">
             <div className="flex items-center justify-between p-5 border-b border-[#e6eaf2]">
               <h2 className="font-black text-[#0b0f1a] uppercase tracking-tighter text-lg">{form.id ? 'Üretim Dosyasını Düzenle' : 'Yeni Üretim Dosyası'}</h2>
