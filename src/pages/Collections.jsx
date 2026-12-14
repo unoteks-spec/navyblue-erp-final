@@ -569,7 +569,7 @@ export default function Collections({ onOpenProduction }) {
   const lastSample = (m) => { const s = arr(m.samples); return s.length ? s[s.length - 1] : null; };
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-6 pb-32">
+    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-6 pb-32 overflow-x-hidden md:overflow-x-visible">
       <div className="flex items-center justify-between pt-4 gap-3 flex-wrap">
         <div>
           <p className="text-[10px] font-black text-[#8a93a6] uppercase tracking-[0.3em]">Numune / Model Geliştirme</p>
@@ -637,13 +637,13 @@ export default function Collections({ onOpenProduction }) {
           <Shirt className="mx-auto mb-3" size={22} /> Model yok
         </div>
       ) : (
-        <div className="grid gap-3">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
           {filtered.map(m => {
             const st = stageOf(m.stage);
             const ls = lastSample(m);
             const lss = ls ? sampleStatusOf(ls.status) : null;
             return (
-              <div key={m.id} className="bg-white border border-[#e6eaf2] rounded-2xl p-4 flex flex-col md:flex-row md:items-center gap-4">
+              <div key={m.id} className="min-w-0 bg-white border border-[#e6eaf2] rounded-2xl p-4 flex flex-col md:flex-row md:items-center gap-4">
                 <div className="flex items-start md:items-center gap-3 flex-1 min-w-0">
                 <div className="w-24 h-24 md:w-16 md:h-20 rounded-xl border border-[#e6eaf2] bg-[#f3f5fa] flex items-center justify-center overflow-hidden shrink-0">
                   {m.model_image ? <img src={m.model_image} className="w-full h-full object-contain" alt="" /> : <ImageIcon size={18} className="text-[#aab2c3]" />}
@@ -700,7 +700,7 @@ export default function Collections({ onOpenProduction }) {
       )}
 
       {form && (
-        <div className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-100 bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl w-full max-w-3xl my-6 border border-[#e6eaf2]">
             <div className="flex items-center justify-between p-5 border-b border-[#e6eaf2]">
               <h2 className="font-black text-[#0b0f1a] uppercase tracking-tighter text-lg">{form.id ? 'Modeli Düzenle' : 'Yeni Koleksiyon Modeli'}</h2>

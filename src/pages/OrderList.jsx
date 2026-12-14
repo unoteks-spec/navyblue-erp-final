@@ -452,7 +452,7 @@ export default function OrderList({ onEditOrder }) {
     .sort((a, b) => (a.due ? new Date(a.due) : new Date('9999-12-31')) - (b.due ? new Date(b.due) : new Date('9999-12-31')));
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-8 pb-32">
+    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-8 pb-32 overflow-x-hidden md:overflow-x-visible">
 
       {/* 1. ÜST BAR */}
       <div className="flex items-center justify-between pt-4">
@@ -507,7 +507,7 @@ export default function OrderList({ onEditOrder }) {
       )}
 
       {/* 3. ANA LİSTE */}
-      <div className="grid gap-4">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
         {filteredOrders.length === 0 ? (
           <div className="py-20 text-center border border-dashed border-[#d9dfeb] rounded-2xl text-[#c3cad9] font-black uppercase tracking-widest text-xs">
             {customerFilter ? `${customerFilter} için sipariş bulunamadı` : 'Görüntülenecek aktif iş emri bulunamadı'}
@@ -518,8 +518,8 @@ export default function OrderList({ onEditOrder }) {
           const isCut = order.status === 'cut_completed' || totalCut > 0;
 
           return (
-            <div key={order.id} className="bg-white p-5 md:p-6 rounded-2xl border border-[#e6eaf2] transition-all group relative hover:shadow-md hover:border-[#d9dfeb]">
-              <div className="absolute -top-3 -right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-all z-30">
+            <div key={order.id} className="min-w-0 bg-white p-5 md:p-6 rounded-2xl border border-[#e6eaf2] transition-all group relative hover:shadow-md hover:border-[#d9dfeb]">
+              <div className="absolute -top-3 right-1 sm:-right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-all z-30">
                 <button onClick={(e) => { e.stopPropagation(); handleCloneOrder(order); }} className="w-10 h-10 bg-white text-[#5b6578] hover:text-[#0b0f1a] rounded-xl shadow-lg border border-[#e6eaf2] flex items-center justify-center hover:scale-110" title="Kopyala"><Copy size={16} /></button>
                 <button onClick={(e) => { e.stopPropagation(); onEditOrder(order); }} className="w-10 h-10 bg-white rounded-xl shadow-lg border border-[#e6eaf2] flex items-center justify-center hover:scale-110" style={{ color: NAVY }} title="Düzenle"><Edit3 size={16} /></button>
                 <button onClick={(e) => { e.stopPropagation(); handleDeleteOrder(order.id); }} className="w-10 h-10 bg-white text-red-500 hover:text-red-700 rounded-xl shadow-lg border border-[#e6eaf2] flex items-center justify-center hover:scale-110" title="Sil"><Trash2 size={16} /></button>
