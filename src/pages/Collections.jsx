@@ -365,6 +365,7 @@ export default function Collections({ onOpenProduction }) {
   const [pdfCost, setPdfCost] = useState(false);
   const [activeMat, setActiveMat] = useState(null);
   const [savedMsg, setSavedMsg] = useState('');
+  const [detailId, setDetailId] = useState(null);
 
   const [search, setSearch] = useState('');
   const [seasonFilter, setSeasonFilter] = useState('');
@@ -644,7 +645,7 @@ export default function Collections({ onOpenProduction }) {
             const lss = ls ? sampleStatusOf(ls.status) : null;
             return (
               <div key={m.id} className="min-w-0 bg-white border border-[#e6eaf2] rounded-2xl p-4 flex flex-col md:flex-row md:items-center gap-4">
-                <div className="flex items-start md:items-center gap-3 flex-1 min-w-0">
+                <div onClick={() => setDetailId(m.id)} className="flex items-start md:items-center gap-3 flex-1 min-w-0 cursor-pointer hover:opacity-80">
                 <div className="w-24 h-24 md:w-16 md:h-20 rounded-xl border border-[#e6eaf2] bg-white flex items-center justify-center overflow-hidden shrink-0">
                   {m.model_image ? <img src={m.model_image} className="w-full h-full object-contain" alt="" /> : <ImageIcon size={18} className="text-[#aab2c3]" />}
                 </div>
@@ -698,6 +699,128 @@ export default function Collections({ onOpenProduction }) {
           })}
         </div>
       )}
+
+      {detailId && (() => {
+        const det = items.find(x => x.id === detailId);
+        if (!det) return null;
+        const dst = stageOf(det.stage);
+        const chart = charts.find(c => String(c.id) === String(det.size_chart_id));
+        const mats = sortByType(arr(det.materials), MATERIAL_TYPES);
+        const sams = arr(det.samples);
+        const fields = [
+          ['Model', det.model_name], ['Müşteri', det.customer], ['Sezon', det.season], ['Koleksiyon', det.collection],
+          ['Hedef Fiyat', money(det.target_price, det.currency)], ['Maliyet', money(det.est_cost, det.currency)],
+          ['Ölçü Tablosu', chart ? (chart.model_name || chart.customer || 'Var') : '-'],
+          ['Üretim Dosyası', det.production_file_id ? 'Oluşturuldu' : '-'],
+        ];
+        return (
+          <div className="fixed inset-0 z-[90] flex items-center justify-center p-0 md:p-6 bg-[#14213d]/60 backdrop-blur-sm" onClick={() => setDetailId(null)}>
+            <div className="relative bg-white w-full max-w-3xl h-full md:h-auto md:max-h-[92vh] rounded-none md:rounded-2xl shadow-2xl flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
+              <div className="p-5 border-b border-[#e6eaf2] flex justify-between items-center shrink-0">
+                <span className="text-[10px] font-black text-[#8a93a6] uppercase tracking-widest">Model Detayı</span>
+                <button onClick={() => setDetailId(null)} className="p-2 bg-[#f3f5fa] text-[#5b6578] rounded-xl hover:bg-red-50 hover:text-red-500"><X size={18} /></button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto">
+                <div className="p-6 space-y-5">
+                  <div className="flex flex-col sm:flex-row gap-5">
+                    <div className="flex-1 min-w-0 space-y-2">
+                      <div className="flex items-center gap-2 flex-wrap mb-1">
+                        <span className="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest text-white" style={{ background: dst.color }}>{dst.label}</span>
+                      </div>
+                      {fields.map(([k, v]) => (
+                        <div key={k} className="flex items-baseline gap-2 min-w-0">
+                          <span className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest w-28 shrink-0">{k}</span>
+                          <span className="text-sm font-black text-[#1e3160] uppercase min-w-0 break-words">{v || '-'}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="order-first sm:order-last mx-auto sm:mx-0 w-44 h-56 sm:w-40 sm:h-52 bg-white rounded-xl border border-[#e6eaf2] overflow-hidden shrink-0 flex items-center justify-center">
+                      {det.model_image ? <img src={det.model_image} className="w-full h-full object-contain" alt="" /> : <ImageIcon size={28} className="text-[#d9dfeb]" />}
+                    </div>
+                  </div>
+
+                  {det.notes && (
+                    <div className="border border-[#e6eaf2] rounded-xl p-4">
+                      <p className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest mb-1">Notlar</p>
+                      <p className="text-xs font-bold text-[#1f2937] whitespace-pre-wrap break-words">{det.notes}</p>
+                    </div>
+                  )}
+
+                  {sams.length > 0 && (
+                    <div className="border border-[#e6eaf2] rounded-xl p-4 space-y-2">
+                      <p className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest">Numune Geçmişi</p>
+                      {sams.map((sm, i) => {
+                        const ss = sampleStatusOf(sm.status);
+                        return (
+                          <div key={sm.id || i} className="flex items-start gap-3">
+                            <div className="w-12 h-12 rounded-lg border border-[#e6eaf2] bg-white overflow-hidden shrink-0 flex items-center justify-center">
+                              {sm.photo ? <img src={sm.photo} className="w-full h-full object-contain" alt="" /> : <ImageIcon size={14} className="text-[#d9dfeb]" />}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-xs font-black text-[#0b0f1a] uppercase">{sm.kind}</span>
+                                <span className="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest text-white" style={{ background: ss.color }}>{ss.label}</span>
+                                <span className="text-[10px] font-bold text-[#8a93a6]">{fmtDate(sm.date)}</span>
+                              </div>
+                              {sm.comment && <p className="text-[11px] font-bold text-[#374151] mt-0.5 whitespace-pre-wrap break-words">{sm.comment}</p>}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {mats.length > 0 && (
+                    <div className="space-y-3">
+                      <p className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest">Malzeme / Baskı / Nakış</p>
+                      {mats.map((x, i) => {
+                        const imgs = imgItems(x);
+                        const lines = [['Ad', x.title], ['Detay', x.detail], ['Konum', x.position], ['Ebat', x.size], ['Not', x.note]].filter(r => r[1]);
+                        return (
+                          <div key={x.id || i} className="border border-[#e6eaf2] rounded-xl p-4">
+                            <span className="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest text-white" style={{ background: NAVY }}>{labelOf(x)}</span>
+                            <div className="mt-2 space-y-0.5">
+                              {lines.map(([k, v]) => (
+                                <div key={k} className="flex items-baseline gap-2 min-w-0">
+                                  <span className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest w-14 shrink-0">{k}</span>
+                                  <span className="text-xs font-bold text-[#1f2937] min-w-0 break-words">{v}</span>
+                                </div>
+                              ))}
+                            </div>
+                            {imgs.length > 0 && (
+                              <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                {imgs.map((im, k) => (
+                                  <div key={k} className="min-w-0">
+                                    <div className="aspect-square rounded-lg border border-[#e6eaf2] bg-white overflow-hidden flex items-center justify-center">
+                                      <img src={im.url} className="w-full h-full object-contain" alt="" />
+                                    </div>
+                                    {im.caption && <p className="text-[10px] font-bold text-[#374151] mt-1 break-words">{im.caption}</p>}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="p-4 border-t border-[#e6eaf2] shrink-0 flex flex-wrap gap-2 justify-end">
+                <button onClick={() => { setDetailId(null); openEdit(det); }} className={chipCls(false) + ' flex items-center gap-1.5'}><Pencil size={13} /> Düzenle</button>
+                <button onClick={() => { setDetailId(null); openCopy(det); }} className={chipCls(false) + ' flex items-center gap-1.5'}><Copy size={13} /> Kopyala</button>
+                <button onClick={() => makePdf(det, 'print')} disabled={!!pdfBusy} className={chipCls(false) + ' disabled:opacity-50'}>Yazdır</button>
+                {canShare && <button onClick={() => makePdf(det, 'share')} disabled={!!pdfBusy} className={chipCls(false) + ' disabled:opacity-50'}>Paylaş</button>}
+                <button onClick={() => makePdf(det, 'save')} disabled={!!pdfBusy} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest text-white disabled:opacity-50" style={{ background: NAVY }}>
+                  {pdfBusy === det.id + 'save' ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />} PDF İndir
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {form && (
         <div className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
