@@ -539,11 +539,11 @@ export default function OrderList({ onEditOrder }) {
                         {order.due ? new Date(order.due).toLocaleDateString('tr-TR') : 'BELİRSİZ'}
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 text-[10px] text-[#8a93a6] font-bold uppercase">
+                    <div className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 text-[10px] text-[#8a93a6] font-bold uppercase">
                       <span style={{ color: NAVY }}>{order.order_no}</span>
                       <span className="text-[#d9dfeb]">/</span>
-                      <span className="truncate">{order.model}</span>
-                      <span className="text-[#8a93a6] shrink-0">{order.color}</span>
+                      <span className="truncate max-w-full">{order.model}</span>
+                      <span className="text-[#8a93a6] min-w-0 break-words">{order.color}</span>
                     </div>
                   </div>
                 </div>
@@ -611,7 +611,7 @@ export default function OrderList({ onEditOrder }) {
 
                 {/* 1. BİLGİLER + MODEL RESMİ */}
                 <div className="flex gap-5">
-                  <div className="flex-1 space-y-1">
+                  <div className="flex-1 min-w-0 space-y-1">
                     <div className="space-y-2">
                       {[
                         { label: 'Artikel', value: od.article },
@@ -622,14 +622,14 @@ export default function OrderList({ onEditOrder }) {
                         { label: 'Kesim Tarihi', value: od.cutting_date ? new Date(od.cutting_date).toLocaleDateString('tr-TR') : '-' },
                         { label: 'Konum',   value: getStageLabel(od.current_stage) },
                       ].map(f => (
-                        <div key={f.label} className="flex items-baseline gap-2">
-                          <span className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest w-24 shrink-0">{f.label}</span>
-                          <span className="text-sm font-black text-[#1e3160] uppercase">{f.value}</span>
+                        <div key={f.label} className="flex items-baseline gap-2 min-w-0">
+                          <span className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest w-20 sm:w-24 shrink-0">{f.label}</span>
+                          <span className="text-sm font-black text-[#1e3160] uppercase min-w-0 break-words">{f.value}</span>
                         </div>
                       ))}
                     </div>
                   </div>
-                  <div className="w-32 h-40 bg-[#f3f5fa] rounded-xl border border-[#e6eaf2] overflow-hidden shrink-0 flex items-center justify-center">
+                  <div className="w-28 h-36 sm:w-32 sm:h-40 bg-[#f3f5fa] rounded-xl border border-[#e6eaf2] overflow-hidden shrink-0 flex items-center justify-center">
                     {od.model_image
                       ? <img src={od.model_image} className="w-full h-full object-contain" alt="model"/>
                       : <Hash size={28} className="text-[#d9dfeb]"/>}
