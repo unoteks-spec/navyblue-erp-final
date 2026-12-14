@@ -610,7 +610,7 @@ export default function OrderList({ onEditOrder }) {
               <div className="p-6 space-y-5">
 
                 {/* 1. BİLGİLER + MODEL RESMİ */}
-                <div className="flex gap-5">
+                <div className="flex flex-col sm:flex-row gap-5">
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="space-y-2">
                       {[
@@ -623,13 +623,13 @@ export default function OrderList({ onEditOrder }) {
                         { label: 'Konum',   value: getStageLabel(od.current_stage) },
                       ].map(f => (
                         <div key={f.label} className="flex items-baseline gap-2 min-w-0">
-                          <span className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest w-20 sm:w-24 shrink-0">{f.label}</span>
+                          <span className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest w-28 shrink-0">{f.label}</span>
                           <span className="text-sm font-black text-[#1e3160] uppercase min-w-0 break-words">{f.value}</span>
                         </div>
                       ))}
                     </div>
                   </div>
-                  <div className="w-28 h-36 sm:w-32 sm:h-40 bg-[#f3f5fa] rounded-xl border border-[#e6eaf2] overflow-hidden shrink-0 flex items-center justify-center">
+                  <div className="order-first sm:order-last mx-auto sm:mx-0 w-44 h-56 sm:w-32 sm:h-40 bg-[#f3f5fa] rounded-xl border border-[#e6eaf2] overflow-hidden shrink-0 flex items-center justify-center">
                     {od.model_image
                       ? <img src={od.model_image} className="w-full h-full object-contain" alt="model"/>
                       : <Hash size={28} className="text-[#d9dfeb]"/>}
