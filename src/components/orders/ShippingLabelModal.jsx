@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, FileDown, Loader2, Package } from 'lucide-react';
 import jsPDF from 'jspdf';
+import { pdfFileName } from '../../utils/pdfStandard';
 
 export default function ShippingLabelModal({ boxes, consignee, onClose, hideWeights = false }) {
   const [isGenerating, setIsGenerating] = useState(false);
@@ -218,7 +219,7 @@ export default function ShippingLabelModal({ boxes, consignee, onClose, hideWeig
         if (i > 0) pdf.addPage([W, H], 'landscape');
         drawLabel(pdf, label);
       });
-      pdf.save(`Argox_Etiketler_${Date.now()}.pdf`);
+      pdf.save(pdfFileName('Koli Etiketleri'));
     } catch (e) {
       console.error(e);
       alert('PDF hatası: ' + e.message);

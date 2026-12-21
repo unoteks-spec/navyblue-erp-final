@@ -5,6 +5,7 @@ import { Plus, Trash2, Save, X, Search, Loader2, Boxes, FileSpreadsheet, FileTex
 import ExcelJS from 'exceljs';
 import { setupSheet, addTitleBlock, styleHeaderRow, styleBodyRow, finishSheet, saveWorkbook } from '../utils/excelStandard';
 import { jsPDF } from 'jspdf';
+import { pdfHeader, pdfFooters, pdfFileName, pdfTable, PDFX } from '../utils/pdfStandard';
 import autoTable from 'jspdf-autotable';
 
 const NAVY = '#14213d';
@@ -269,17 +270,14 @@ export default function Accessories() {
     const today = new Date().toLocaleDateString('tr-TR');
     Object.entries(groups).forEach(([sup, arr], gi) => {
       if (gi > 0) doc.addPage();
-      doc.setFont('Helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(20, 33, 61);
-      doc.text('ALFA SPOR GIYIM', 14, 18);
-      doc.setFontSize(9); doc.setTextColor(138, 147, 166);
-      doc.text('AKSESUAR SIPARIS FORMU', 14, 24);
-      doc.setFont('Helvetica', 'normal'); doc.setTextColor(31, 41, 55); doc.setFontSize(10);
-      doc.text(`Tarih: ${today}`, 196, 18, { align: 'right' });
-      doc.setFont('Helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(20, 33, 61);
-      doc.text(`Tedarikci: ${trClean(sup)}`, 14, 36);
+      pdfHeader(doc, { title: 'Aksesuar Siparis Formu', right: today });
+      doc.setFont('Helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(...PDFX.GRAY);
+      doc.text('TEDARIKCI FIRMA', 14, 42);
+      doc.setFontSize(13); doc.setTextColor(...PDFX.NAVY);
+      doc.text(trClean(sup).toUpperCase(), 14, 49);
 
       autoTable(doc, {
-        startY: 42,
+        startY: 54,
         head: [['Kalem', 'Aciklama', 'Model / Artikel', 'Birim', 'Miktar', 'Termin']],
         body: arr.map(r => [
           trClean(r.category).toUpperCase(),
@@ -289,17 +287,15 @@ export default function Accessories() {
           fmt(r.ordered > 0 ? r.ordered : r.required),
           r.eta ? fmtDate(r.eta) : '-',
         ]),
-        theme: 'grid',
-        styles: { font: 'Helvetica', fontSize: 9, textColor: [31, 41, 55], lineColor: [217, 223, 235], lineWidth: 0.2, cellPadding: 2.5 },
-        headStyles: { fillColor: [20, 33, 61], textColor: [255, 255, 255], fontSize: 8, fontStyle: 'bold' },
+        ...pdfTable,
         columnStyles: { 4: { halign: 'right', fontStyle: 'bold' } },
-        margin: { left: 14, right: 14 },
       });
       const y = (doc.lastAutoTable?.finalY || 60) + 10;
       doc.setFont('Helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(138, 147, 166);
       doc.text('Termin tarihlerine uyulmasini rica ederiz.', 14, y);
     });
-    doc.save(`Aksesuar_Siparis_Formu_${today.replace(/\./g, '-')}.pdf`);
+    pdfFooters(doc);
+    doc.save(pdfFileName('Aksesuar Siparis Formu'));
   };
 
   return (

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, FileDown, Loader2 } from 'lucide-react';
 import jsPDF from 'jspdf';
+import { pdfFileName } from '../../utils/pdfStandard';
 import html2canvas from 'html2canvas';
 import { SIZE_ORDER } from '../../constants/sizes';
 
@@ -73,7 +74,7 @@ export default function CuttingOrderPrint({ order, onClose }) {
       const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       pdf.addImage(imgData, 'PNG', 0, 0, 210, (canvas.height * 210) / canvas.width);
-      pdf.save(`ALFA_KESIM_${order.article || order.order_no}.pdf`);
+      pdf.save(pdfFileName('Kesim Emri', order.customer, order.article || order.order_no));
     } catch (error) {
       console.error('PDF Hatası:', error);
       alert('Hata oluştu. Lütfen tekrar deneyin.');

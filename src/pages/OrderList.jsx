@@ -3,6 +3,7 @@ import {
   Search, Hash, CheckCircle, LayoutGrid, RefreshCcw, X, Calendar, Activity, Copy, Calculator, Scissors, Edit3, Trash2, Download, Loader2, Printer, Share2
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
+import { pdfHeader, pdfFooters, pdfFileName } from '../utils/pdfStandard';
 import autoTable from 'jspdf-autotable';
 import { getAllOrders, deleteOrder, checkOrderDeletable, checkFabricFullyReceived, supabase } from "../api/orderService";
 import { useIsAdmin } from '../utils/useIsAdmin';
@@ -65,29 +66,8 @@ const generateOrderDetailPdf = async ({ order, stageLabel, orderQty, cutQty, siz
   const GRAY_LIGHT = [138, 147, 166];
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
-  // ── ÜST BAŞLIK ──
-  doc.setFont('Helvetica', 'bold');
-  doc.setFontSize(9);
-  doc.setTextColor(...GRAY_LIGHT);
-  doc.text('ALFA SPOR GIYIM SAN. TIC. LTD. STI.', 14, 16);
-
-  doc.setFontSize(20);
-  doc.setTextColor(20, 33, 61);
-  doc.text('Siparis Detayi', 14, 26);
-
-  doc.setFont('Helvetica', 'bold');
-  doc.setFontSize(9);
-  doc.setTextColor(...NAVY_RGB);
-  doc.text(new Date().toLocaleDateString('tr-TR'), 196, 16, { align: 'right' });
-  if (order.order_no) {
-    doc.setFont('Helvetica', 'normal');
-    doc.setTextColor(...GRAY_TEXT);
-    doc.text(`#${trClean(order.order_no)}`, 196, 22, { align: 'right' });
-  }
-
-  doc.setDrawColor(217, 223, 235);
-  doc.setLineWidth(0.3);
-  doc.line(14, 32, 196, 32);
+  // ── ÜST BAŞLIK (ortak standart) ──
+  pdfHeader(doc, { title: 'Siparis Detayi', rightSub: order.order_no ? `#${order.order_no}` : '' });
 
   // ── BİLGİLER (sol) + MODEL RESMİ (sağ) ──
   const fields = [
@@ -209,8 +189,8 @@ const generateOrderDetailPdf = async ({ order, stageLabel, orderQty, cutQty, siz
     margin: { left: 14, right: 14 },
   });
 
-  const fileName = `${trClean(order.customer)}_${trClean(order.article)}_${trClean(order.color)}_siparis-detayi.pdf`
-    .replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_.-]/g, '');
+  pdfFooters(doc, { left: `${order.customer || ''} / ${order.article || ''} / ${order.color || ''}` });
+  const fileName = pdfFileName('Siparis Detayi', order.customer, order.article, order.color);
   if (mode === 'share') {
     const blob = doc.output('blob');
     const file = new File([blob], fileName, { type: 'application/pdf' });

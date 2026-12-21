@@ -3,6 +3,7 @@ import { supabase, uploadModelImage } from '../api/orderService';
 import { useIsAdmin } from '../utils/useIsAdmin';
 import { Plus, Trash2, Save, X, Search, Loader2, Shirt, Pencil, Copy, UploadCloud, Image as ImageIcon, FileText, Download } from 'lucide-react';
 import { jsPDF } from 'jspdf';
+import { pdfFooters, pdfFileName } from '../utils/pdfStandard';
 import autoTable from 'jspdf-autotable';
 
 const NAVY = '#14213d';
@@ -335,13 +336,7 @@ const buildCollectionPdf = async (m, chart, showCost) => {
     }
   }
 
-  const pages = doc.getNumberOfPages();
-  for (let i = 1; i <= pages; i++) {
-    doc.setPage(i);
-    doc.setFont('Helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...GRAY_LIGHT);
-    doc.text(trClean(`${m.customer || ''} / ${m.model_name || ''} / ${m.season || ''}`), 14, 289);
-    doc.text(`Sayfa ${i}/${pages}`, 196, 289, { align: 'right' });
-  }
+  pdfFooters(doc, { left: `${m.customer || ''} / ${m.model_name || ''} / ${m.season || ''}` });
   return doc;
 };
 
@@ -554,7 +549,7 @@ export default function Collections({ onOpenProduction }) {
     try {
       const chart = m.size_chart_id ? charts.find(c => String(c.id) === String(m.size_chart_id)) : null;
       const doc = await buildCollectionPdf(m, chart, pdfCost);
-      const name = `${trClean(m.customer)}_${trClean(m.model_name)}_model-foyu.pdf`.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_.-]/g, '');
+      const name = pdfFileName('Model Foyu', m.customer, m.model_name);
       if (mode === 'print') { doc.autoPrint(); window.open(doc.output('bloburl'), '_blank'); }
       else if (mode === 'share') {
         const file = new File([doc.output('blob')], name, { type: 'application/pdf' });

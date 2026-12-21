@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { jsPDF } from 'jspdf';
+import { pdfHeader, pdfFooters, pdfFileName } from '../../utils/pdfStandard';
 import autoTable from 'jspdf-autotable';
 
 const NAVY = [20, 33, 61];
@@ -35,12 +36,6 @@ export default function FabricPoPrint({ pos, onClose }) {
       const dateStr = new Date().toLocaleDateString('tr-TR');
 
       // ── BAŞLIK ──────────────────────────────
-      doc.setFont("Helvetica", "bold");
-      doc.setFontSize(11);
-      doc.setTextColor(...GRAY_LIGHT);
-      doc.text("ALFA SPOR GIYIM SAN. TIC. LTD. STI.", 14, 18);
-
-      // ✅ Önce tanımla, sonra kullan
       const poNos = pos.map(p => clearTurkishChars(p.fabric_po_no)).join(' / ');
 
       // Bağlı üretim sipariş numaraları
@@ -53,26 +48,7 @@ export default function FabricPoPrint({ pos, onClose }) {
         )
       )].join(', ');
 
-      doc.setFont("Helvetica", "bold");
-      doc.setFontSize(18);
-      doc.setTextColor(20, 33, 61);
-      doc.text(`Kumas Satin Alma Formu  #${orderNos || poNos}`, 14, 28);
-
-      // Kumaş PO numaraları küçük yazı ile altında
-      doc.setFont("Helvetica", "normal");
-      doc.setFontSize(8.5);
-      doc.setTextColor(...GRAY_TEXT);
-      doc.text(`Kumas PO: ${poNos}`, 14, 34);
-
-      doc.setFont("Helvetica", "bold");
-      doc.setFontSize(9);
-      doc.setTextColor(...NAVY);
-      doc.text(dateStr, 196, 18, { align: 'right' });
-
-
-      doc.setDrawColor(217, 223, 235);
-      doc.setLineWidth(0.3);
-      doc.line(14, 37, 196, 37);
+      pdfHeader(doc, { title: `Kumas Satin Alma Formu  #${orderNos || poNos}`, titleSize: 18, sub: `Kumas PO: ${poNos}`, right: dateStr });
 
       // ── TEDARİKÇİ ───────────────────────────
       doc.setFont("Helvetica", "bold");
@@ -271,8 +247,8 @@ export default function FabricPoPrint({ pos, onClose }) {
       doc.text("Alfa Spor Giyim Satin Alma", 14, sigY + 11);
       doc.text("Musteri Temsilcisi / Kase", 120, sigY + 11);
 
-      const saveName = `${clearTurkishChars(supplierName).replace(/\s+/g, '_')}_KUMAS_SIPARISI_${dateStr.replace(/\./g, '-')}.pdf`;
-      doc.save(saveName);
+      pdfFooters(doc, { left: `Kumas PO: ${poNos}` });
+      doc.save(pdfFileName('Kumas Siparisi', supplierName));
       onClose();
     } catch (error) {
       console.error("PDF Hatası:", error);

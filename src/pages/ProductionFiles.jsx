@@ -4,6 +4,7 @@ import { useIsAdmin } from '../utils/useIsAdmin';
 import { SIZE_ORDER } from '../constants/sizes';
 import { Plus, Trash2, Save, X, Search, Loader2, FileText, Pencil, Download, UploadCloud, Image as ImageIcon } from 'lucide-react';
 import { jsPDF } from 'jspdf';
+import { pdfFooters, pdfFileName } from '../utils/pdfStandard';
 import autoTable from 'jspdf-autotable';
 
 const NAVY = '#14213d';
@@ -614,17 +615,11 @@ export default function ProductionFiles() {
     }
 
     // Alt bilgi
-    const pages = doc.getNumberOfPages();
-    for (let i = 1; i <= pages; i++) {
-      doc.setPage(i);
-      doc.setFont('Helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...GRAY_LIGHT);
-      doc.text(trClean(`${v.customer || ''} / ${v.article || v.model || ''} / ${v.color || ''}`), 14, PAGE_H - 8);
-      doc.text(`Sayfa ${i}/${pages}`, 196, PAGE_H - 8, { align: 'right' });
-    }
+    pdfFooters(doc, { left: `${v.customer || ''} / ${v.article || v.model || ''} / ${v.color || ''}` });
     return doc;
   };
 
-  const fileNameOf = (v) => `${trClean(v.customer)}_${trClean(v.article || v.model)}_${trClean(v.color)}_uretim-dosyasi.pdf`.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_.-]/g, '');
+  const fileNameOf = (v) => pdfFileName('Uretim Dosyasi', v.customer, v.article || v.model, v.color);
 
   const makePdf = async (v, mode) => {
     setPdfBusy(v.id + mode);
