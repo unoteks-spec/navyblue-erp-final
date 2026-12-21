@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../api/orderService';
 import { Plus, Trash2, Save, X, Search, Loader2, Boxes, FileSpreadsheet, FileText, Pencil } from 'lucide-react';
 import ExcelJS from 'exceljs';
-import { saveAs } from 'file-saver';
+import { setupSheet, addTitleBlock, styleHeaderRow, styleBodyRow, finishSheet, saveWorkbook } from '../utils/excelStandard';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -231,28 +231,29 @@ export default function Accessories() {
   // ── EXCEL ──
   const exportExcel = async () => {
     const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet('Aksesuar', { pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+    const ws = wb.addWorksheet('Aksesuar');
+    setupSheet(ws);
     const head = ['Tür', 'Açıklama', 'Müşteri', 'Artikel / Renk', 'Sipariş No', 'Birim', 'Gerekli', 'Sipariş Verilen', 'Gelen', 'Kalan', 'Tedarikçi', 'Termin', 'Durum', 'Not'];
-    ws.addRow(head);
-    ws.getRow(1).eachCell(c => {
-      c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF14213D' } };
-      c.alignment = { vertical: 'middle', horizontal: 'center' };
-    });
-    filtered.forEach(r => {
-      ws.addRow([r.category, r.name || '', [...new Set(r.ords.map(o => o.customer).filter(Boolean))].join(', '), orderLabel(r), [...new Set(r.ords.map(o => o.order_no).filter(Boolean))].join(', '), r.unit, r.required, r.ordered, r.received, r.remaining, r.supplier || '', r.eta ? new Date(r.eta) : '', statusOf(r.status).label, r.notes || '']);
-    });
-    ws.getColumn(12).numFmt = 'dd.mm.yyyy';
+    const colCount = head.length;
     [14, 22, 18, 26, 14, 8, 10, 14, 10, 10, 20, 12, 16, 24].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
-    ws.eachRow((row, n) => {
-      row.eachCell(c => {
-        c.border = { top: { style: 'thin', color: { argb: 'FFD9DFEB' } }, bottom: { style: 'thin', color: { argb: 'FFD9DFEB' } }, left: { style: 'thin', color: { argb: 'FFD9DFEB' } }, right: { style: 'thin', color: { argb: 'FFD9DFEB' } } };
-        if (n > 1) c.alignment = { vertical: 'middle', wrapText: true };
-      });
+
+    const nextRow = addTitleBlock(ws, {
+      title: 'AKSESUAR TAKİP LİSTESİ',
+      colCount,
+      info: [['Tarih:', new Date().toLocaleDateString('tr-TR')], ['Kayıt:', `${filtered.length} kalem`]],
     });
-    ws.views = [{ state: 'frozen', ySplit: 1 }];
-    const buf = await wb.xlsx.writeBuffer();
-    saveAs(new Blob([buf]), `Aksesuar_Takip_${new Date().toLocaleDateString('tr-TR').replace(/\./g, '-')}.xlsx`);
+    const hr = ws.getRow(nextRow);
+    head.forEach((v, i) => { hr.getCell(i + 1).value = v; });
+    styleHeaderRow(hr, { leftCols: 2 });
+
+    filtered.forEach((r, idx) => {
+      const row = ws.addRow([r.category, r.name || '', [...new Set(r.ords.map(o => o.customer).filter(Boolean))].join(', '), orderLabel(r), [...new Set(r.ords.map(o => o.order_no).filter(Boolean))].join(', '), r.unit, r.required, r.ordered, r.received, r.remaining, r.supplier || '', r.eta ? new Date(r.eta) : '', statusOf(r.status).label, r.notes || '']);
+      styleBodyRow(row, idx, { leftCols: 4 });
+      row.getCell(12).numFmt = 'dd.mm.yyyy';
+    });
+
+    finishSheet(ws, { headerRow: nextRow, colCount, filter: true });
+    await saveWorkbook(wb, 'Aksesuar Takip');
   };
 
   // ── TEDARİKÇİ SİPARİŞ FORMU (PDF) ──

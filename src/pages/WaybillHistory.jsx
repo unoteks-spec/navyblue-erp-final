@@ -2,7 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { supabase } from '../api/orderService';
 import { ClipboardList, Search, FileSpreadsheet } from 'lucide-react';
 import ExcelJS from 'exceljs';
-import { saveAs } from 'file-saver';
+import { setupSheet, addTitleBlock, styleHeaderRow, styleBodyRow, finishSheet, saveWorkbook } from '../utils/excelStandard';
 
 const NAVY = '#14213d';
 
@@ -94,32 +94,27 @@ export default function WaybillHistory() {
   const exportToExcel = async () => {
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('İrsaliye Geçmişi');
+    setupSheet(worksheet);
 
     const headerRow = ['Artikel', 'Müşteri', 'Renk', ...activeStages.map(s => STAGE_LABELS[s] || s)];
+    const colCount = headerRow.length;
     worksheet.columns = [
       { width: 16 }, { width: 22 }, { width: 18 },
-      ...activeStages.map(() => ({ width: 24 }))
+      ...activeStages.map(() => ({ width: 26 }))
     ];
 
-    worksheet.mergeCells(1, 1, 2, headerRow.length);
-    const titleCell = worksheet.getCell('A1');
-    titleCell.value = 'İRSALİYE GEÇMİŞİ';
-    titleCell.font = { size: 16, bold: true, color: { argb: 'FFFFFFFF' } };
-    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF14213D' } };
-    titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
-
-    worksheet.addRow([]);
-
-    const header = worksheet.addRow(headerRow);
-    header.height = 22;
-    header.eachCell((cell) => {
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
-      cell.font = { bold: true, color: { argb: 'FF8A93A6' }, size: 9 };
-      cell.border = { bottom: { style: 'medium', color: { argb: 'FF14213D' } } };
-      cell.alignment = { horizontal: 'center', vertical: 'middle' };
+    const dateStr = new Date().toLocaleDateString('tr-TR');
+    const nextRow = addTitleBlock(worksheet, {
+      title: 'İRSALİYE GEÇMİŞİ',
+      colCount,
+      info: [['Tarih:', dateStr], ['Kayıt:', `${filtered.length} satır`]],
     });
 
-    filtered.forEach(row => {
+    const header = worksheet.getRow(nextRow);
+    headerRow.forEach((v, i) => { header.getCell(i + 1).value = v; });
+    styleHeaderRow(header, { leftCols: 2 });
+
+    filtered.forEach((row, idx) => {
       const rowData = [row.article || '—', row.customer || '—', row.color || '—'];
       activeStages.forEach(s => {
         const entries = row.stages[s] || [];
@@ -127,24 +122,20 @@ export default function WaybillHistory() {
           rowData.push('—');
         } else {
           rowData.push(entries.map(w => {
-            const dateStr = w.sent_at ? new Date(w.sent_at).toLocaleDateString('tr-TR') : '';
+            const d = w.sent_at ? new Date(w.sent_at).toLocaleDateString('tr-TR') : '';
             let line = w.waybill_no || '';
-            if (dateStr) line += ` (${dateStr})`;
+            if (d) line += ` (${d})`;
             if (w.workshop_name) line += `\nAtölye: ${w.workshop_name}`;
             return line;
           }).join('\n\n'));
         }
       });
       const r = worksheet.addRow(rowData);
-      r.eachCell((cell, colNumber) => {
-        cell.border = { bottom: { style: 'thin', color: { argb: 'FFD9DFEB' } } };
-        cell.alignment = { horizontal: colNumber <= 2 ? 'left' : 'center', vertical: 'middle', wrapText: true };
-      });
+      styleBodyRow(r, idx, { leftCols: 2 });
     });
 
-    const buffer = await workbook.xlsx.writeBuffer();
-    const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\//g, '-');
-    saveAs(new Blob([buffer]), `irsaliye-gecmisi-${dateStr}.xlsx`);
+    finishSheet(worksheet, { headerRow: nextRow, colCount, filter: true });
+    await saveWorkbook(workbook, 'Irsaliye Gecmisi');
   };
 
   return (

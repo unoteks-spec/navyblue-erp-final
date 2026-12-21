@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../api/orderService';
 import ExcelJS from 'exceljs';
-import { saveAs } from 'file-saver';
+import { setupSheet, styleHeaderRow, styleBodyRow, styleTotalRow, finishSheet, saveWorkbook, XL } from '../utils/excelStandard';
 import ShippingLabelModal from '../components/orders/ShippingLabelModal';
 import { SIZE_ORDER } from '../constants/sizes';
 
@@ -402,16 +402,7 @@ export default function PackingList() {
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Packing List');
     
-    // Yazdırma: A4, yatay, normal kenar boşlukları (Excel "Normal"), sayfaya genişlik olarak sığdır
-    worksheet.pageSetup = {
-      paperSize: 9,
-      orientation: 'landscape',
-      fitToPage: true,
-      fitToWidth: 1,
-      fitToHeight: 0,
-      horizontalCentered: true,
-      margins: { left: 0.7, right: 0.7, top: 0.75, bottom: 0.75, header: 0.3, footer: 0.3 },
-    };
+    setupSheet(worksheet);
     const L = weighted ? 'I' : 'G';   // son sütun
     const P = weighted ? 'H' : 'F';   // sağ blok başlangıç sütunu
     worksheet.columns = weighted
@@ -421,8 +412,8 @@ export default function PackingList() {
     worksheet.mergeCells(`A1:${L}2`);
     const mainTitle = worksheet.getCell('A1');
     mainTitle.value = 'PACKING LIST';
-    mainTitle.font = { size: 18, bold: true, color: { argb: 'FF000000' } };
-    mainTitle.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+    mainTitle.font = { name: 'Arial', size: 18, bold: true, color: { argb: XL.WHITE } };
+    mainTitle.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XL.NAVY } };
     mainTitle.alignment = { horizontal: 'center', vertical: 'middle' };
 
     worksheet.mergeCells(`${P}3:${L}3`);
@@ -466,13 +457,7 @@ export default function PackingList() {
     const header = worksheet.addRow(weighted
       ? ["Box No", "Description", "Type", "Details", "Qty", "Net (KG)", "Gross (KG)", "HS Code", "Dimensions"]
       : ["Box No", "Description", "Type", "Details", "Qty", "HS Code", "Dimensions"]);
-    header.height = 24;
-    header.eachCell((cell) => {
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
-      cell.font = { bold: true, color: { argb: 'FF8A93A6' }, size: 9 };
-      cell.border = { bottom: { style: 'medium', color: { argb: 'FF14213D' } } };
-      cell.alignment = { horizontal: 'center', vertical: 'middle' };
-    });
+    styleHeaderRow(header, { height: 24 });
 
     // Aynı range'in ilk satırını takip et
     const seenRanges = new Set();
@@ -492,23 +477,15 @@ export default function PackingList() {
       const row = worksheet.addRow(weighted
         ? [...baseCells, Number(net), Number(gross), '', dimCell]   // HS Code boş
         : [...baseCells, '', dimCell]);
-      row.eachCell((c, colNumber) => {
-        c.border = { bottom: { style: 'thin', color: { argb: 'FFD9DFEB' } } };
-        c.alignment = { horizontal: colNumber === 2 ? 'left' : 'center', vertical: 'middle' };
-      });
+      styleBodyRow(row, Math.max(0, seenRanges.size - 1), { wrap: false });
+      row.getCell(2).alignment = { horizontal: 'left', vertical: 'middle' };
     });
 
     worksheet.addRow([]);
     const footerRow = worksheet.addRow(weighted
       ? ['GRAND TOTALS', `${totals.totalBoxes} BOXES`, '', '', totals.totalQty, Number(totals.totalNet), Number(totals.totalGross), '', '']
       : ['GRAND TOTALS', `${totals.totalBoxes} BOXES`, '', '', totals.totalQty, '', '']);
-    footerRow.height = 26;
-    footerRow.font = { bold: true, color: { argb: 'FF14213D' } };
-    footerRow.eachCell((c) => {
-      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF3F5FA' } };
-      c.border = { top: { style: 'medium', color: { argb: 'FF14213D' } }, bottom: { style: 'thin', color: { argb: 'FFD9DFEB' } } };
-      c.alignment = { horizontal: 'center', vertical: 'middle' };
-    });
+    styleTotalRow(footerRow, { height: 26 });
 
     worksheet.addRow([]);
     const sizeHeaderRow = worksheet.addRow(['SIZE BREAKDOWN GRAND TOTALS']);
@@ -549,13 +526,8 @@ export default function PackingList() {
       });
     }
 
-    const buffer = await workbook.xlsx.writeBuffer();
-    // Dosya adı: Monnalisa_Packing_List_29-11-2026.xlsx
-    const safeCustomerName = consignee.name.trim()
-      ? consignee.name.trim().replace(/\s+/g, '_').replace(/[^a-zA-Z0-9şŞçÇğĞüÜöÖıİ_-]/g, '')
-      : 'Musteri';
-    const safeDate = today.replace(/\//g, '-');
-    saveAs(new Blob([buffer]), `${safeCustomerName}_Packing_List_${safeDate}.xlsx`);
+    finishSheet(worksheet, { headerRow: header.number, colCount: lastColNum, freeze: false });
+    await saveWorkbook(workbook, 'Packing List', consignee.name || 'Musteri');
   };
 
   const addRow = () => setBoxes([...boxes, { id: Date.now(), orderId: '', range: '', type: 'SINGLE', size: '', lotRatio: '', lotSizes: 'S-M-L-XL', qtyPerBox: '', dimensions: defaultDims }]);

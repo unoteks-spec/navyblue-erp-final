@@ -5,7 +5,7 @@ import {
   ChevronDown, ChevronUp, PackageCheck, FileSpreadsheet, Search, X
 } from 'lucide-react';
 import ExcelJS from 'exceljs';
-import { saveAs } from 'file-saver';
+import { setupSheet, addTitleBlock, styleHeaderRow, styleTotalRow, finishSheet, saveWorkbook, gridBorder, XL } from '../utils/excelStandard';
 import { SIZE_ORDER } from '../constants/sizes';
 
 const NAVY = '#14213d';
@@ -96,27 +96,11 @@ export default function ProductionReport() {
       ? new Date(filteredOrders.find(o => o.due).due).toLocaleDateString('tr-TR')
       : '';
 
-    // A4 yatay baskı ayarları
-    worksheet.pageSetup.orientation = 'landscape';
-    worksheet.pageSetup.paperSize = 9; // A4
-    worksheet.pageSetup.fitToPage = true;
-    worksheet.pageSetup.fitToWidth = 1;
-    worksheet.pageSetup.fitToHeight = 0;
-    worksheet.pageSetup.horizontalCentered = true;
-    worksheet.pageSetup.margins = { left: 0.5, right: 0.5, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 };
+    setupSheet(worksheet);
 
-    // Satır 1: Lacivert dolgu başlık
-    worksheet.mergeCells(1, 1, 1, colCount);
-    const titleCell = worksheet.getCell('A1');
-    titleCell.value = `SIPARIS LISTESI — ${customers.join(', ').toUpperCase()}`;
-    titleCell.font = { name: 'Arial', size: 16, bold: true, color: { argb: 'FFFFFFFF' } };
-    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF14213D' } };
-    titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
-    worksheet.getRow(1).height = ROW_H;
-
-    // Satır 2: Boş
-    worksheet.addRow([]);
-    worksheet.getRow(2).height = ROW_H;
+    // Satır 1-2: firma adı + lacivert başlık şeridi (ortak standart)
+    addTitleBlock(worksheet, { title: `SİPARİŞ LİSTESİ — ${customers.join(', ').toUpperCase()}`, colCount, info: [] });
+    worksheet.getRow(3).height = ROW_H;
 
     // Satır 3: Müşteri sola, Tarih sağa
     worksheet.addRow([]);
@@ -147,8 +131,6 @@ export default function ProductionReport() {
 
     // Satır 6-8: Boş
     worksheet.addRow([]); worksheet.getRow(6).height = ROW_H;
-    worksheet.addRow([]); worksheet.getRow(7).height = ROW_H;
-    worksheet.addRow([]); worksheet.getRow(8).height = ROW_H;
 
     // ── TABLO BAŞLIĞI — 4 taraflı thin border ──────────────────────
     const allThin = { style: 'thin', color: { argb: 'FF000000' } };
@@ -159,25 +141,20 @@ export default function ProductionReport() {
       ...sortedSizes.map(s => getDisplayLabelLocal(s)),
       'Toplam'
     ]);
-    headerRow.height = ROW_H;
-    headerRow.eachCell((cell, colNumber) => {
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
-      cell.font = { name: 'Arial', bold: true, size: 9 };
-      cell.border = allThinBorder;
-      cell.alignment = { horizontal: colNumber <= 4 ? 'left' : 'center', vertical: 'middle' };
-    });
+    styleHeaderRow(headerRow, { leftCols: 4 });
 
     // ── VERİ SATIRLARI — her sipariş için 2 satır: Sipariş + Kesilen ──────
-    const styleRow = (row, boldTotal) => {
+    const styleRow = (row, idx) => {
       row.height = ROW_H;
       row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-        cell.border = allThinBorder;
+        cell.border = gridBorder;
         cell.font = { name: 'Arial', size: 11, bold: colNumber === colCount || colNumber === 4 };
-        cell.alignment = { horizontal: colNumber <= 4 ? 'left' : 'center', vertical: 'middle' };
+        if (idx % 2 === 1) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XL.ZEBRA } };
+        cell.alignment = { horizontal: colNumber <= 4 ? 'left' : 'center', vertical: 'middle', wrapText: colNumber <= 3 };
       });
     };
 
-    filteredOrders.forEach(o => {
+    filteredOrders.forEach((o, oIdx) => {
       const nc = normalizeCut(o);
       const ordTotal = sortedSizes.reduce((sum, s) => sum + Number(o.qty_by_size?.[s] || 0), 0);
       const cutTotal = sortedSizes.reduce((sum, s) => sum + Number(nc[s] || 0), 0);
@@ -192,7 +169,7 @@ export default function ProductionReport() {
         ...sortedSizes.map(s => { const v = Number(nc[s] || 0); return v > 0 ? v : ''; }),
         cutTotal || '',
       ]);
-      styleRow(r1); styleRow(r2);
+      styleRow(r1, oIdx); styleRow(r2, oIdx);
       // Artikel / Model / Renk iki satır boyunca birleşik
       [1, 2, 3].forEach(c => worksheet.mergeCells(r1.number, c, r2.number, c));
     });
@@ -210,13 +187,7 @@ export default function ProductionReport() {
       ...sortedSizes.map(s => sumCut(s)),
       sortedSizes.reduce((a, s) => a + sumCut(s), 0),
     ]);
-    [totOrdRow, totCutRow].forEach(r => {
-      r.height = ROW_H;
-      r.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-        cell.font = { name: 'Arial', bold: true, size: 11 };
-        cell.alignment = { horizontal: colNumber <= 4 ? 'left' : 'center', vertical: 'middle' };
-      });
-    });
+    [totOrdRow, totCutRow].forEach(r => styleTotalRow(r, { leftCols: 4, size: 11, height: ROW_H }));
 
     // ── SÜTUN GENİŞLİKLERİ ──────────────────
     worksheet.getColumn(1).width = 18;
@@ -228,9 +199,8 @@ export default function ProductionReport() {
     }
     worksheet.getColumn(colCount).width = 9;
 
-    const buffer = await workbook.xlsx.writeBuffer();
-    const customerSlug = customers.join('-').toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-');
-    saveAs(new Blob([buffer]), `${customerSlug}-siparis-listesi-${dateStr.replace(/\./g, '-')}.xlsx`);
+    finishSheet(worksheet, { headerRow: headerRow.number, colCount, freeze: false });
+    await saveWorkbook(workbook, 'Siparis Listesi', customers.join(' '));
   };
 
   // Aktif (veya arşiv dahil) siparişler

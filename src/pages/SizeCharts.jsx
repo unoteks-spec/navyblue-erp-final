@@ -3,6 +3,7 @@ import { supabase, uploadModelImage } from '../api/orderService';
 import { Plus, Trash2, Download, Save, X, Ruler, UploadCloud, Loader2, Search } from 'lucide-react';
 import { SIZE_GROUPS } from '../constants/sizes';
 import * as ExcelJS from 'exceljs';
+import { setupSheet, finishSheet, saveWorkbook, XL } from '../utils/excelStandard';
 
 const NAVY = '#14213d';
 
@@ -307,23 +308,17 @@ export default function SizeCharts() {
 
     const sizes = chart.selected_sizes;
     const ROW_H = 18;
-    const NAVY_HEX = 'FF14213D';
-    const WHITE = 'FFFFFFFF';
-    const LIGHT = 'FFF6F1E6';
-    const GRAY = 'FFA89D86';
-    const BORDER = { style: 'thin', color: { argb: 'FF000000' } };
+    const NAVY_HEX = XL.NAVY;
+    const WHITE = XL.WHITE;
+    const LIGHT = XL.ZEBRA;
+    const GRAY = XL.GRAY;
+    const BORDER = { style: 'thin', color: { argb: XL.LINE } };
     const allBorder = { top: BORDER, bottom: BORDER, left: BORDER, right: BORDER };
 
     // Sütunlar: TR | EN | her beden için (değer + kontrol kutusu) | TOL
     const colCount = 2 + sizes.length * 2 + 1;
 
-    ws.pageSetup.orientation = 'landscape';
-    ws.pageSetup.paperSize = 9;
-    ws.pageSetup.fitToPage = true;
-    ws.pageSetup.fitToWidth = 1;
-    ws.pageSetup.fitToHeight = 0;
-    ws.pageSetup.horizontalCentered = true;
-    ws.pageSetup.margins = { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 };
+    setupSheet(ws);
 
     // ── SATIR 1: Firma adı ──
     ws.mergeCells(1, 1, 1, colCount);
@@ -337,10 +332,10 @@ export default function SizeCharts() {
     ws.mergeCells(2, 1, 2, colCount);
     const t = ws.getCell(2, 1);
     t.value = 'SIZE CHART / ÖLÇÜ TABLOSU';
-    t.font = { name: 'Arial', size: 12, bold: true, color: { argb: WHITE } };
+    t.font = { name: 'Arial', size: 14, bold: true, color: { argb: WHITE } };
     t.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY_HEX } };
     t.alignment = { horizontal: 'center', vertical: 'middle' };
-    ws.getRow(2).height = ROW_H;
+    ws.getRow(2).height = 28;
 
     // ── SATIR 3: Customer + Tarih (en sağda) ──
     ws.getCell(3, 1).value = 'Customer / Müşteri:';
@@ -521,19 +516,8 @@ export default function SizeCharts() {
     }
     ws.getColumn(colCount).width = 10;
 
-    // ── İNDİR ──
-    const buffer = await wb.xlsx.writeBuffer();
-    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    const fileName = `${chart.customer}-${chart.model_name}-size-chart.xlsx`
-      .toLowerCase().replace(/[^a-z0-9.-]/g, '-').replace(/-+/g, '-');
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    finishSheet(ws, { headerRow: headerRowNum, colCount, freeze: false });
+    await saveWorkbook(wb, 'Size Chart', chart.customer, chart.model_name);
   };
 
   return (
