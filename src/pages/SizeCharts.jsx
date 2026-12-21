@@ -41,6 +41,9 @@ const GARMENT_TYPES = {
       { tr: 'Kapüşon Boyu', en: 'Hood Height' },
       { tr: 'Kapüşon Genişliği', en: 'Hood Width' },
       { tr: 'Cep Genişliği', en: 'Pocket Width' },
+      { tr: 'Manşet Yüksekliği', en: 'Cuff Height' },
+      { tr: 'Pazu (1/2)', en: 'Bicep (1/2)' },
+      { tr: 'Omuzdan Omuza', en: 'Shoulder to Shoulder' },
     ]
   },
   bottom: {
@@ -626,7 +629,7 @@ export default function SizeCharts() {
 
       {/* FORM MODAL */}
       {showForm && (
-        <div className="fixed inset-0 z-50 bg-[#14213d]/60 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[100] bg-[#14213d]/60 backdrop-blur-sm flex items-start justify-center p-4 pb-8 overflow-y-auto">
           <div className="bg-white w-full max-w-6xl rounded-2xl shadow-2xl my-6">
             <div className="p-6 text-white flex items-center justify-between rounded-t-2xl" style={{ background: NAVY }}>
               <div>

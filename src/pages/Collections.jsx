@@ -714,7 +714,7 @@ export default function Collections({ onOpenProduction }) {
           ['Üretim Dosyası', det.production_file_id ? 'Oluşturuldu' : '-'],
         ];
         return (
-          <div className="fixed inset-0 z-[90] flex items-center justify-center p-0 md:p-6 bg-[#14213d]/60 backdrop-blur-sm" onClick={() => setDetailId(null)}>
+          <div className="fixed inset-0 z-90 flex items-center justify-center p-0 md:p-6 bg-[#14213d]/60 backdrop-blur-sm" onClick={() => setDetailId(null)}>
             <div className="relative bg-white w-full max-w-3xl h-full md:h-auto md:max-h-[92vh] rounded-none md:rounded-2xl shadow-2xl flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
               <div className="p-5 border-b border-[#e6eaf2] flex justify-between items-center shrink-0">
                 <span className="text-[10px] font-black text-[#8a93a6] uppercase tracking-widest">Model Detayı</span>
@@ -731,7 +731,7 @@ export default function Collections({ onOpenProduction }) {
                       {fields.map(([k, v]) => (
                         <div key={k} className="flex items-baseline gap-2 min-w-0">
                           <span className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest w-28 shrink-0">{k}</span>
-                          <span className="text-sm font-black text-[#1e3160] uppercase min-w-0 break-words">{v || '-'}</span>
+                          <span className="text-sm font-black text-[#1e3160] uppercase min-w-0 wrap-break-word">{v || '-'}</span>
                         </div>
                       ))}
                     </div>
@@ -743,7 +743,7 @@ export default function Collections({ onOpenProduction }) {
                   {det.notes && (
                     <div className="border border-[#e6eaf2] rounded-xl p-4">
                       <p className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest mb-1">Notlar</p>
-                      <p className="text-xs font-bold text-[#1f2937] whitespace-pre-wrap break-words">{det.notes}</p>
+                      <p className="text-xs font-bold text-[#1f2937] whitespace-pre-wrap wrap-break-word">{det.notes}</p>
                     </div>
                   )}
 
@@ -763,7 +763,7 @@ export default function Collections({ onOpenProduction }) {
                                 <span className="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest text-white" style={{ background: ss.color }}>{ss.label}</span>
                                 <span className="text-[10px] font-bold text-[#8a93a6]">{fmtDate(sm.date)}</span>
                               </div>
-                              {sm.comment && <p className="text-[11px] font-bold text-[#374151] mt-0.5 whitespace-pre-wrap break-words">{sm.comment}</p>}
+                              {sm.comment && <p className="text-[11px] font-bold text-[#374151] mt-0.5 whitespace-pre-wrap wrap-break-word">{sm.comment}</p>}
                             </div>
                           </div>
                         );
@@ -784,7 +784,7 @@ export default function Collections({ onOpenProduction }) {
                               {lines.map(([k, v]) => (
                                 <div key={k} className="flex items-baseline gap-2 min-w-0">
                                   <span className="text-[9px] font-black text-[#8a93a6] uppercase tracking-widest w-14 shrink-0">{k}</span>
-                                  <span className="text-xs font-bold text-[#1f2937] min-w-0 break-words">{v}</span>
+                                  <span className="text-xs font-bold text-[#1f2937] min-w-0 wrap-break-word">{v}</span>
                                 </div>
                               ))}
                             </div>
@@ -795,7 +795,7 @@ export default function Collections({ onOpenProduction }) {
                                     <div className="aspect-square rounded-lg border border-[#e6eaf2] bg-white overflow-hidden flex items-center justify-center">
                                       <img src={im.url} className="w-full h-full object-contain" alt="" />
                                     </div>
-                                    {im.caption && <p className="text-[10px] font-bold text-[#374151] mt-1 break-words">{im.caption}</p>}
+                                    {im.caption && <p className="text-[10px] font-bold text-[#374151] mt-1 wrap-break-word">{im.caption}</p>}
                                   </div>
                                 ))}
                               </div>
@@ -823,7 +823,7 @@ export default function Collections({ onOpenProduction }) {
       })()}
 
       {form && (
-        <div className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-100 bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl w-full max-w-3xl my-6 border border-[#e6eaf2]">
             <div className="flex items-center justify-between p-5 border-b border-[#e6eaf2]">
               <h2 className="font-black text-[#0b0f1a] uppercase tracking-tighter text-lg">{form.id ? 'Modeli Düzenle' : 'Yeni Koleksiyon Modeli'}</h2>
