@@ -35,7 +35,8 @@ function OrderCard({ order, stage, onOpenDetail }) {
     ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, zIndex: 50 }
     : undefined;
 
-  const needsWaybill = order.waybill_tracking_active && !order.is_waybill_issued;
+  // Fason aşamasında olup irsaliyesi yazılmamış her kart vurgulanır (sevk başlatılmamış olanlar dahil)
+  const needsWaybill = !!stage?.isFason && !order.is_waybill_issued;
 
   return (
     <div
@@ -479,7 +480,7 @@ export default function ProductionTrack() {
           <div className="bg-red-50 px-4 py-2 rounded-xl border border-red-100 flex items-center gap-2">
             <AlertCircle size={14} className="text-red-600 animate-pulse"/>
             <span className="text-[10px] font-black text-red-600 uppercase">
-              İrsaliye Bekleyen: {orders.filter(o => o.waybill_tracking_active && !o.is_waybill_issued).length}
+              İrsaliye Bekleyen: {orders.filter(o => STAGES.find(st => st.key === (o.current_stage || 'kesimhanede'))?.isFason && !o.is_waybill_issued).length}
             </span>
           </div>
           <button
