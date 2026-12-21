@@ -67,7 +67,7 @@ function App() {
   return (
     <div className="min-h-screen bg-white pb-24">
       <main className="animate-in fade-in duration-500">
-        {activePage === 'dashboard' && <Dashboard/>}
+        {activePage === 'dashboard' && <Dashboard onNavigate={setActivePage}/>}
         {activePage === 'list'      && <OrderList onEditOrder={handleEditOrder}/>}
         {activePage === 'create'    && <Orders editingOrder={editingOrder} onComplete={handleComplete}/>}
         {activePage === 'track'     && <ProductionTrack/>}
