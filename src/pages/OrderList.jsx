@@ -5,6 +5,7 @@ import {
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { getAllOrders, deleteOrder, checkOrderDeletable, checkFabricFullyReceived, supabase } from "../api/orderService";
+import { useIsAdmin } from '../utils/useIsAdmin';
 import { SIZE_ORDER } from '../constants/sizes';
 
 import CuttingOrderModal from '../components/orders/CuttingOrderModal';
@@ -233,6 +234,7 @@ const generateOrderDetailPdf = async ({ order, stageLabel, orderQty, cutQty, siz
 };
 
 export default function OrderList({ onEditOrder }) {
+  const isAdmin = useIsAdmin();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -452,7 +454,7 @@ export default function OrderList({ onEditOrder }) {
     .sort((a, b) => (a.due ? new Date(a.due) : new Date('9999-12-31')) - (b.due ? new Date(b.due) : new Date('9999-12-31')));
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-8 pb-32 overflow-x-hidden md:overflow-x-visible">
+    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-6 pb-32 overflow-x-hidden md:overflow-x-visible">
 
       {/* 1. ÜST BAR */}
       <div className="flex items-center justify-between pt-4">
@@ -522,7 +524,7 @@ export default function OrderList({ onEditOrder }) {
               <div className="absolute -top-3 right-1 sm:-right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-all z-30">
                 <button onClick={(e) => { e.stopPropagation(); handleCloneOrder(order); }} className="w-10 h-10 bg-white text-[#5b6578] hover:text-[#0b0f1a] rounded-xl shadow-lg border border-[#e6eaf2] flex items-center justify-center hover:scale-110" title="Kopyala"><Copy size={16} /></button>
                 <button onClick={(e) => { e.stopPropagation(); onEditOrder(order); }} className="w-10 h-10 bg-white rounded-xl shadow-lg border border-[#e6eaf2] flex items-center justify-center hover:scale-110" style={{ color: NAVY }} title="Düzenle"><Edit3 size={16} /></button>
-                <button onClick={(e) => { e.stopPropagation(); handleDeleteOrder(order.id); }} className="w-10 h-10 bg-white text-red-500 hover:text-red-700 rounded-xl shadow-lg border border-[#e6eaf2] flex items-center justify-center hover:scale-110" title="Sil"><Trash2 size={16} /></button>
+                {isAdmin && <button onClick={(e) => { e.stopPropagation(); handleDeleteOrder(order.id); }} className="w-10 h-10 bg-white text-red-500 hover:text-red-700 rounded-xl shadow-lg border border-[#e6eaf2] flex items-center justify-center hover:scale-110" title="Sil"><Trash2 size={16} /></button>}
               </div>
 
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">

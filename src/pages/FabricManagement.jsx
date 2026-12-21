@@ -12,10 +12,12 @@ import {
 } from '../api/orderService';
 import FabricPoPrint from '../components/orders/FabricPoPrint';
 import { supabase } from '../api/orderService';
+import { useIsAdmin } from '../utils/useIsAdmin';
 
 const NAVY = '#14213d';
 
 export default function FabricManagement() {
+  const isAdmin = useIsAdmin();
   const [activeTab, setActiveTab] = useState('pool');
   const [waitingOrders, setWaitingOrders] = useState([]);
   const [fabricOrders, setFabricOrders] = useState([]);
@@ -520,7 +522,7 @@ export default function FabricManagement() {
   }, [printPo]);
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-8 space-y-8 pb-32">
+    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-6 pb-32">
       
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pt-4">
         <div>
@@ -789,10 +791,12 @@ export default function FabricManagement() {
                     className="flex-1 bg-[#f3f5fa] hover:bg-[#f3f5fa] text-[#1f2937] px-5 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 border border-[#d9dfeb] transition-all">
                     Düzenle
                   </button>
+                  {isAdmin && (
                   <button onClick={() => handleDeletePo(po.id, po.fabric_po_no)}
                     className="flex-1 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white px-5 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 border border-red-200 transition-all">
                     İptal / Sil
                   </button>
+                  )}
                 </div>
               </div>
             ))

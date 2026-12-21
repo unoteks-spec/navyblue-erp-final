@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { supabase } from '../api/orderService';
+import { useIsAdmin } from '../utils/useIsAdmin';
 import { Plus, Trash2, Save, X, MapPin, Building2, Loader2 } from 'lucide-react';
 
 const NAVY = '#14213d';
@@ -14,6 +15,7 @@ const emptyForm = () => ({
 });
 
 export default function Customers() {
+  const isAdmin = useIsAdmin();
   const [customers, setCustomers] = useState([]);
   const [orderCustomerNames, setOrderCustomerNames] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -88,7 +90,7 @@ export default function Customers() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-8 pb-32">
+    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-6 pb-32">
       <div className="flex items-center justify-between pt-4">
         <div>
           <p className="text-[10px] font-black text-[#8a93a6] uppercase tracking-[0.3em]">Navy Blue ERP</p>
@@ -154,7 +156,7 @@ export default function Customers() {
                 </div>
                 <div className="flex gap-2 shrink-0 md:self-center">
                   <button onClick={() => openEdit(c)} className="px-4 py-2.5 bg-[#f3f5fa] text-[#1f2937] rounded-xl font-black text-[10px] uppercase border border-[#d9dfeb] hover:bg-[#f3f5fa] transition-all">Düzenle</button>
-                  <button onClick={() => handleDelete(c)} className="px-4 py-2.5 bg-red-50 text-red-600 rounded-xl font-black text-[10px] uppercase border border-red-100 hover:bg-red-600 hover:text-white transition-all"><Trash2 size={14}/></button>
+                  {isAdmin && <button onClick={() => handleDelete(c)} className="px-4 py-2.5 bg-red-50 text-red-600 rounded-xl font-black text-[10px] uppercase border border-red-100 hover:bg-red-600 hover:text-white transition-all"><Trash2 size={14}/></button>}
                 </div>
               </div>
             );

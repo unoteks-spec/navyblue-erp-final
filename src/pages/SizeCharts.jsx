@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase, uploadModelImage } from '../api/orderService';
+import { useIsAdmin } from '../utils/useIsAdmin';
 import { Plus, Trash2, Download, Save, X, Ruler, UploadCloud, Loader2, Search } from 'lucide-react';
 import { SIZE_GROUPS } from '../constants/sizes';
 import * as ExcelJS from 'exceljs';
@@ -120,6 +121,7 @@ const buildEmptyMeasurements = (garmentType, selectedSizes) => {
 };
 
 export default function SizeCharts() {
+  const isAdmin = useIsAdmin();
   const [charts, setCharts] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -521,7 +523,7 @@ export default function SizeCharts() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-8 pb-32">
+    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-6 pb-32">
 
       <div className="flex items-center justify-between pt-4">
         <div>
@@ -601,10 +603,12 @@ export default function SizeCharts() {
                   className="px-4 py-2.5 bg-[#f3f5fa] text-[#374151] rounded-xl font-black text-[10px] uppercase border border-[#d9dfeb] hover:bg-[#f3f5fa] transition-all">
                   Düzenle
                 </button>
+                {isAdmin && (
                 <button onClick={() => handleDelete(chart.id)}
                   className="px-4 py-2.5 bg-red-50 text-red-600 rounded-xl font-black text-[10px] uppercase border border-red-100 hover:bg-red-600 hover:text-white transition-all">
                   <Trash2 size={14}/>
                 </button>
+                )}
               </div>
             </div>
           ))}

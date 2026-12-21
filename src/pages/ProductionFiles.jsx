@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase, uploadModelImage } from '../api/orderService';
+import { useIsAdmin } from '../utils/useIsAdmin';
 import { SIZE_ORDER } from '../constants/sizes';
 import { Plus, Trash2, Save, X, Search, Loader2, FileText, Pencil, Download, UploadCloud, Image as ImageIcon } from 'lucide-react';
 import { jsPDF } from 'jspdf';
@@ -123,6 +124,7 @@ const emptyMaterial = () => ({ id: Math.random().toString(36).slice(2, 10), type
 const emptyPlacement = () => ({ type: 'Baskı', title: '', position: '', size: '', note: '', images: [] });
 
 export default function ProductionFiles() {
+  const isAdmin = useIsAdmin();
   const [files, setFiles] = useState([]);
   const [orders, setOrders] = useState([]);
   const [charts, setCharts] = useState([]);
@@ -716,7 +718,7 @@ export default function ProductionFiles() {
                   {canShare && <button onClick={() => makePdf(v, 'share')} disabled={!!pdfBusy} className={chipCls(false) + ' disabled:opacity-50'}>Paylaş</button>}
                   {v.status !== 'gonderildi' && <button onClick={() => setStatus(v, 'gonderildi')} className={chipCls(false)}>Gönderildi</button>}
                   <button onClick={() => openEdit(files.find(f => f.id === v.id))} className="p-2 rounded-lg border border-[#d9dfeb] text-[#374151] hover:bg-[#f3f5fa]" aria-label="Düzenle"><Pencil size={14} /></button>
-                  <button onClick={() => remove(v)} className="p-2 rounded-lg border border-[#d9dfeb] text-red-500 hover:bg-red-50" aria-label="Sil"><Trash2 size={14} /></button>
+                  {isAdmin && <button onClick={() => remove(v)} className="p-2 rounded-lg border border-[#d9dfeb] text-red-500 hover:bg-red-50" aria-label="Sil"><Trash2 size={14} /></button>}
                 </div>
               </div>
             );

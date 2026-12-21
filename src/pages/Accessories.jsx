@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../api/orderService';
+import { useIsAdmin } from '../utils/useIsAdmin';
 import { Plus, Trash2, Save, X, Search, Loader2, Boxes, FileSpreadsheet, FileText, Pencil } from 'lucide-react';
 import ExcelJS from 'exceljs';
 import { setupSheet, addTitleBlock, styleHeaderRow, styleBodyRow, finishSheet, saveWorkbook } from '../utils/excelStandard';
@@ -36,6 +37,7 @@ const emptyForm = () => ({
 });
 
 export default function Accessories() {
+  const isAdmin = useIsAdmin();
   const [items, setItems] = useState([]);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -405,7 +407,7 @@ export default function Accessories() {
                   {r.status === 'ihtiyac' && <button onClick={() => quickStatus(r, 'siparis')} className={chipCls(false)}>Sipariş verildi</button>}
                   {r.status === 'siparis' && <button onClick={() => quickStatus(r, 'geldi')} className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-white" style={{ background: '#34a853' }}>Geldi</button>}
                   <button onClick={() => openEdit(r)} className="p-2 rounded-lg border border-[#d9dfeb] text-[#374151] hover:bg-[#f3f5fa]" aria-label="Düzenle"><Pencil size={14} /></button>
-                  <button onClick={() => remove(r)} className="p-2 rounded-lg border border-[#d9dfeb] text-red-500 hover:bg-red-50" aria-label="Sil"><Trash2 size={14} /></button>
+                  {isAdmin && <button onClick={() => remove(r)} className="p-2 rounded-lg border border-[#d9dfeb] text-red-500 hover:bg-red-50" aria-label="Sil"><Trash2 size={14} /></button>}
                 </div>
               </div>
             );
