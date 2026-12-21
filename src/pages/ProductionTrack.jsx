@@ -41,8 +41,8 @@ function OrderCard({ order, stage, onOpenDetail }) {
     <div
       ref={setNodeRef}
       style={style}
-      className={`bg-white rounded-xl shadow-sm border transition-all ${
-        needsWaybill ? 'border-red-300 ring-1 ring-red-50' : 'border-[#e6eaf2]'
+      className={`rounded-xl shadow-sm border transition-all ${
+        needsWaybill ? 'bg-red-50 border-red-300 border-l-4 border-l-red-500' : 'bg-white border-[#e6eaf2]'
       } ${isDragging ? 'opacity-40' : ''}`}
     >
       <div className="flex items-center gap-1.5 p-2">
@@ -464,7 +464,7 @@ export default function ProductionTrack() {
   const detailOrder = orders.find(o => o.id === detailOrderId);
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-4">
+    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-6 pb-32">
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-4 mb-4">
         <div>
