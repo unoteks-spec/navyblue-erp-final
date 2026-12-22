@@ -56,8 +56,9 @@ const emptyForm = () => ({
 const bankFor = (currency) => BANKS.find(b => b.currency === currency) || null;
 
 // ───────────────────────── PDF ─────────────────────────
+const pctNum = (v) => num(String(v ?? '').replace(/[^0-9.,]/g, ''));
 const advanceOf = (p) => {
-  const pct = num(p.advance_pct);
+  const pct = pctNum(p.advance_pct);
   const total = totalOf(p.lines);
   return pct > 0 ? { pct, advance: total * pct / 100, balance: total - total * pct / 100 } : null;
 };
@@ -273,8 +274,12 @@ export default function Proforma() {
   useEffect(() => { load(); }, []);
 
   const customerNames = useMemo(() => {
-    const set = new Set([...customers.map(c => c.name), ...orders.map(o => o.customer)].filter(Boolean));
-    return [...set].sort((a, b) => a.localeCompare(b, 'tr'));
+    const map = new Map();
+    [...customers.map(c => c.name), ...orders.map(o => o.customer)].filter(Boolean).forEach(n => {
+      const key = lc(n.trim());
+      if (!map.has(key)) map.set(key, titleCase(n.trim()));
+    });
+    return [...map.values()].sort((a, b) => a.localeCompare(b, 'tr'));
   }, [customers, orders]);
 
   const filtered = useMemo(() => {
@@ -371,7 +376,7 @@ export default function Proforma() {
       delivery_terms: form.delivery_terms || null,
       delivery_date: form.delivery_date || null,
       validity: form.validity || null,
-      advance_pct: num(form.advance_pct) || null,
+      advance_pct: pctNum(form.advance_pct) || null,
       notes: form.notes || null,
       status: form.status,
       total: totalOf(lines),
