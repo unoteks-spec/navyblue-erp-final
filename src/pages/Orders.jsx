@@ -86,6 +86,25 @@ const FabricCard = ({ id, label, isMain, register, watch, setValue, handleCapita
 };
 
 // --- ANA BİLEŞEN ---
+const BULLET = '• ';
+// Her satır "• " ile başlar ve ilk harf büyük olur
+const formatNotes = (text) => {
+  const raw = String(text).split('\n');
+  const out = [];
+  raw.forEach((line, i) => {
+    const body = line.replace(/^\s*[•\-*]\s*/, '');
+    const isLast = i === raw.length - 1;
+    if (body === '') {
+      // Son satırda sadece "•" kaldıysa (geri silme) o satırı kaldır; yeni açılan "• " satırı kalsın
+      if (isLast && i > 0 && line.trim() === '•') return;
+      if (isLast || i === 0) { out.push(BULLET); return; }
+      return; // aradaki boş satırları at
+    }
+    out.push(BULLET + body.charAt(0).toLocaleUpperCase('tr-TR') + body.slice(1));
+  });
+  return out.join('\n');
+};
+
 export default function Orders({ editingOrder, onComplete }) {
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -144,6 +163,7 @@ export default function Orders({ editingOrder, onComplete }) {
     }
   };
 
+  const notesReg = register("postProcesses");
   const handleCapitalize = (e, name) => {
     const val = capitalizeTR(e.target.value);
     setValue(name, val);
@@ -169,7 +189,7 @@ export default function Orders({ editingOrder, onComplete }) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-8 pb-32">
+    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-6 pb-32">
       <AddOrderModal 
         isOpen={isModalOpen} 
         onClose={() => setIsModalOpen(false)} 
@@ -193,7 +213,7 @@ export default function Orders({ editingOrder, onComplete }) {
           <p className="text-[10px] font-black text-[#8a93a6] uppercase tracking-[0.3em]">
             {selectedOrderNo ? `Grup: ${selectedOrderNo}` : (editingOrder ? `Grup: ${editingOrder.order_no}` : 'Üretim Kayıt Girişi')}
           </p>
-          <h1 className="text-xl md:text-2xl font-black text-[#0b0f1a] tracking-tighter uppercase mt-1">
+          <h1 className="text-2xl md:text-3xl font-black text-[#0b0f1a] tracking-tighter leading-none mt-1">
             {editingOrder ? 'Siparişi Güncelle' : 'Yeni İş Emri'}
           </h1>
         </div>
@@ -274,9 +294,27 @@ export default function Orders({ editingOrder, onComplete }) {
           <div className="flex flex-col gap-1.5">
               <label className="text-sm font-semibold text-[#1f2937] ml-1">Notlar</label>
               <textarea
-                {...register("postProcesses")}
+                {...notesReg}
                 rows={5}
                 placeholder="Notlarınızı buraya yazınız..."
+                onFocus={(e) => {
+                  if (!e.target.value.trim()) { e.target.value = BULLET; notesReg.onChange(e); }
+                }}
+                onChange={(e) => {
+                  const el = e.target;
+                  const raw = el.value;
+                  const next = formatNotes(raw);
+                  if (next !== raw) {
+                    const caret = (el.selectionStart ?? raw.length) + (next.length - raw.length);
+                    el.value = next;
+                    try { el.setSelectionRange(caret, caret); } catch (_) { /* yoksay */ }
+                  }
+                  notesReg.onChange(e);
+                }}
+                onBlur={(e) => {
+                  if (e.target.value.trim() === '•') { e.target.value = ''; notesReg.onChange(e); }
+                  notesReg.onBlur(e);
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') e.stopPropagation();
                 }}
