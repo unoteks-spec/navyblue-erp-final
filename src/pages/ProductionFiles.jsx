@@ -129,6 +129,7 @@ export default function ProductionFiles() {
   const [files, setFiles] = useState([]);
   const [orders, setOrders] = useState([]);
   const [charts, setCharts] = useState([]);
+  const [collChart, setCollChart] = useState({});
   const [accessories, setAccessories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -150,11 +151,12 @@ export default function ProductionFiles() {
 
   const load = async () => {
     setLoading(true);
-    const [f, o, c, a] = await Promise.all([
+    const [f, o, c, a, cm] = await Promise.all([
       supabase.from('production_files').select('*').order('updated_at', { ascending: false }),
       supabase.from('orders').select('id, article, color, model, customer, order_no, due, model_image, qty_by_size, cutting_qty, fabrics, is_archived'),
       supabase.from('size_charts').select('id, customer, model_name, garment_type, selected_sizes, measurements, model_image'),
       supabase.from('accessories').select('category, name, unit, order_id, order_ids, per_piece, per_box, calc_mode, waste_pct, manual_qty'),
+      supabase.from('collection_models').select('id, size_chart_id'),
     ]);
     if (f.error) setError('Üretim dosyaları yüklenemedi: ' + f.error.message + ' (production_collection_tables.sql çalıştırıldı mı?)');
     else setError('');
@@ -162,6 +164,8 @@ export default function ProductionFiles() {
     setOrders(o.data || []);
     setCharts(c.data || []);
     setAccessories(a.data || []);
+    const cmap = {}; (cm.data || []).forEach(x => { if (x.size_chart_id) cmap[String(x.id)] = String(x.size_chart_id); });
+    setCollChart(cmap);
     setLoading(false);
   };
   useEffect(() => { load(); }, []);
@@ -173,14 +177,16 @@ export default function ProductionFiles() {
 
   const view = (f) => {
     const o = f.order_id ? orderMap[String(f.order_id)] : null;
+    const chartId = f.size_chart_id || (f.collection_id ? collChart[String(f.collection_id)] : '') || '';
     return {
       ...f,
+      size_chart_id: chartId,
       o,
       customer: o?.customer || f.customer,
       article: o?.article || f.article,
       color: o?.color || f.color,
       model: o?.model || f.model,
-      image: f.model_image || o?.model_image || chartMap[String(f.size_chart_id)]?.model_image || '',
+      image: f.model_image || o?.model_image || chartMap[String(chartId)]?.model_image || '',
     };
   };
 
@@ -209,7 +215,7 @@ export default function ProductionFiles() {
       model_image: f.model_image || '', fason_name: f.fason_name || '', due: f.due || '',
       placements: arr(f.placements).map(p => ({ ...emptyPlacement(), ...p, images: imgItems(p) })),
       sewingText: arr(f.sewing_steps).join('\n'), packingText: arr(f.packing_steps).join('\n'),
-      general_notes: f.general_notes || '', size_chart_id: f.size_chart_id || '', collection_id: f.collection_id || '', status: f.status || 'taslak',
+      general_notes: f.general_notes || '', size_chart_id: f.size_chart_id || (f.collection_id ? collChart[String(f.collection_id)] : '') || '', collection_id: f.collection_id || '', status: f.status || 'taslak',
       materials: arr(f.materials).map(x => ({ ...x, images: imgItems(x) })),
     });
     setManual(!f.order_id);
