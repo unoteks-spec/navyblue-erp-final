@@ -165,7 +165,7 @@ export default function Customers() {
       )}
 
       {form && (
-        <div className="fixed inset-0 z-50 bg-[#14213d]/60 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[100] bg-[#14213d]/60 backdrop-blur-sm flex items-start justify-center p-4 pb-8 overflow-y-auto">
           <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl my-6 overflow-hidden">
             <div className="p-6 text-white flex items-center justify-between" style={{ background: NAVY }}>
               <h2 className="text-sm font-black uppercase tracking-tight">{form.id ? 'Müşteriyi Düzenle' : 'Yeni Müşteri'}</h2>
