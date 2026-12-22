@@ -33,6 +33,7 @@ const PLACEMENT_KINDS = ['Baskı', 'Nakış', 'Patch', 'Etiket', 'Karton Etiket'
 const emptyMaterial = () => ({ id: Math.random().toString(36).slice(2, 10), type: 'Kumaş', title: '', detail: '', position: '', size: '', note: '', images: [] });
 
 const lc = (s) => String(s || '').toLocaleLowerCase('tr-TR');
+const titleCase = (s) => String(s || '').replace(/(^|[\s\-\/.(])(\S)/g, (m, a, b) => a + b.toLocaleUpperCase('tr-TR'));
 const arr = (v) => (Array.isArray(v) ? v : []);
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '-');
 const money = (n, cur) => (n === null || n === undefined || n === '' ? '-' : `${Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} ${cur || ''}`);
@@ -396,7 +397,7 @@ export default function Collections({ onOpenProduction }) {
     return items.filter(i => {
       if (seasonFilter && i.season !== seasonFilter) return false;
       if (collFilter && i.collection !== collFilter) return false;
-      if (custFilter && i.customer !== custFilter) return false;
+      if (custFilter && lc(i.customer) !== lc(custFilter)) return false;
       if (stageFilter && i.stage !== stageFilter) return false;
       if (q && ![i.model_name, i.customer, i.season, i.collection, i.notes].map(lc).join(' ').includes(q)) return false;
       return true;
@@ -493,7 +494,7 @@ export default function Collections({ onOpenProduction }) {
     const num = (v) => (v === '' || v === null ? null : Number(v));
     const payload = {
       season: form.season.trim() || null, collection: form.collection.trim() || null,
-      customer: form.customer.trim() || null, model_name: form.model_name.trim(),
+      customer: titleCase(form.customer.trim()) || null, model_name: form.model_name.trim(),
       model_image: form.model_image || null, stage: form.stage,
       target_price: num(form.target_price), est_cost: num(form.est_cost), currency: form.currency,
       size_chart_id: form.size_chart_id ? String(form.size_chart_id) : null,
@@ -858,9 +859,9 @@ export default function Collections({ onOpenProduction }) {
               <div className="space-y-2">
                 <span className={labelCls}>Müşteri</span>
                 <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
-                  {allCustomers.map(c => <button key={c} onClick={() => setF('customer', form.customer === c ? '' : c)} className={chipCls(form.customer === c)} style={form.customer === c ? { background: NAVY } : {}}>{c}</button>)}
+                  {allCustomers.map(c => <button key={c} onClick={() => setF('customer', lc(form.customer) === lc(c) ? '' : titleCase(c))} className={chipCls(lc(form.customer) === lc(c))} style={lc(form.customer) === lc(c) ? { background: NAVY } : {}}>{c}</button>)}
                 </div>
-                <input className={inputCls} value={form.customer} onChange={e => setF('customer', e.target.value)} placeholder="Listede yoksa yazın" />
+                <input className={inputCls} value={form.customer} onChange={e => setF('customer', e.target.value)} onBlur={e => setF('customer', titleCase(e.target.value))} placeholder="Listede yoksa yazın" />
               </div>
 
               <div className="space-y-2">

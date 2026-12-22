@@ -18,6 +18,7 @@ const STATUSES = [
 ];
 const statusOf = (k) => STATUSES.find(s => s.key === k) || STATUSES[0];
 
+const titleCase = (s) => String(s || '').replace(/(^|[\s\-\/.(])(\S)/g, (m, a, b) => a + b.toLocaleUpperCase('tr-TR'));
 const arr = (v) => (Array.isArray(v) ? v : []);
 const num = (v) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 const lc = (s) => String(s || '').toLocaleLowerCase('tr-TR');
@@ -330,15 +331,15 @@ export default function Proforma() {
   };
 
   const pickCustomer = (name) => {
-    const c = customers.find(x => x.name === name);
-    setForm(f => ({ ...f, customer: name, customer_address: f.customer === name ? f.customer_address : (c?.invoice_address || '') }));
+    const c = customers.find(x => lc(x.name) === lc(name));
+    setForm(f => ({ ...f, customer: titleCase(name), customer_address: lc(f.customer) === lc(name) ? f.customer_address : (c?.invoice_address || '') }));
   };
 
   const customerOrders = useMemo(() => {
     if (!form?.customer) return [];
     const q = lc(orderSearch.trim());
     return orders
-      .filter(o => o.customer === form.customer && (showArchived || !o.is_archived))
+      .filter(o => lc(o.customer) === lc(form.customer) && (showArchived || !o.is_archived))
       .filter(o => !q || lc([o.article, o.model, o.color, o.order_no].join(' ')).includes(q));
   }, [orders, form?.customer, showArchived, orderSearch]);
 
@@ -362,7 +363,7 @@ export default function Proforma() {
     const payload = {
       proforma_no: form.proforma_no.trim(),
       proforma_date: form.proforma_date || todayIso(),
-      customer: form.customer.trim(),
+      customer: titleCase(form.customer.trim()),
       customer_address: form.customer_address || null,
       currency: form.currency,
       lines,
@@ -528,9 +529,9 @@ export default function Proforma() {
               <div className="space-y-2">
                 <span className={labelCls}>Müşteri</span>
                 <div className="flex gap-1.5 flex-wrap">
-                  {customerNames.map(n => <button key={n} onClick={() => pickCustomer(n)} className={chipCls(form.customer === n)} style={form.customer === n ? { background: NAVY } : {}}>{n}</button>)}
+                  {customerNames.map(n => <button key={n} onClick={() => pickCustomer(n)} className={chipCls(lc(form.customer) === lc(n))} style={lc(form.customer) === lc(n) ? { background: NAVY } : {}}>{n}</button>)}
                 </div>
-                <input className={inputCls} value={form.customer} onChange={e => setF('customer', e.target.value)} placeholder="Müşteri adı (listede yoksa buraya yazın)" />
+                <input className={inputCls} value={form.customer} onChange={e => setF('customer', e.target.value)} onBlur={e => setF('customer', titleCase(e.target.value))} placeholder="Müşteri adı (listede yoksa buraya yazın)" />
                 <textarea className={areaCls} rows={3} value={form.customer_address} onChange={e => setF('customer_address', e.target.value)} placeholder="Fatura adresi (Müşteriler sayfasından otomatik gelir)" />
               </div>
 
