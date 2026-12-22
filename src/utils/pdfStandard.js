@@ -49,14 +49,14 @@ export function pdfHeader(doc, { title, right, rightSub, sub, titleSize = 20 }) 
 }
 
 // Her sayfanın altına: solda açıklama (yoksa firma adı), sağda "Sayfa x/y"
-export function pdfFooters(doc, { left } = {}) {
+export function pdfFooters(doc, { left, pageWord = 'Sayfa' } = {}) {
   const pages = doc.getNumberOfPages();
   const H = doc.internal.pageSize.getHeight();
   for (let i = 1; i <= pages; i++) {
     doc.setPage(i);
     doc.setFont('Helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...PDFX.GRAY);
     doc.text(trAscii(left) || 'Alfa Spor Giyim', 14, H - 8);
-    doc.text(`Sayfa ${i}/${pages}`, 196, H - 8, { align: 'right' });
+    doc.text(`${pageWord} ${i}/${pages}`, 196, H - 8, { align: 'right' });
   }
 }
 

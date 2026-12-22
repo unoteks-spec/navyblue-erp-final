@@ -1,10 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { supabase, uploadModelImage } from '../api/orderService';
-import { useIsAdmin } from '../utils/useIsAdmin';
 import { Plus, Trash2, Download, Save, X, Ruler, UploadCloud, Loader2, Search } from 'lucide-react';
 import { SIZE_GROUPS } from '../constants/sizes';
 import * as ExcelJS from 'exceljs';
-import { setupSheet, finishSheet, saveWorkbook, XL } from '../utils/excelStandard';
 
 const NAVY = '#14213d';
 
@@ -121,7 +119,6 @@ const buildEmptyMeasurements = (garmentType, selectedSizes) => {
 };
 
 export default function SizeCharts() {
-  const isAdmin = useIsAdmin();
   const [charts, setCharts] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -310,17 +307,23 @@ export default function SizeCharts() {
 
     const sizes = chart.selected_sizes;
     const ROW_H = 18;
-    const NAVY_HEX = XL.NAVY;
-    const WHITE = XL.WHITE;
-    const LIGHT = XL.ZEBRA;
-    const GRAY = XL.GRAY;
-    const BORDER = { style: 'thin', color: { argb: XL.LINE } };
+    const NAVY_HEX = 'FF14213D';
+    const WHITE = 'FFFFFFFF';
+    const LIGHT = 'FFF6F1E6';
+    const GRAY = 'FFA89D86';
+    const BORDER = { style: 'thin', color: { argb: 'FF000000' } };
     const allBorder = { top: BORDER, bottom: BORDER, left: BORDER, right: BORDER };
 
     // Sütunlar: TR | EN | her beden için (değer + kontrol kutusu) | TOL
     const colCount = 2 + sizes.length * 2 + 1;
 
-    setupSheet(ws);
+    ws.pageSetup.orientation = 'landscape';
+    ws.pageSetup.paperSize = 9;
+    ws.pageSetup.fitToPage = true;
+    ws.pageSetup.fitToWidth = 1;
+    ws.pageSetup.fitToHeight = 0;
+    ws.pageSetup.horizontalCentered = true;
+    ws.pageSetup.margins = { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 };
 
     // ── SATIR 1: Firma adı ──
     ws.mergeCells(1, 1, 1, colCount);
@@ -334,10 +337,10 @@ export default function SizeCharts() {
     ws.mergeCells(2, 1, 2, colCount);
     const t = ws.getCell(2, 1);
     t.value = 'SIZE CHART / ÖLÇÜ TABLOSU';
-    t.font = { name: 'Arial', size: 14, bold: true, color: { argb: WHITE } };
+    t.font = { name: 'Arial', size: 12, bold: true, color: { argb: WHITE } };
     t.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY_HEX } };
     t.alignment = { horizontal: 'center', vertical: 'middle' };
-    ws.getRow(2).height = 28;
+    ws.getRow(2).height = ROW_H;
 
     // ── SATIR 3: Customer + Tarih (en sağda) ──
     ws.getCell(3, 1).value = 'Customer / Müşteri:';
@@ -518,12 +521,23 @@ export default function SizeCharts() {
     }
     ws.getColumn(colCount).width = 10;
 
-    finishSheet(ws, { headerRow: headerRowNum, colCount, freeze: false });
-    await saveWorkbook(wb, 'Size Chart', chart.customer, chart.model_name);
+    // ── İNDİR ──
+    const buffer = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const fileName = `${chart.customer}-${chart.model_name}-size-chart.xlsx`
+      .toLowerCase().replace(/[^a-z0-9.-]/g, '-').replace(/-+/g, '-');
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   };
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-6 pb-32">
+    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-8 pb-32">
 
       <div className="flex items-center justify-between pt-4">
         <div>
@@ -603,12 +617,10 @@ export default function SizeCharts() {
                   className="px-4 py-2.5 bg-[#f3f5fa] text-[#374151] rounded-xl font-black text-[10px] uppercase border border-[#d9dfeb] hover:bg-[#f3f5fa] transition-all">
                   Düzenle
                 </button>
-                {isAdmin && (
                 <button onClick={() => handleDelete(chart.id)}
                   className="px-4 py-2.5 bg-red-50 text-red-600 rounded-xl font-black text-[10px] uppercase border border-red-100 hover:bg-red-600 hover:text-white transition-all">
                   <Trash2 size={14}/>
                 </button>
-                )}
               </div>
             </div>
           ))}
@@ -617,7 +629,7 @@ export default function SizeCharts() {
 
       {/* FORM MODAL */}
       {showForm && (
-        <div className="fixed inset-0 z-[100] bg-[#14213d]/60 backdrop-blur-sm flex items-start justify-center p-4 pb-8 overflow-y-auto">
+        <div className="fixed inset-0 z-100 bg-[#14213d]/60 backdrop-blur-sm flex items-start justify-center p-4 pb-8 overflow-y-auto">
           <div className="bg-white w-full max-w-6xl rounded-2xl shadow-2xl my-6">
             <div className="p-6 text-white flex items-center justify-between rounded-t-2xl" style={{ background: NAVY }}>
               <div>

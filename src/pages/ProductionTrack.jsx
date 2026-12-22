@@ -102,7 +102,7 @@ function StageColumn({ stage, index, orders, onOpenDetail }) {
 
       <div ref={setNodeRef} className={`flex-1 min-h-0 overflow-y-auto custom-scrollbar flex flex-col gap-2 p-2 lg:p-1.5 rounded-2xl border transition-all duration-200 ${
         isOver
-          ? 'bg-[#14213d]/[0.06] border-[#14213d]/40 shadow-inner'
+          ? 'bg-[#14213d]/6 border-[#14213d]/40 shadow-inner'
           : 'bg-[#f3f5fa]/70 border-[#e6eaf2]'
       }`}>
         {orders.map(order => (
