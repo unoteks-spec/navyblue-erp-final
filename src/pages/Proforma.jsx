@@ -479,8 +479,8 @@ export default function Proforma() {
                     <span className="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest text-white" style={{ background: st.color }}>{st.label}</span>
                     <span className="text-[10px] font-bold text-[#8a93a6]">{dmy(p.proforma_date)}</span>
                   </div>
-                  <p className="text-[11px] font-black text-[#1e3160] uppercase mt-1 break-words">{p.customer}</p>
-                  <p className="text-[10px] font-bold text-[#8a93a6] mt-0.5 break-words">
+                  <p className="text-[11px] font-black text-[#1e3160] uppercase mt-1 wrap-break-word">{p.customer}</p>
+                  <p className="text-[10px] font-bold text-[#8a93a6] mt-0.5 wrap-break-word">
                     {lines.length} kalem · {qtyFmt(totalQty)} adet · {lines.slice(0, 3).map(l => l.article).filter(Boolean).join(', ')}{lines.length > 3 ? '…' : ''}
                   </p>
                 </div>
@@ -509,7 +509,7 @@ export default function Proforma() {
 
       {/* FORM */}
       {form && (
-        <div className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 pb-8 overflow-y-auto">
+        <div className="fixed inset-0 z-100 bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 pb-8 overflow-y-auto">
           <div className="bg-white rounded-2xl w-full max-w-3xl my-6 border border-[#e6eaf2]">
             <div className="flex items-center justify-between p-5 border-b border-[#e6eaf2]">
               <h2 className="font-black text-[#0b0f1a] uppercase tracking-tighter text-lg">{form.id ? 'Proformayı Düzenle' : 'Yeni Proforma'}</h2>

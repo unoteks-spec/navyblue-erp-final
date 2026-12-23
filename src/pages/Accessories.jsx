@@ -29,11 +29,30 @@ const orderTotal = (o) => Object.values(o?.qty_by_size || {}).reduce((a, b) => a
 const fmt = (n) => (Number(n) || 0).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '-');
 
+// Bedene göre değişen ölçü (fermuar boyu vb.): ölçüye göre gruplayıp adet hesaplar
+const sizeTotals = (ords) => {
+  const t = {};
+  ords.forEach(o => Object.entries(o?.qty_by_size || {}).forEach(([k, v]) => { const n = Number(v || 0); if (n > 0) t[k] = (t[k] || 0) + n; }));
+  return t;
+};
+const sizeGroups = (ords, specs, perPiece, waste) => {
+  const totals = sizeTotals(ords);
+  const w = 1 + Number(waste || 0) / 100;
+  const pp = Number(perPiece) > 0 ? Number(perPiece) : 1;
+  const g = {};
+  Object.entries(totals).forEach(([size, qty]) => {
+    const spec = String((specs || {})[size] ?? '').trim() || '(ölçü girilmedi)';
+    if (!g[spec]) g[spec] = { spec, sizes: [], qty: 0 };
+    g[spec].sizes.push(size); g[spec].qty += qty;
+  });
+  return Object.values(g).map(x => ({ ...x, need: Math.ceil(x.qty * pp * w) }));
+};
+
 const idsOf = (it) => (Array.isArray(it.order_ids) && it.order_ids.length ? it.order_ids : (it.order_id ? [it.order_id] : [])).map(String);
 
 const emptyForm = () => ({
   id: null, category: 'Düğme', name: '', unit: 'adet',
-  linked: true, order_ids: [], mode: 'per_piece', per_piece: '', per_box: '', waste_pct: '', manual_qty: '',
+  linked: true, order_ids: [], mode: 'per_piece', per_piece: '', per_box: '', waste_pct: '', manual_qty: '', size_specs: {},
   supplier: '', ordered_qty: '', received_qty: '', eta: '', status: 'ihtiyac', notes: '',
 });
 
@@ -85,7 +104,10 @@ export default function Accessories() {
     const ord = ords[0] || null;
     const totalPieces = ords.reduce((a, o) => a + orderTotal(o), 0);
     let required = 0;
-    if (ids.length) {
+    const groups = ids.length && it.calc_mode === 'by_size' ? sizeGroups(ords, it.size_specs, it.per_piece, it.waste_pct) : [];
+    if (ids.length && it.calc_mode === 'by_size') {
+      required = groups.reduce((a, g) => a + g.need, 0);
+    } else if (ids.length) {
       required = calcRequired(totalPieces, it.calc_mode, it.per_piece, it.per_box, it.waste_pct);
     } else {
       required = Number(it.manual_qty || 0);
@@ -94,7 +116,7 @@ export default function Accessories() {
     const received = Number(it.received_qty || 0);
     const remaining = Math.max(0, required - received);
     const late = it.status !== 'geldi' && it.eta && new Date(it.eta) < new Date(new Date().toDateString());
-    return { ...it, ids, ords, ord, totalPieces, required, ordered, received, remaining, late };
+    return { ...it, ids, ords, ord, totalPieces, groups, required, ordered, received, remaining, late };
   }), [items, orderMap]);
 
   const suppliers = useMemo(() => [...new Set(items.map(i => i.supplier).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr-TR')), [items]);
@@ -131,7 +153,7 @@ export default function Accessories() {
     setForm({
       id: r.id, category: r.category || 'Diğer', name: r.name || '', unit: r.unit || 'adet',
       linked: r.ids.length > 0, order_ids: r.ids, mode: r.calc_mode || 'per_piece',
-      per_piece: r.per_piece ?? '', per_box: r.per_box ?? '', waste_pct: r.waste_pct ?? '', manual_qty: r.manual_qty ?? '',
+      per_piece: r.per_piece ?? '', per_box: r.per_box ?? '', waste_pct: r.waste_pct ?? '', manual_qty: r.manual_qty ?? '', size_specs: r.size_specs || {},
       supplier: r.supplier || '', ordered_qty: r.ordered_qty ?? '', received_qty: r.received_qty ?? '',
       eta: r.eta || '', status: r.status || 'ihtiyac', notes: r.notes || '',
     });
@@ -142,11 +164,16 @@ export default function Accessories() {
   const formOrders = useMemo(() => orders.filter(o => !formCustomer || o.customer === formCustomer), [orders, formCustomer]);
 
   const formTotalPieces = useMemo(() => (form ? form.order_ids.reduce((a, id) => a + orderTotal(orderMap[String(id)]), 0) : 0), [form, orderMap]);
+  const formSelOrders = useMemo(() => (form ? form.order_ids.map(id => orderMap[String(id)]).filter(Boolean) : []), [form, orderMap]);
+  const formSizeTotals = useMemo(() => sizeTotals(formSelOrders), [formSelOrders]);
+  const formGroups_ = useMemo(() => (form ? sizeGroups(formSelOrders, form.size_specs, form.per_piece, form.waste_pct) : []), [form, formSelOrders]);
+  const setSpec = (size, v) => setForm(f => ({ ...f, size_specs: { ...(f.size_specs || {}), [size]: v } }));
   const formRequired = useMemo(() => {
     if (!form) return 0;
+    if (form.linked && form.mode === 'by_size') return formGroups_.reduce((a, g) => a + g.need, 0);
     if (form.linked) return calcRequired(formTotalPieces, form.mode, form.per_piece, form.per_box, form.waste_pct);
     return Number(form.manual_qty || 0);
-  }, [form, formTotalPieces]);
+  }, [form, formTotalPieces, formGroups_]);
 
   const toggleOrder = (id) => setForm(f => ({ ...f, order_ids: f.order_ids.includes(String(id)) ? f.order_ids.filter(x => x !== String(id)) : [...f.order_ids, String(id)] }));
   const setOrders_ = (ids) => setForm(f => ({ ...f, order_ids: [...new Set(ids.map(String))] }));
@@ -175,7 +202,8 @@ export default function Accessories() {
       order_id: form.linked ? String(form.order_ids[0]) : null,
       order_ids: form.linked ? form.order_ids.map(String) : [],
       calc_mode: form.mode,
-      per_piece: form.linked && form.mode === 'per_piece' ? Number(form.per_piece || 0) : null,
+      per_piece: form.linked && (form.mode === 'per_piece' || form.mode === 'by_size') ? Number(form.per_piece || 0) : null,
+      size_specs: form.linked && form.mode === 'by_size' ? form.size_specs : null,
       per_box: form.linked && form.mode === 'per_box' ? Number(form.per_box || 0) : null,
       waste_pct: form.linked ? Number(form.waste_pct || 0) : 0,
       manual_qty: form.linked ? null : Number(form.manual_qty || 0),
@@ -227,6 +255,7 @@ export default function Accessories() {
   };
   const calcLabel = (r) => {
     if (!r.ids.length) return '';
+    if (r.calc_mode === 'by_size') return ` · ${fmt(r.totalPieces)} ürün · bedene göre${Number(r.waste_pct) ? ` +%${r.waste_pct} fire` : ''}`;
     const base = r.calc_mode === 'per_box' ? `${fmt(r.per_box)} adet/${r.unit === 'adet' ? 'birim' : r.unit}` : `${fmt(r.per_piece)} ${r.unit}/ürün`;
     return ` · ${fmt(r.totalPieces)} ürün · ${base}${Number(r.waste_pct) ? ` +%${r.waste_pct} fire` : ''}`;
   };
@@ -250,7 +279,7 @@ export default function Accessories() {
     styleHeaderRow(hr, { leftCols: 2 });
 
     filtered.forEach((r, idx) => {
-      const row = ws.addRow([r.category, r.name || '', [...new Set(r.ords.map(o => o.customer).filter(Boolean))].join(', '), orderLabel(r), [...new Set(r.ords.map(o => o.order_no).filter(Boolean))].join(', '), r.unit, r.required, r.ordered, r.received, r.remaining, r.supplier || '', r.eta ? new Date(r.eta) : '', statusOf(r.status).label, r.notes || '']);
+      const row = ws.addRow([r.category, [r.name, ...r.groups.map(g => `${g.spec}: ${g.need}`)].filter(Boolean).join(' | '), [...new Set(r.ords.map(o => o.customer).filter(Boolean))].join(', '), orderLabel(r), [...new Set(r.ords.map(o => o.order_no).filter(Boolean))].join(', '), r.unit, r.required, r.ordered, r.received, r.remaining, r.supplier || '', r.eta ? new Date(r.eta) : '', statusOf(r.status).label, r.notes || '']);
       styleBodyRow(row, idx, { leftCols: 4 });
       row.getCell(12).numFmt = 'dd.mm.yyyy';
     });
@@ -279,14 +308,23 @@ export default function Accessories() {
       autoTable(doc, {
         startY: 54,
         head: [['Kalem', 'Aciklama', 'Model / Artikel', 'Birim', 'Miktar', 'Termin']],
-        body: arr.map(r => [
-          trClean(r.category).toUpperCase(),
-          trClean(r.name),
-          trClean(orderLabel(r)),
-          trClean(r.unit),
-          fmt(r.ordered > 0 ? r.ordered : r.required),
-          r.eta ? fmtDate(r.eta) : '-',
-        ]),
+        body: arr.flatMap(r => (r.groups.length > 0
+          ? r.groups.map(g => [
+              trClean(r.category).toUpperCase(),
+              trClean([r.name, g.spec].filter(Boolean).join(' - ')),
+              trClean(orderLabel(r)),
+              trClean(r.unit),
+              fmt(g.need),
+              r.eta ? fmtDate(r.eta) : '-',
+            ])
+          : [[
+              trClean(r.category).toUpperCase(),
+              trClean(r.name),
+              trClean(orderLabel(r)),
+              trClean(r.unit),
+              fmt(r.ordered > 0 ? r.ordered : r.required),
+              r.eta ? fmtDate(r.eta) : '-',
+            ]])),
         ...pdfTable,
         columnStyles: { 4: { halign: 'right', fontStyle: 'bold' } },
       });
@@ -388,6 +426,15 @@ export default function Accessories() {
                   <div className="text-[9px] font-bold text-[#8a93a6] mt-0.5">
                     {r.supplier || 'Tedarikçi yok'} · Termin: {fmtDate(r.eta)}{calcLabel(r)}
                   </div>
+                  {r.groups.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {r.groups.map(g => (
+                        <span key={g.spec} className="px-2 py-1 rounded-lg bg-[#f3f5fa] border border-[#e6eaf2] text-[10px] font-black text-[#1f2937]">
+                          {g.spec}: {fmt(g.need)} <span className="text-[#8a93a6] font-bold">({g.sizes.join(', ')})</span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
@@ -494,9 +541,39 @@ export default function Accessories() {
                       <span className={labelCls + ' w-16 shrink-0'}>Hesap</span>
                       <button onClick={() => setF('mode', 'per_piece')} className={chipCls(form.mode === 'per_piece')} style={form.mode === 'per_piece' ? { background: NAVY } : {}}>Ürün başına miktar</button>
                       <button onClick={() => setF('mode', 'per_box')} className={chipCls(form.mode === 'per_box')} style={form.mode === 'per_box' ? { background: NAVY } : {}}>Birimde kaç ürün (koli vb.)</button>
+                      <button onClick={() => setF('mode', 'by_size')} className={chipCls(form.mode === 'by_size')} style={form.mode === 'by_size' ? { background: NAVY } : {}}>Bedene göre (boy/ölçü değişir)</button>
                     </div>
+                    {form.mode === 'by_size' && (
+                      <div className="space-y-2">
+                        <span className={labelCls}>Her beden için ölçüyü yazın (aynı ölçüler otomatik toplanır)</span>
+                        {Object.keys(formSizeTotals).length === 0 && <div className="text-[10px] font-bold text-[#8a93a6] uppercase tracking-widest">Önce yukarıdan sipariş seçin</div>}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {Object.entries(formSizeTotals).map(([size, qty]) => (
+                            <div key={size} className="flex items-center gap-2 border border-[#e6eaf2] rounded-lg p-2">
+                              <span className="w-12 shrink-0 text-[11px] font-black text-[#0b0f1a] uppercase">{size}</span>
+                              <span className="w-16 shrink-0 text-[10px] font-bold text-[#8a93a6]">{fmt(qty)} adet</span>
+                              <input className={inputCls} value={(form.size_specs || {})[size] ?? ''} onChange={e => setSpec(size, e.target.value)} placeholder="örn. 55 cm" />
+                            </div>
+                          ))}
+                        </div>
+                        {formGroups_.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {formGroups_.map(g => (
+                              <span key={g.spec} className="px-2 py-1 rounded-lg bg-[#f3f5fa] border border-[#e6eaf2] text-[10px] font-black text-[#1f2937]">
+                                {g.spec}: {fmt(g.need)} <span className="text-[#8a93a6] font-bold">({g.sizes.join(', ')})</span>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                     <div className="grid grid-cols-2 gap-3">
-                      {form.mode === 'per_piece' ? (
+                      {form.mode === 'by_size' ? (
+                        <div className="space-y-1">
+                          <span className={labelCls}>Ürün başına adet</span>
+                          <input type="number" step="any" min="0" className={inputCls} value={form.per_piece} onChange={e => setF('per_piece', e.target.value)} placeholder="boşsa 1" />
+                        </div>
+                      ) : form.mode === 'per_piece' ? (
                         <div className="space-y-1">
                           <span className={labelCls}>Ürün başına miktar</span>
                           <input type="number" step="any" min="0" className={inputCls} value={form.per_piece} onChange={e => setF('per_piece', e.target.value)} placeholder="örn. 4 düğme, 1 etiket" />
