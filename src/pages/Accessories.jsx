@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { supabase } from '../api/orderService';
+import { supabase, uploadModelImage } from '../api/orderService';
 import { useIsAdmin } from '../utils/useIsAdmin';
-import { Plus, Trash2, Save, X, Search, Loader2, Boxes, FileSpreadsheet, FileText, Pencil } from 'lucide-react';
+import { Plus, Trash2, Save, X, Search, Loader2, Boxes, FileSpreadsheet, FileText, Pencil, ImageIcon, UploadCloud } from 'lucide-react';
 import ExcelJS from 'exceljs';
 import { setupSheet, addTitleBlock, styleHeaderRow, styleBodyRow, finishSheet, saveWorkbook } from '../utils/excelStandard';
 import { jsPDF } from 'jspdf';
@@ -48,11 +48,31 @@ const sizeGroups = (ords, specs, perPiece, waste) => {
   return Object.values(g).map(x => ({ ...x, need: Math.ceil(x.qty * pp * w) }));
 };
 
+const loadImageForPdf = async (url) => {
+  if (!url) return null;
+  try {
+    const blob = await (await fetch(url)).blob();
+    const src = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(blob); });
+    return await new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        const sc = Math.min(1, 400 / Math.max(img.naturalWidth, img.naturalHeight));
+        c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+        const ctx = c.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+        resolve({ dataUrl: c.toDataURL('image/jpeg', 0.85), w: img.naturalWidth, h: img.naturalHeight });
+      };
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  } catch (e) { return null; }
+};
+
 const idsOf = (it) => (Array.isArray(it.order_ids) && it.order_ids.length ? it.order_ids : (it.order_id ? [it.order_id] : [])).map(String);
 
 const emptyForm = () => ({
   id: null, category: 'Düğme', name: '', unit: 'adet',
-  linked: true, order_ids: [], mode: 'per_piece', per_piece: '', per_box: '', waste_pct: '', manual_qty: '', size_specs: {},
+  linked: true, order_ids: [], mode: 'per_piece', per_piece: '', per_box: '', waste_pct: '', manual_qty: '', size_specs: {}, image: '',
   supplier: '', ordered_qty: '', received_qty: '', eta: '', status: 'ihtiyac', notes: '',
 });
 
@@ -64,6 +84,13 @@ export default function Accessories() {
   const [error, setError] = useState('');
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const uploadImg = async (file) => {
+    if (!file) return;
+    setUploading(true);
+    try { setF('image', await uploadModelImage(file)); } catch (e) { setError('Resim yüklenemedi.'); }
+    setUploading(false);
+  };
   const [formCustomer, setFormCustomer] = useState('');
 
   const [search, setSearch] = useState('');
@@ -153,7 +180,7 @@ export default function Accessories() {
     setForm({
       id: r.id, category: r.category || 'Diğer', name: r.name || '', unit: r.unit || 'adet',
       linked: r.ids.length > 0, order_ids: r.ids, mode: r.calc_mode || 'per_piece',
-      per_piece: r.per_piece ?? '', per_box: r.per_box ?? '', waste_pct: r.waste_pct ?? '', manual_qty: r.manual_qty ?? '', size_specs: r.size_specs || {},
+      per_piece: r.per_piece ?? '', per_box: r.per_box ?? '', waste_pct: r.waste_pct ?? '', manual_qty: r.manual_qty ?? '', size_specs: r.size_specs || {}, image: r.image || '',
       supplier: r.supplier || '', ordered_qty: r.ordered_qty ?? '', received_qty: r.received_qty ?? '',
       eta: r.eta || '', status: r.status || 'ihtiyac', notes: r.notes || '',
     });
@@ -204,6 +231,7 @@ export default function Accessories() {
       calc_mode: form.mode,
       per_piece: form.linked && (form.mode === 'per_piece' || form.mode === 'by_size') ? Number(form.per_piece || 0) : null,
       size_specs: form.linked && form.mode === 'by_size' ? form.size_specs : null,
+      image: form.image || null,
       per_box: form.linked && form.mode === 'per_box' ? Number(form.per_box || 0) : null,
       waste_pct: form.linked ? Number(form.waste_pct || 0) : 0,
       manual_qty: form.linked ? null : Number(form.manual_qty || 0),
@@ -289,12 +317,14 @@ export default function Accessories() {
   };
 
   // ── TEDARİKÇİ SİPARİŞ FORMU (PDF) ──
-  const exportSupplierPdf = () => {
+  const exportSupplierPdf = async () => {
     // Geldi olmayan, tedarikçisi olan kalemler (mevcut filtreye göre)
     const list = filtered.filter(r => r.status !== 'geldi' && r.supplier);
     if (!list.length) { setError('Sipariş formu için tedarikçisi olan ve henüz gelmemiş kalem yok.'); return; }
     const groups = {};
     list.forEach(r => { (groups[r.supplier] = groups[r.supplier] || []).push(r); });
+    const imgMap = {};
+    await Promise.all(list.filter(r => r.image).map(async r => { imgMap[r.id] = await loadImageForPdf(r.image); }));
     const doc = new jsPDF({ unit: 'mm', format: 'a4' });
     const today = new Date().toLocaleDateString('tr-TR');
     Object.entries(groups).forEach(([sup, arr], gi) => {
@@ -305,11 +335,13 @@ export default function Accessories() {
       doc.setFontSize(13); doc.setTextColor(...PDFX.NAVY);
       doc.text(trClean(sup).toUpperCase(), 14, 49);
 
+      const rowImgs = arr.flatMap(r => (r.groups.length > 0 ? r.groups : [0]).map(() => imgMap[r.id] || null));
       autoTable(doc, {
         startY: 54,
-        head: [['Kalem', 'Aciklama', 'Model / Artikel', 'Birim', 'Miktar', 'Termin']],
+        head: [['Resim', 'Kalem', 'Aciklama', 'Model / Artikel', 'Birim', 'Miktar', 'Termin']],
         body: arr.flatMap(r => (r.groups.length > 0
           ? r.groups.map(g => [
+              '',
               trClean(r.category).toUpperCase(),
               trClean([r.name, g.spec].filter(Boolean).join(' - ')),
               trClean(orderLabel(r)),
@@ -318,6 +350,7 @@ export default function Accessories() {
               r.eta ? fmtDate(r.eta) : '-',
             ])
           : [[
+              '',
               trClean(r.category).toUpperCase(),
               trClean(r.name),
               trClean(orderLabel(r)),
@@ -326,7 +359,17 @@ export default function Accessories() {
               r.eta ? fmtDate(r.eta) : '-',
             ]])),
         ...pdfTable,
-        columnStyles: { 4: { halign: 'right', fontStyle: 'bold' } },
+        columnStyles: { 0: { cellWidth: 20 }, 5: { halign: 'right', fontStyle: 'bold' } },
+        didParseCell: (d) => { if (d.section === 'body' && d.column.index === 0 && rowImgs[d.row.index]) d.cell.styles.minCellHeight = 18; },
+        didDrawCell: (d) => {
+          if (d.section !== 'body' || d.column.index !== 0) return;
+          const im = rowImgs[d.row.index];
+          if (!im) return;
+          const w = d.cell.width - 2, h = d.cell.height - 2;
+          const ratio = Math.min(w / im.w, h / im.h);
+          const iw = im.w * ratio, ih = im.h * ratio;
+          doc.addImage(im.dataUrl, 'JPEG', d.cell.x + 1 + (w - iw) / 2, d.cell.y + 1 + (h - ih) / 2, iw, ih);
+        },
       });
       const y = (doc.lastAutoTable?.finalY || 60) + 10;
       doc.setFont('Helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(138, 147, 166);
@@ -413,6 +456,7 @@ export default function Accessories() {
             const st = statusOf(r.status);
             return (
               <div key={r.id} className="bg-white border border-[#e6eaf2] rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center gap-4">
+                {r.image && <img src={r.image} alt="" className="w-16 h-16 rounded-lg border border-[#e6eaf2] bg-white object-contain shrink-0" />}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-black text-[#0b0f1a] uppercase tracking-tighter text-base">{r.category}</span>
@@ -476,6 +520,19 @@ export default function Accessories() {
                   ))}
                 </div>
                 <input className={inputCls} value={CATEGORIES.includes(form.category) ? '' : form.category} onChange={e => setF('category', e.target.value)} placeholder="Listede yoksa kendi türünü yaz..." />
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="w-24 h-24 rounded-xl border border-[#e6eaf2] bg-white flex items-center justify-center overflow-hidden shrink-0">
+                  {form.image ? <img src={form.image} className="w-full h-full object-contain" alt="" /> : <ImageIcon size={20} className="text-[#aab2c3]" />}
+                </div>
+                <div className="flex flex-col gap-2">
+                  <label className={chipCls(false) + ' cursor-pointer flex items-center justify-center gap-1'}>
+                    {uploading ? <Loader2 size={12} className="animate-spin" /> : <UploadCloud size={12} />} {form.image ? 'Resmi değiştir' : 'Resim ekle'}
+                    <input type="file" accept="image/*" className="hidden" onChange={e => uploadImg(e.target.files[0])} />
+                  </label>
+                  {form.image && <button onClick={() => setF('image', '')} className={chipCls(false)}>Resmi kaldır</button>}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
