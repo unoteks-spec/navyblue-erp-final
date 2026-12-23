@@ -30,22 +30,35 @@ const fmt = (n) => (Number(n) || 0).toLocaleString('tr-TR', { maximumFractionDig
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '-');
 
 // Bedene göre değişen ölçü (fermuar boyu vb.): ölçüye göre gruplayıp adet hesaplar
+const SIZE_ORDER = ['XXS', '2XS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', 'XXXL', '3XL', '4XL', '5XL', '6XL'];
+const sizeRank = (k) => {
+  const lbl = String(k).replace(/^[BKCJSYUN](?=.)/, '').toUpperCase();
+  const i = SIZE_ORDER.indexOf(lbl);
+  if (i >= 0) return [0, i];
+  const n = parseFloat(lbl);
+  return Number.isFinite(n) ? [1, n] : [2, 0];
+};
+const sizeCmp = (a, b) => { const x = sizeRank(a), y = sizeRank(b); return x[0] - y[0] || x[1] - y[1] || String(a).localeCompare(String(b), 'tr'); };
 const sizeTotals = (ords) => {
   const t = {};
   ords.forEach(o => Object.entries(o?.qty_by_size || {}).forEach(([k, v]) => { const n = Number(v || 0); if (n > 0) t[k] = (t[k] || 0) + n; }));
-  return t;
+  return Object.fromEntries(Object.entries(t).sort((x, y) => sizeCmp(x[0], y[0])));
 };
+const sizeLabel = (k) => (['B', 'K', 'C', 'J', 'S', 'Y', 'U', 'N'].includes(String(k).charAt(0)) && String(k).length > 1 ? String(k).substring(1) : String(k));
 const sizeGroups = (ords, specs, perPiece, waste) => {
+  const stock = (specs || {}).__stock || {};
   const totals = sizeTotals(ords);
   const w = 1 + Number(waste || 0) / 100;
   const pp = Number(perPiece) > 0 ? Number(perPiece) : 1;
   const g = {};
   Object.entries(totals).forEach(([size, qty]) => {
     const spec = String((specs || {})[size] ?? '').trim() || '(ölçü girilmedi)';
-    if (!g[spec]) g[spec] = { spec, sizes: [], qty: 0 };
-    g[spec].sizes.push(size); g[spec].qty += qty;
+    if (!g[spec]) g[spec] = { spec, sizes: [], qty: 0, stock: 0, need: 0 };
+    const st = Math.max(0, Number(stock[size] || 0));
+    g[spec].sizes.push(size); g[spec].qty += qty; g[spec].stock += st;
+    g[spec].need += Math.max(0, Math.ceil(qty * pp * w) - st);
   });
-  return Object.values(g).map(x => ({ ...x, need: Math.ceil(x.qty * pp * w) }));
+  return Object.values(g);
 };
 
 const loadImageForPdf = async (url) => {
@@ -194,6 +207,7 @@ export default function Accessories() {
   const formSelOrders = useMemo(() => (form ? form.order_ids.map(id => orderMap[String(id)]).filter(Boolean) : []), [form, orderMap]);
   const formSizeTotals = useMemo(() => sizeTotals(formSelOrders), [formSelOrders]);
   const formGroups_ = useMemo(() => (form ? sizeGroups(formSelOrders, form.size_specs, form.per_piece, form.waste_pct) : []), [form, formSelOrders]);
+  const setStock = (size, v) => setForm(f => ({ ...f, size_specs: { ...(f.size_specs || {}), __stock: { ...((f.size_specs || {}).__stock || {}), [size]: v } } }));
   const setSpec = (size, v) => setForm(f => ({ ...f, size_specs: { ...(f.size_specs || {}), [size]: v } }));
   const formRequired = useMemo(() => {
     if (!form) return 0;
@@ -335,12 +349,12 @@ export default function Accessories() {
       doc.setFontSize(13); doc.setTextColor(...PDFX.NAVY);
       doc.text(trClean(sup).toUpperCase(), 14, 49);
 
-      const rowImgs = arr.flatMap(r => (r.groups.length > 0 ? r.groups : [0]).map(() => imgMap[r.id] || null));
+      const rowImgs = arr.flatMap(r => (r.groups.length > 0 ? r.groups.filter(g => g.need > 0) : [0]).map(() => imgMap[r.id] || null));
       autoTable(doc, {
         startY: 54,
         head: [['Resim', 'Kalem', 'Aciklama', 'Model / Artikel', 'Birim', 'Miktar', 'Termin']],
         body: arr.flatMap(r => (r.groups.length > 0
-          ? r.groups.map(g => [
+          ? r.groups.filter(g => g.need > 0).map(g => [
               '',
               trClean(r.category).toUpperCase(),
               trClean([r.name, g.spec].filter(Boolean).join(' - ')),
@@ -474,7 +488,7 @@ export default function Accessories() {
                     <div className="flex flex-wrap gap-1.5 mt-2">
                       {r.groups.map(g => (
                         <span key={g.spec} className="px-2 py-1 rounded-lg bg-[#f3f5fa] border border-[#e6eaf2] text-[10px] font-black text-[#1f2937]">
-                          {g.spec}: {fmt(g.need)} <span className="text-[#8a93a6] font-bold">({g.sizes.join(', ')})</span>
+                          {g.spec}: {fmt(g.need)} <span className="text-[#8a93a6] font-bold">({g.sizes.map(sizeLabel).join(', ')}{g.stock > 0 ? ` · stok ${fmt(g.stock)}` : ''})</span>
                         </span>
                       ))}
                     </div>
@@ -483,7 +497,7 @@ export default function Accessories() {
 
                 <div className="flex items-center gap-2 flex-wrap">
                   {[['GEREKLİ', r.required], ['SİPARİŞ', r.ordered], ['GELEN', r.received], ['KALAN', r.remaining]].map(([l, v]) => (
-                    <div key={l} className="border border-[#e6eaf2] px-3 py-2 rounded-xl text-center min-w-[72px]">
+                    <div key={l} className="border border-[#e6eaf2] px-3 py-2 rounded-xl text-center min-w-18">
                       <span className="block text-[7px] font-black text-[#8a93a6] uppercase tracking-widest">{l}</span>
                       <span className="text-sm font-black text-[#1f2937]">{fmt(v)} <span className="text-[8px] font-bold text-[#8a93a6]">{r.unit}</span></span>
                     </div>
@@ -504,7 +518,7 @@ export default function Accessories() {
 
       {/* FORM MODAL */}
       {form && (
-        <div className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-100 bg-black/40 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl w-full max-w-2xl my-6 border border-[#e6eaf2]">
             <div className="flex items-center justify-between p-5 border-b border-[#e6eaf2]">
               <h2 className="font-black text-[#0b0f1a] uppercase tracking-tighter text-lg">{form.id ? 'Kalemi Düzenle' : 'Yeni Kalem'}</h2>
@@ -602,14 +616,15 @@ export default function Accessories() {
                     </div>
                     {form.mode === 'by_size' && (
                       <div className="space-y-2">
-                        <span className={labelCls}>Her beden için ölçüyü yazın (aynı ölçüler otomatik toplanır)</span>
+                        <span className={labelCls}>Her beden için ölçü ve varsa stok adedini yazın (stok düşülür, aynı ölçüler toplanır)</span>
                         {Object.keys(formSizeTotals).length === 0 && <div className="text-[10px] font-bold text-[#8a93a6] uppercase tracking-widest">Önce yukarıdan sipariş seçin</div>}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           {Object.entries(formSizeTotals).map(([size, qty]) => (
                             <div key={size} className="flex items-center gap-2 border border-[#e6eaf2] rounded-lg p-2">
-                              <span className="w-12 shrink-0 text-[11px] font-black text-[#0b0f1a] uppercase">{size}</span>
-                              <span className="w-16 shrink-0 text-[10px] font-bold text-[#8a93a6]">{fmt(qty)} adet</span>
-                              <input className={inputCls} value={(form.size_specs || {})[size] ?? ''} onChange={e => setSpec(size, e.target.value)} placeholder="örn. 55 cm" />
+                              <span className="w-12 shrink-0 text-[11px] font-black text-[#0b0f1a] uppercase">{sizeLabel(size)}</span>
+                              <span className="w-14 shrink-0 text-[10px] font-bold text-[#8a93a6]">{fmt(qty)} adet</span>
+                              <input className={inputCls} value={(form.size_specs || {})[size] ?? ''} onChange={e => setSpec(size, e.target.value)} placeholder="ölçü (55 cm)" />
+                              <input type="number" min="0" className={inputCls + ' w-20! shrink-0'} value={((form.size_specs || {}).__stock || {})[size] ?? ''} onChange={e => setStock(size, e.target.value)} placeholder="stok" />
                             </div>
                           ))}
                         </div>
@@ -617,7 +632,7 @@ export default function Accessories() {
                           <div className="flex flex-wrap gap-1.5">
                             {formGroups_.map(g => (
                               <span key={g.spec} className="px-2 py-1 rounded-lg bg-[#f3f5fa] border border-[#e6eaf2] text-[10px] font-black text-[#1f2937]">
-                                {g.spec}: {fmt(g.need)} <span className="text-[#8a93a6] font-bold">({g.sizes.join(', ')})</span>
+                                {g.spec}: {fmt(g.need)} <span className="text-[#8a93a6] font-bold">({g.sizes.map(sizeLabel).join(', ')}{g.stock > 0 ? ` · stok ${fmt(g.stock)}` : ''})</span>
                               </span>
                             ))}
                           </div>
