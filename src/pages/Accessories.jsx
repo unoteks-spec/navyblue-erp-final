@@ -344,67 +344,69 @@ export default function Accessories() {
     await saveWorkbook(wb, 'Aksesuar Takip');
   };
 
-  // ── TEDARİKÇİ SİPARİŞ FORMU (PDF) ──
-  const exportSupplierPdf = async () => {
-    // Geldi olmayan, tedarikçisi olan kalemler (mevcut filtreye göre)
-    const list = filtered.filter(r => r.status !== 'geldi' && r.supplier);
-    if (!list.length) { setError('Sipariş formu için tedarikçisi olan ve henüz gelmemiş kalem yok.'); return; }
-    const groups = {};
-    list.forEach(r => { (groups[r.supplier] = groups[r.supplier] || []).push(r); });
-    const imgMap = {};
-    await Promise.all(list.filter(r => r.image).map(async r => { imgMap[r.id] = await loadImageForPdf(r.image); }));
+  // ── TEDARİKÇİ SİPARİŞ FORMU (PDF) — tek kalem için ──
+  const exportSupplierPdf = async (r) => {
+    const img = r.image ? await loadImageForPdf(r.image) : null;
     const doc = new jsPDF({ unit: 'mm', format: 'a4' });
-    const today = new Date().toLocaleDateString('tr-TR');
-    Object.entries(groups).forEach(([sup, arr], gi) => {
-      if (gi > 0) doc.addPage();
-      pdfHeader(doc, { title: 'Aksesuar Siparis Formu', right: today });
-      doc.setFont('Helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(...PDFX.GRAY);
-      doc.text('TEDARIKCI FIRMA', 14, 42);
-      doc.setFontSize(13); doc.setTextColor(...PDFX.NAVY);
-      doc.text(trClean(sup).toUpperCase(), 14, 49);
+    pdfHeader(doc, { title: 'Aksesuar Siparis Formu', right: new Date().toLocaleDateString('tr-TR') });
 
-      const rowImgs = arr.flatMap(r => (r.groups.length > 0 ? r.groups.filter(g => g.need > 0) : [0]).map(() => imgMap[r.id] || null));
+    const label = (t, x, y) => { doc.setFont('Helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(...PDFX.GRAY); doc.text(t, x, y); };
+    let y = 42;
+    label('TEDARIKCI FIRMA', 14, y);
+    doc.setFontSize(13); doc.setTextColor(...PDFX.NAVY);
+    doc.text(trClean(r.supplier || '-').toUpperCase(), 14, y + 7);
+    y += 18;
+
+    // Sol: tanım, model, termin — Sağ: tek resim
+    const textW = img ? 125 : 182;
+    label('KALEM', 14, y);
+    doc.setFont('Helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(...PDFX.NAVY);
+    const title = doc.splitTextToSize(trClean([r.category, r.name].filter(Boolean).join(' - ')).toUpperCase(), textW);
+    doc.text(title, 14, y + 6);
+    let ty = y + 6 + title.length * 5 + 3;
+    label('MODEL / ARTIKEL', 14, ty);
+    doc.setFont('Helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...PDFX.TEXT);
+    doc.text(doc.splitTextToSize(trClean(orderLabel(r)), textW), 14, ty + 5);
+    ty += 14;
+    label('TERMIN', 14, ty);
+    doc.setFont('Helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...PDFX.TEXT);
+    doc.text(r.eta ? fmtDate(r.eta) : '-', 14, ty + 5);
+    ty += 10;
+    if (img) {
+      const bx = 146, by = y - 2, bw = 50, bh = 50;
+      doc.setDrawColor(...PDFX.LINE); doc.setLineWidth(0.3); doc.rect(bx, by, bw, bh);
+      const ratio = Math.min((bw - 2) / img.w, (bh - 2) / img.h);
+      const iw = img.w * ratio, ih = img.h * ratio;
+      doc.addImage(img.dataUrl, 'JPEG', bx + (bw - iw) / 2, by + (bh - ih) / 2, iw, ih);
+      ty = Math.max(ty, by + bh);
+    }
+
+    // Alt: basit ölçü / adet formu
+    const groups = r.groups.filter(g => g.need > 0);
+    if (groups.length > 0) {
       autoTable(doc, {
-        startY: 54,
-        head: [['Resim', 'Kalem', 'Aciklama', 'Model / Artikel', 'Birim', 'Miktar', 'Termin']],
-        body: arr.flatMap(r => (r.groups.length > 0
-          ? r.groups.filter(g => g.need > 0).map(g => [
-              '',
-              trClean(r.category).toUpperCase(),
-              trClean([r.name, g.spec].filter(Boolean).join(' - ')),
-              trClean(orderLabel(r)),
-              trClean(r.unit),
-              fmt(g.need),
-              r.eta ? fmtDate(r.eta) : '-',
-            ])
-          : [[
-              '',
-              trClean(r.category).toUpperCase(),
-              trClean(r.name),
-              trClean(orderLabel(r)),
-              trClean(r.unit),
-              fmt(r.ordered > 0 ? r.ordered : r.required),
-              r.eta ? fmtDate(r.eta) : '-',
-            ]])),
+        startY: ty + 8,
+        head: [['Olcu', r.unit && r.unit !== 'adet' ? `Miktar (${trClean(r.unit)})` : 'Adet']],
+        body: groups.map(g => [trClean(g.spec), fmt(g.need)]),
+        foot: [['TOPLAM', { content: fmt(groups.reduce((a, g) => a + g.need, 0)), styles: { halign: 'right' } }]],
         ...pdfTable,
-        columnStyles: { 0: { cellWidth: 20 }, 5: { halign: 'right', fontStyle: 'bold' } },
-        didParseCell: (d) => { if (d.section === 'body' && d.column.index === 0 && rowImgs[d.row.index]) d.cell.styles.minCellHeight = 18; },
-        didDrawCell: (d) => {
-          if (d.section !== 'body' || d.column.index !== 0) return;
-          const im = rowImgs[d.row.index];
-          if (!im) return;
-          const w = d.cell.width - 2, h = d.cell.height - 2;
-          const ratio = Math.min(w / im.w, h / im.h);
-          const iw = im.w * ratio, ih = im.h * ratio;
-          doc.addImage(im.dataUrl, 'JPEG', d.cell.x + 1 + (w - iw) / 2, d.cell.y + 1 + (h - ih) / 2, iw, ih);
-        },
+        showFoot: 'lastPage',
+        footStyles: { fillColor: PDFX.ZEBRA, textColor: PDFX.NAVY, fontStyle: 'bold' },
+        columnStyles: { 1: { halign: 'right', fontStyle: 'bold' } },
+        didParseCell: (d) => { if (d.section === 'head' && d.column.index === 1) d.cell.styles.halign = 'right'; },
+        margin: { left: 14, right: 100 },
       });
-      const y = (doc.lastAutoTable?.finalY || 60) + 10;
-      doc.setFont('Helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(138, 147, 166);
-      doc.text('Termin tarihlerine uyulmasini rica ederiz.', 14, y);
-    });
+      ty = doc.lastAutoTable.finalY;
+    } else {
+      label('MIKTAR', 14, ty + 8);
+      doc.setFont('Helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(...PDFX.NAVY);
+      doc.text(`${fmt(r.ordered > 0 ? r.ordered : r.required)} ${trClean(r.unit)}`, 14, ty + 15);
+      ty += 18;
+    }
+    doc.setFont('Helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(138, 147, 166);
+    doc.text('Termin tarihlerine uyulmasini rica ederiz.', 14, ty + 10);
     pdfFooters(doc);
-    doc.save(pdfFileName('Aksesuar Siparis Formu'));
+    doc.save(pdfFileName('Aksesuar Siparis Formu', r.supplier, r.category));
   };
 
   return (
@@ -417,9 +419,6 @@ export default function Accessories() {
         <div className="flex items-center gap-2 flex-wrap">
           <button onClick={exportExcel} className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border border-[#d9dfeb] text-[#1f2937] hover:bg-[#f3f5fa]">
             <FileSpreadsheet size={14} /> Excel
-          </button>
-          <button onClick={exportSupplierPdf} className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border border-[#d9dfeb] text-[#1f2937] hover:bg-[#f3f5fa]">
-            <FileText size={14} /> Tedarikçi Formu
           </button>
           <button onClick={openNew} className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-white" style={{ background: NAVY }}>
             <Plus size={14} /> Yeni Kalem
@@ -521,6 +520,7 @@ export default function Accessories() {
                 <div className="flex items-center gap-2 shrink-0 flex-wrap">
                   {r.status === 'ihtiyac' && <button onClick={() => quickStatus(r, 'siparis')} className={chipCls(false)}>Sipariş verildi</button>}
                   {r.status === 'siparis' && <button onClick={() => quickStatus(r, 'geldi')} className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-white" style={{ background: '#34a853' }}>Geldi</button>}
+                  <button onClick={() => exportSupplierPdf(r)} className={chipCls(false) + ' flex items-center gap-1.5'} title="Tedarikçi sipariş formu (PDF)"><FileText size={13} /> Sipariş Formu</button>
                   <button onClick={() => openEdit(r)} className="p-2 rounded-lg border border-[#d9dfeb] text-[#374151] hover:bg-[#f3f5fa]" aria-label="Düzenle"><Pencil size={14} /></button>
                   {isAdmin && <button onClick={() => remove(r)} className="p-2 rounded-lg border border-[#d9dfeb] text-red-500 hover:bg-red-50" aria-label="Sil"><Trash2 size={14} /></button>}
                 </div>
