@@ -5,6 +5,8 @@ import { Plus, Trash2, Save, X, Search, Loader2, Shirt, Pencil, Copy, UploadClou
 import { jsPDF } from 'jspdf';
 import { pdfFooters, pdfFileName } from '../utils/pdfStandard';
 import autoTable from 'jspdf-autotable';
+import TechPackModal from '../components/TechPackModal';
+import { buildTechPack } from '../utils/techPack';
 
 const NAVY = '#14213d';
 
@@ -360,6 +362,10 @@ export default function Collections({ onOpenProduction }) {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState('');
   const [pdfBusy, setPdfBusy] = useState('');
+  const [tpFor, setTpFor] = useState(null);
+  const [tpSaving, setTpSaving] = useState(false);
+  const [tpBusy, setTpBusy] = useState(false);
+  const [tpError, setTpError] = useState('');
   const [pdfCost, setPdfCost] = useState(false);
   const [activeMat, setActiveMat] = useState(null);
   const [savedMsg, setSavedMsg] = useState('');
@@ -530,6 +536,40 @@ export default function Collections({ onOpenProduction }) {
   };
 
   // Onaylı modeli üretim dosyası taslağına dönüştür
+  // ── Tech Pack ──
+  const techPackData = (m, tp) => {
+    const chart = charts.find(c => String(c.id) === String(m.size_chart_id)) || null;
+    const szs = chart ? arr(chart.selected_sizes) : [];
+    const samples = arr(m.samples).map(x => ({ name: x.kind || `Numune ${x.no}`, size: '', date: x.date || '', decision: [x.status, x.comment].filter(Boolean).join(' - ') }));
+    return {
+      title: m.model_name, code: m.collection || '', customer: m.customer, season: m.season, sizes: szs.map(sizeLabel),
+      images: { front: m.model_image }, colors: [],
+      tp: { ...tp, samples: tp?.samples || (samples.length ? samples : null) },
+      bom: arr(m.materials).map(x => ({ material: [x.type, x.title].filter(Boolean).join(' - '), spec: x.detail || '', usage: x.note || '', qty: '', supplier: '' })),
+      placements: [], sewing_text: [], packing_text: [],
+      notes: String(m.notes || '').split('\n').map(t => t.trim()).filter(Boolean),
+      chart, sizeLabel,
+      dist: null,
+    };
+  };
+  const saveTp = async (tp) => {
+    setTpSaving(true); setTpError('');
+    const { error: e } = await supabase.from('collection_models').update({ tech_pack: tp }).eq('id', tpFor.id);
+    setTpSaving(false);
+    if (e) { setTpError('Kaydedilemedi: ' + e.message + ' (tech_pack_columns.sql çalıştırıldı mı?)'); return false; }
+    setItems(list => list.map(x => (x.id === tpFor.id ? { ...x, tech_pack: tp } : x)));
+    return true;
+  };
+  const pdfTp = async (tp) => {
+    setTpBusy(true); setTpError('');
+    try {
+      await saveTp(tp);
+      const doc = await buildTechPack(techPackData(tpFor, tp));
+      doc.save(pdfFileName('Tech Pack', tpFor.customer, tpFor.model_name));
+    } catch (e) { setTpError('PDF oluşturulamadı: ' + (e?.message || e)); }
+    setTpBusy(false);
+  };
+
   const toProduction = async (m) => {
     if (m.production_file_id) { setInfo('Bu model için üretim dosyası zaten oluşturulmuş. Üretim Dosyası sayfasından açabilirsiniz.'); return; }
     if (!window.confirm(`${m.model_name} için üretim dosyası taslağı oluşturulsun mu?\nResim, ölçü tablosu, malzemeler, baskı/nakış yerleşimleri ve notlar taşınır; talimatları Üretim Dosyası sayfasında tamamlarsınız.`)) return;
@@ -687,6 +727,7 @@ export default function Collections({ onOpenProduction }) {
                       <FileText size={13} /> {m.production_file_id ? 'Dosya Var' : 'Üretim Dosyası'}
                     </button>
                   )}
+                  <button onClick={() => { setTpError(''); setTpFor(m); }} className={chipCls(false)}>Tech Pack</button>
                   {m.stage !== 'onay' && m.stage !== 'uretim' && m.stage !== 'iptal' && <button onClick={() => setStage(m, 'onay')} className={chipCls(false)}>Onaylandı</button>}
                   <button onClick={() => openCopy(m)} className="p-2 rounded-lg border border-[#d9dfeb] text-[#374151] hover:bg-[#f3f5fa]" aria-label="Kopyala" title="Kopyala"><Copy size={14} /></button>
                   <button onClick={() => openEdit(m)} className="p-2 rounded-lg border border-[#d9dfeb] text-[#374151] hover:bg-[#f3f5fa]" aria-label="Düzenle"><Pencil size={14} /></button>
@@ -996,6 +1037,19 @@ export default function Collections({ onOpenProduction }) {
             </div>
           </div>
         </div>
+      )}
+
+      {tpFor && (
+        <TechPackModal
+          title={[tpFor.customer, tpFor.model_name].filter(Boolean).join(' / ')}
+          value={tpFor.tech_pack}
+          onClose={() => setTpFor(null)}
+          onSave={async (tp) => { if (await saveTp(tp)) setTpFor(null); }}
+          onPdf={pdfTp}
+          saving={tpSaving}
+          pdfBusy={tpBusy}
+          error={tpError}
+        />
       )}
     </div>
   );

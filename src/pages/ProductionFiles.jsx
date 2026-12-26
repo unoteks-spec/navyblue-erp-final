@@ -6,6 +6,8 @@ import { Plus, Trash2, Save, X, Search, Loader2, FileText, Pencil, Download, Upl
 import { jsPDF } from 'jspdf';
 import { pdfFooters, pdfFileName } from '../utils/pdfStandard';
 import autoTable from 'jspdf-autotable';
+import TechPackModal from '../components/TechPackModal';
+import { buildTechPack } from '../utils/techPack';
 
 const NAVY = '#14213d';
 const NAVY_RGB = [20, 33, 61];
@@ -142,6 +144,10 @@ export default function ProductionFiles() {
   const [activePl, setActivePl] = useState(null);
   const [savedMsg, setSavedMsg] = useState('');
   const [detailId, setDetailId] = useState(null);
+  const [tpFor, setTpFor] = useState(null);
+  const [tpSaving, setTpSaving] = useState(false);
+  const [tpBusy, setTpBusy] = useState(false);
+  const [tpError, setTpError] = useState('');
 
   const [search, setSearch] = useState('');
   const [custFilter, setCustFilter] = useState('');
@@ -625,6 +631,56 @@ export default function ProductionFiles() {
     return doc;
   };
 
+  // ── Tech Pack ──
+  const techPackData = (v, tp) => {
+    const o = v.o;
+    const sizes = o ? SIZE_ORDER.filter(z => Number(o.qty_by_size?.[z] || 0) > 0) : [];
+    const chart = v.size_chart_id ? chartMap[String(v.size_chart_id)] : null;
+    const fabrics = Object.values(o?.fabrics || {}).filter(f => f && f.kind);
+    const main = o?.fabrics?.main;
+    const bom = [
+      ...fabrics.map(f => ({
+        material: f.kind, spec: [f.content, f.gsm ? `${f.gsm} g/m²` : '', f.width ? `en ${f.width} cm` : '', f.color].filter(Boolean).join(', '),
+        usage: f === main ? 'Ana kumaş' : (f.type || 'Kumaş'), qty: f.perPieceKg ? `${f.perPieceKg} ${f.unit || 'kg'}` : '', supplier: '',
+      })),
+      ...accessories.filter(a => {
+        const ids = (Array.isArray(a.order_ids) && a.order_ids.length ? a.order_ids : (a.order_id ? [a.order_id] : [])).map(String);
+        return o && ids.includes(String(o.id));
+      }).map(a => ({
+        material: a.category, spec: a.name, usage: '',
+        qty: a.calc_mode === 'per_box' ? `1 ${a.unit} / ${a.per_box} ürün` : (a.per_piece ? `${a.per_piece} ${a.unit}` : ''), supplier: '',
+      })),
+      ...arr(v.materials).map(m => ({ material: [m.type, m.title].filter(Boolean).join(' - '), spec: m.detail || '', usage: m.note || '', qty: '', supplier: '' })),
+    ];
+    return {
+      title: v.model || v.article, code: v.article, customer: v.customer, sizes: sizes.map(label),
+      fabric: main?.kind ? [main.kind, main.gsm ? `${main.gsm} g/m²` : '', main.content].filter(Boolean).join(', ') : '',
+      fason: v.fason_name, images: { front: v.image }, colors: v.color ? [{ name: v.color }] : [], tp,
+      bom,
+      placements: arr(v.placements).map(p => ({ type: labelOf(p), title: p.title, position: p.position, size: p.size, note: p.note, image: imgItems(p)[0]?.url || '' })),
+      sewing_text: arr(v.sewing_steps), packing_text: arr(v.packing_steps), notes: lines(v.general_notes),
+      chart, sizeLabel: label,
+      dist: o && sizes.length ? { sizes: sizes.map(label), rows: [{ name: v.color || '-', values: sizes.map(z => Number(o.qty_by_size?.[z] || 0)) }] } : null,
+    };
+  };
+  const saveTp = async (tp) => {
+    setTpSaving(true); setTpError('');
+    const { error: e } = await supabase.from('production_files').update({ tech_pack: tp }).eq('id', tpFor.id);
+    setTpSaving(false);
+    if (e) { setTpError('Kaydedilemedi: ' + e.message + ' (tech_pack_columns.sql çalıştırıldı mı?)'); return false; }
+    setFiles(fs => fs.map(f => (f.id === tpFor.id ? { ...f, tech_pack: tp } : f)));
+    return true;
+  };
+  const pdfTp = async (tp) => {
+    setTpBusy(true); setTpError('');
+    try {
+      await saveTp(tp);
+      const doc = await buildTechPack(techPackData(tpFor, tp));
+      doc.save(pdfFileName('Tech Pack', tpFor.customer, tpFor.article || tpFor.model, tpFor.color));
+    } catch (e) { setTpError('PDF oluşturulamadı: ' + (e?.message || e)); }
+    setTpBusy(false);
+  };
+
   const fileNameOf = (v) => pdfFileName('Uretim Dosyasi', v.customer, v.article || v.model, v.color);
 
   const makePdf = async (v, mode) => {
@@ -717,6 +773,7 @@ export default function ProductionFiles() {
                   </button>
                   <button onClick={() => makePdf(v, 'print')} disabled={!!pdfBusy} className={chipCls(false) + ' disabled:opacity-50'}>Yazdır</button>
                   {canShare && <button onClick={() => makePdf(v, 'share')} disabled={!!pdfBusy} className={chipCls(false) + ' disabled:opacity-50'}>Paylaş</button>}
+                  <button onClick={() => { setTpError(''); setTpFor(v); }} className={chipCls(false)}>Tech Pack</button>
                   {v.status !== 'gonderildi' && <button onClick={() => setStatus(v, 'gonderildi')} className={chipCls(false)}>Gönderildi</button>}
                   <button onClick={() => openEdit(files.find(f => f.id === v.id))} className="p-2 rounded-lg border border-[#d9dfeb] text-[#374151] hover:bg-[#f3f5fa]" aria-label="Düzenle"><Pencil size={14} /></button>
                   {isAdmin && <button onClick={() => remove(v)} className="p-2 rounded-lg border border-[#d9dfeb] text-red-500 hover:bg-red-50" aria-label="Sil"><Trash2 size={14} /></button>}
@@ -1051,6 +1108,19 @@ export default function ProductionFiles() {
             </div>
           </div>
         </div>
+      )}
+
+      {tpFor && (
+        <TechPackModal
+          title={[tpFor.customer, tpFor.article || tpFor.model, tpFor.color].filter(Boolean).join(' / ')}
+          value={tpFor.tech_pack}
+          onClose={() => setTpFor(null)}
+          onSave={async (tp) => { if (await saveTp(tp)) setTpFor(null); }}
+          onPdf={pdfTp}
+          saving={tpSaving}
+          pdfBusy={tpBusy}
+          error={tpError}
+        />
       )}
     </div>
   );
