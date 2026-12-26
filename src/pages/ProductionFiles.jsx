@@ -144,6 +144,7 @@ export default function ProductionFiles() {
   const [activePl, setActivePl] = useState(null);
   const [savedMsg, setSavedMsg] = useState('');
   const [detailId, setDetailId] = useState(null);
+  const [fabSupp, setFabSupp] = useState({});
   const [tpFor, setTpFor] = useState(null);
   const [tpSaving, setTpSaving] = useState(false);
   const [tpBusy, setTpBusy] = useState(false);
@@ -157,12 +158,13 @@ export default function ProductionFiles() {
 
   const load = async () => {
     setLoading(true);
-    const [f, o, c, a, cm] = await Promise.all([
+    const [f, o, c, a, cm, fo] = await Promise.all([
       supabase.from('production_files').select('*').order('updated_at', { ascending: false }),
       supabase.from('orders').select('id, article, color, model, customer, order_no, due, model_image, qty_by_size, cutting_qty, fabrics, is_archived'),
       supabase.from('size_charts').select('id, customer, model_name, garment_type, selected_sizes, measurements, model_image'),
       supabase.from('accessories').select('category, name, unit, order_id, order_ids, per_piece, per_box, calc_mode, waste_pct, manual_qty'),
       supabase.from('collection_models').select('id, size_chart_id'),
+      supabase.from('fabric_orders').select('supplier_name, fabric_order_items(order_id, fab_key)'),
     ]);
     if (f.error) setError('Üretim dosyaları yüklenemedi: ' + f.error.message + ' (production_collection_tables.sql çalıştırıldı mı?)');
     else setError('');
@@ -172,6 +174,9 @@ export default function ProductionFiles() {
     setAccessories(a.data || []);
     const cmap = {}; (cm.data || []).forEach(x => { if (x.size_chart_id) cmap[String(x.id)] = String(x.size_chart_id); });
     setCollChart(cmap);
+    const fmap = {};
+    (fo.data || []).forEach(po => arr(po.fabric_order_items).forEach(it => { if (po.supplier_name) fmap[`${it.order_id}_${it.fab_key}`] = po.supplier_name; }));
+    setFabSupp(fmap);
     setLoading(false);
   };
   useEffect(() => { load(); }, []);
@@ -636,12 +641,12 @@ export default function ProductionFiles() {
     const o = v.o;
     const sizes = o ? SIZE_ORDER.filter(z => Number(o.qty_by_size?.[z] || 0) > 0) : [];
     const chart = v.size_chart_id ? chartMap[String(v.size_chart_id)] : null;
-    const fabrics = Object.values(o?.fabrics || {}).filter(f => f && f.kind);
+    const fabrics = Object.entries(o?.fabrics || {}).filter(([, f]) => f && f.kind).map(([k, f]) => ({ ...f, _supplier: fabSupp[`${o.id}_${k}`] || '' }));
     const main = o?.fabrics?.main;
     const bom = [
       ...fabrics.map(f => ({
         material: f.kind, spec: [f.content, f.gsm ? `${f.gsm} g/m²` : '', f.width ? `en ${f.width} cm` : '', f.color].filter(Boolean).join(', '),
-        usage: f === main ? 'Ana kumaş' : (f.type || 'Kumaş'), qty: f.perPieceKg ? `${f.perPieceKg} ${f.unit || 'kg'}` : '', supplier: '',
+        usage: f.kind === main?.kind && f.color === main?.color ? 'Ana kumaş' : (f.type || 'Kumaş'), qty: f.perPieceKg ? `${f.perPieceKg} ${f.unit || 'kg'}` : '', supplier: f._supplier,
       })),
       ...accessories.filter(a => {
         const ids = (Array.isArray(a.order_ids) && a.order_ids.length ? a.order_ids : (a.order_id ? [a.order_id] : [])).map(String);

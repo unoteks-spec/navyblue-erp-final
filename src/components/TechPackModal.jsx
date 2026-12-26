@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X, Plus, Trash2, Save, Download, Loader2, UploadCloud, Image as ImageIcon } from 'lucide-react';
 import { uploadModelImage } from '../api/orderService';
-import { normalizeTechPack, DEFAULT_TESTS, DEFAULT_SAMPLES } from '../utils/techPack';
+import { normalizeTechPack, DEFAULT_SAMPLES } from '../utils/techPack';
 
 const NAVY = '#14213d';
 const inputCls = 'w-full h-9 px-3 bg-[#f3f5fa] border border-[#d9dfeb] rounded-lg text-[12px] font-bold outline-none focus:bg-white focus:border-[#aab2c3]';
@@ -74,7 +74,6 @@ export default function TechPackModal({ title, value, onClose, onSave, onPdf, sa
   const [tp, setTp] = useState(() => normalizeTechPack(value));
   useEffect(() => { setTp(normalizeTechPack(value)); }, [value]);
   const set = (k, v) => setTp(t => ({ ...t, [k]: v }));
-  const tests = tp.tests || DEFAULT_TESTS;
   const samples = tp.samples || DEFAULT_SAMPLES;
 
   return (
@@ -133,10 +132,6 @@ export default function TechPackModal({ title, value, onClose, onSave, onPdf, sa
               <Field label="Asorti"><input className={inputCls} value={tp.pack_assort} onChange={e => set('pack_assort', e.target.value)} placeholder="S3 M6 L6 XL6 XXL3" /></Field>
               <Field label="Koli notu"><input className={inputCls} value={tp.pack_box_note} onChange={e => set('pack_box_note', e.target.value)} placeholder="Stil, renk, adet, koli no, kg yazılır" /></Field>
             </div>
-          </Section>
-
-          <Section title="Kalite testleri" hint="Hazır liste gelir; istediğiniz satırı düzenleyin, silin veya ekleyin.">
-            <Rows rows={tests} onChange={v => set('tests', v)} addLabel="Test ekle" cols={[{ k: 'test', label: 'Test' }, { k: 'standard', label: 'Standart' }, { k: 'limit', label: 'Kabul sınırı' }]} />
           </Section>
 
           <Section title="Numune takibi">

@@ -9,29 +9,12 @@ const arr = (v) => (Array.isArray(v) ? v : []);
 const s = (v) => (v === null || v === undefined ? '' : String(v));
 
 // ───────── Varsayılan içerikler (tech_pack alanı boşsa kullanılır) ─────────
-export const DEFAULT_TESTS = [
-  { test: 'Gramaj', standard: 'EN 12127', limit: 'Belirtilen gramaj ±%5' },
-  { test: 'Yıkamada boyut değişimi', standard: 'ISO 6330 / ISO 5077', limit: 'En fazla ±%5' },
-  { test: 'Dönme (may dönmesi)', standard: 'ISO 16322-2', limit: 'En fazla %5' },
-  { test: 'Yıkama haslığı', standard: 'ISO 105-C06', limit: 'En az 4' },
-  { test: 'Sürtme haslığı', standard: 'ISO 105-X12', limit: 'Kuru 4, yaş 3' },
-  { test: 'Ter haslığı', standard: 'ISO 105-E04', limit: 'En az 4' },
-  { test: 'Boncuklanma', standard: 'ISO 12945-2', limit: 'En az 3-4' },
-  { test: 'Patlama mukavemeti', standard: 'ISO 13938-2', limit: 'En az 250 kPa' },
-  { test: 'Azo boyar madde', standard: 'EN ISO 14362-1', limit: '30 mg/kg altı' },
-  { test: 'Baskı dayanımı', standard: '5 yıkama, 30 °C', limit: 'Çatlama, soyulma yok' },
-];
 export const DEFAULT_SAMPLES = [
   { name: 'Prototip', size: '', date: '', decision: '' },
   { name: 'Fit numunesi', size: '', date: '', decision: '' },
   { name: 'Beden seti', size: '', date: '', decision: '' },
   { name: 'Üretim öncesi (PP)', size: '', date: '', decision: '' },
   { name: 'Sevkiyat (TOP)', size: '', date: '', decision: '' },
-];
-export const AQL_ROWS = [
-  ['Kritik', '0', 'Kırık iğne, küf, yanlış elyaf bilgisi'],
-  ['Majör', '2,5', 'Delik, leke, ton farkı, tolerans dışı ölçü'],
-  ['Minör', '4,0', 'Uzun iplik ucu, hafif ütü izi'],
 ];
 
 export const emptyTechPack = () => ({
@@ -43,7 +26,6 @@ export const emptyTechPack = () => ({
   general_sewing_note: '',
   label_main: '', label_care: '', label_hangtag: '', label_barcode: '',
   pack_fold: '', pack_per_box: '', pack_assort: '', pack_box_note: '',
-  tests: null,           // null → varsayılan liste
   samples: null,         // null → varsayılan liste
 });
 
@@ -211,7 +193,7 @@ export async function buildTechPack(data) {
   }
 
   // İçindekiler
-  const toc = ['Kapak ve stil özeti', 'Teknik çizim', 'Dikiş ve konstrüksiyon', 'Malzeme listesi (BOM)', 'Baskı, nakış ve yerleşimler', 'Ölçü tablosu', 'Etiket ve paketleme', 'Kalite, numune ve onay'];
+  const toc = ['Kapak ve stil özeti', 'Teknik çizim', 'Dikiş ve konstrüksiyon', 'Malzeme listesi (BOM)', 'Baskı, nakış ve yerleşimler', 'Ölçü tablosu', 'Etiket ve paketleme', 'Numune ve onay'];
   y = Math.max(y, 195);
   label('İçindekiler', 14, y); y += 6;
   toc.forEach((t, i) => { font('normal', 9.5, TEXT); doc.text(T(`${i + 1}  ${t}`), 14, y); y += 5.6; });
@@ -337,25 +319,17 @@ export async function buildTechPack(data) {
   }
 
   // ═════════ 8. KALİTE, NUMUNE, ONAY ═════════
-  newPage('Kalite, numune ve onay');
-  const tests = tp.tests && tp.tests.length ? tp.tests : DEFAULT_TESTS;
-  label('Kumaş ve ürün testleri', 14, y); y += 3;
-  tbl({ startY: y, head: [['Test', 'Standart', 'Kabul sınırı']], body: tests.map(t => [T(t.test), T(t.standard), T(t.limit)]), styles: { font: F, fontSize: 8, textColor: TEXT, lineColor: LINE, lineWidth: 0.2, cellPadding: 1.4 } });
-  after();
+  newPage('Numune ve onay');
   const samples = tp.samples && tp.samples.length ? tp.samples : DEFAULT_SAMPLES;
-  ensure(60, 'Kalite, numune ve onay');
+  ensure(60, 'Numune ve onay');
   label('Numune takibi', 14, y); y += 3;
   tbl({ startY: y, head: [['Numune', 'Beden / adet', 'Hedef tarih', 'Karar ve tarih']], body: samples.map(r => [T(r.name), T(r.size), T(r.date), T(r.decision)]), bodyStyles: { minCellHeight: 6 }, styles: { font: F, fontSize: 8, textColor: TEXT, lineColor: LINE, lineWidth: 0.2, cellPadding: 1.4 } });
   after();
-  ensure(40, 'Kalite, numune ve onay');
-  label('Son kontrol: ISO 2859-1, genel seviye II', 14, y); y += 3;
-  tbl({ startY: y, head: [['Hata sınıfı', 'AQL', 'Örnek']], body: AQL_ROWS.map(r => r.map(T)), columnStyles: { 1: { halign: 'center', cellWidth: 20 } }, styles: { font: F, fontSize: 8, textColor: TEXT, lineColor: LINE, lineWidth: 0.2, cellPadding: 1.4 } });
-  after();
-  ensure(30, 'Kalite, numune ve onay');
+  ensure(30, 'Numune ve onay');
   label('Revizyon geçmişi', 14, y); y += 3;
   tbl({ startY: y, head: [['Rev.', 'Tarih', 'Değişiklik', 'Yapan']], body: [[T(tp.rev || '00'), dateStr, T(tp.rev_note || '-'), T(tp.prepared_by || '')]] });
   after(6);
-  ensure(30, 'Kalite, numune ve onay');
+  ensure(30, 'Numune ve onay');
   ['Tasarım / marka', 'Kalıp ve numune', 'İmalatçı'].forEach((t, i) => {
     const x = 14 + i * 62;
     doc.setDrawColor(...LINE); doc.rect(x, y, 58, 22);
