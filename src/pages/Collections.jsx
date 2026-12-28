@@ -995,13 +995,13 @@ export default function Collections({ onOpenProduction }) {
                       {(x.type === 'Kumaş' || x.type === 'Garni') && (
                         <div className="rounded-xl bg-[#f3f5fa] border border-[#d9dfeb] p-3 space-y-2">
                           <p className={labelCls}>Kumaş bilgisi (siparişe aktarılır)</p>
-                          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                          <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
                             <div className="space-y-1"><span className={labelCls}>Tip</span>
                               <select className={inputCls} value={x.ftype || 'Örme'} onChange={e => setMat(i, 'ftype', e.target.value)}><option>Örme</option><option>Dokuma</option></select></div>
-                            <div className="space-y-1 sm:col-span-2"><span className={labelCls}>İçerik</span><input className={inputCls} value={x.fcontent || ''} onChange={e => setMat(i, 'fcontent', e.target.value)} placeholder="%100 Pamuk" /></div>
+                            <div className="space-y-1 sm:col-span-2 min-w-0"><span className={labelCls}>İçerik</span><input className={inputCls} value={x.fcontent || ''} onChange={e => setMat(i, 'fcontent', e.target.value)} placeholder="%100 Pamuk" /></div>
                             <div className="space-y-1"><span className={labelCls}>GSM</span><input className={inputCls} value={x.fgsm || ''} onChange={e => setMat(i, 'fgsm', e.target.value)} /></div>
                             {x.type === 'Kumaş' && <div className="space-y-1"><span className={labelCls}>En (cm)</span><input className={inputCls} value={x.fwidth || ''} onChange={e => setMat(i, 'fwidth', e.target.value)} /></div>}
-                            <div className="space-y-1"><span className={labelCls}>Birim gider ({(x.ftype || 'Örme') === 'Dokuma' ? 'Mt' : 'Kg'}/adet)</span><input className={inputCls} inputMode="decimal" value={x.fper || ''} onChange={e => setMat(i, 'fper', e.target.value)} placeholder="0,35" /></div>
+                            <div className="space-y-1"><span className={labelCls}>Birim gider ({(x.ftype || 'Örme') === 'Dokuma' ? 'Mt' : 'Kg'})</span><input className={inputCls} inputMode="decimal" value={x.fper || ''} onChange={e => setMat(i, 'fper', e.target.value)} placeholder="0,35" /></div>
                           </div>
                           <p className="text-[9px] font-bold text-[#8a93a6]">Ad alanı kumaşın cinsi olarak (örn. Şardonlu Üç İplik) siparişe yazılır.</p>
                         </div>

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { X, Plus, Trash2, Loader2, CheckCircle2 } from 'lucide-react';
 import { supabase, saveOrder } from '../api/orderService';
 import { SIZE_GROUPS } from '../constants/sizes';
@@ -11,6 +11,15 @@ const chipCls = 'px-3 py-1.5 rounded-lg text-[10px] font-black uppercase trackin
 const arr = (v) => (Array.isArray(v) ? v : []);
 const lc = (s) => String(s || '').toLocaleLowerCase('tr-TR');
 const sizeLabel = (s) => (['B', 'K', 'C', 'J', 'S', 'Y', 'U', 'N'].includes(s.charAt(0)) && s.length > 1 ? s.substring(1) : s);
+const nextNo = async (customer) => {
+  const year = new Date().getFullYear();
+  let prefix = String(customer || 'SIP').trim().substring(0, 3).toLocaleUpperCase('tr-TR').replace(/\s/g, 'X');
+  if (prefix.length < 3) prefix = prefix.padEnd(3, '0');
+  const { data } = await supabase.from('orders').select('order_no').ilike('order_no', `${prefix}-${year}-%`).order('order_no', { ascending: false }).limit(1);
+  let seq = 1;
+  if (data && data.length) { const n = parseInt(String(data[0].order_no).split('-').pop()); if (!isNaN(n)) seq = n + 1; }
+  return `${prefix}-${year}-${String(seq).padStart(3, '0')}`;
+};
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 // Aksesuar olarak Aksesuar sayfasına açılacak malzeme türleri
@@ -42,20 +51,34 @@ const buildFabrics = (m, color) => {
 };
 
 export default function OrderTransferModal({ models, charts, makeDraft, onClose, onDone }) {
-  const [groups, setGroups] = useState(() => Object.fromEntries(models.map(m => [m.id, [{ key: uid(), article: m.model_name || '', color: '', due: '', extra: 5, qty: {} }]])));
-  const [orderNo, setOrderNo] = useState('');
+  const [groups, setGroups] = useState(() => Object.fromEntries(models.map(m => [m.id, [{ key: uid(), article: m.model_name || '', color: '', due: '', extra: 5, qty: {}, group: '' }]])));
+  const [groupPick, setGroupPick] = useState({}); // müşteri -> '' (yeni) veya mevcut sipariş no
+  const [existing, setExisting] = useState({}); // müşteri -> [order_no]
+  const [preview, setPreview] = useState({}); // müşteri -> otomatik numara
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [log, setLog] = useState([]);
 
   const customers = useMemo(() => [...new Set(models.map(m => lc(m.customer)))], [models]);
-  const singleCustomer = customers.length === 1;
+  const custName = (k) => models.find(m => lc(m.customer) === k)?.customer || k;
+  useEffect(() => {
+    customers.forEach(async (k) => {
+      const name = custName(k);
+      if (!name) return;
+      const { data } = await supabase.from('orders').select('order_no').ilike('customer', name);
+      const nos = [...new Set((data || []).map(r => r.order_no).filter(Boolean))].sort().reverse();
+      setExisting(e => ({ ...e, [k]: nos }));
+      const nx = await nextNo(name);
+      setPreview(p => ({ ...p, [k]: nx }));
+    });
+    // eslint-disable-next-line
+  }, []);
 
   const setLine = (mid, key, patch) => setGroups(g => ({ ...g, [mid]: g[mid].map(l => (l.key === key ? { ...l, ...patch } : l)) }));
   const setQty = (mid, key, size, v) => setGroups(g => ({ ...g, [mid]: g[mid].map(l => (l.key === key ? { ...l, qty: { ...l.qty, [size]: v } } : l)) }));
   const addLine = (m) => setGroups(g => {
     const last = g[m.id][g[m.id].length - 1];
-    return { ...g, [m.id]: [...g[m.id], { key: uid(), article: last?.article || m.model_name || '', color: '', due: last?.due || '', extra: last?.extra ?? 5, qty: {} }] };
+    return { ...g, [m.id]: [...g[m.id], { key: uid(), article: last?.article || m.model_name || '', color: '', due: last?.due || '', extra: last?.extra ?? 5, qty: {}, group: last?.group || '' }] };
   });
   const removeLine = (mid, key) => setGroups(g => ({ ...g, [mid]: g[mid].filter(l => l.key !== key) }));
   const lineTotal = (l) => Object.values(l.qty).reduce((a, v) => a + Number(v || 0), 0);
@@ -86,7 +109,7 @@ export default function OrderTransferModal({ models, charts, makeDraft, onClose,
         const created = [];
         for (const l of groups[m.id].filter(x => lineTotal(x) > 0)) {
           const qtyBySize = Object.fromEntries(Object.entries(l.qty).filter(([, q]) => Number(q) > 0).map(([k, q]) => [k, Number(q)]));
-          const forced = noByCustomer[ckey] || (singleCustomer && orderNo.trim() ? orderNo.trim() : null);
+          const forced = noByCustomer[ckey] || groupPick[ckey] || null;
           const saved = await saveOrder({
             customer: m.customer, article: l.article, model: m.model_name, color: l.color, due: l.due || null,
             extraPercent: Number(l.extra || 5), qtyBySize, fabrics: buildFabrics(m, l.color), postProcesses: '', modelImage: m.model_image || null,
@@ -179,15 +202,18 @@ export default function OrderTransferModal({ models, charts, makeDraft, onClose,
             </p>
           )}
 
-          {!done && singleCustomer && (
-            <div className="space-y-1 max-w-xs">
-              <span className={labelCls}>Sipariş no (boşsa otomatik)</span>
-              <input className={inputCls} value={orderNo} onChange={e => setOrderNo(e.target.value)} placeholder="Örn. HOL-2026-004" />
+          {!done && customers.map(k => (
+            <div key={k} className="border border-[#e6eaf2] rounded-xl p-3 space-y-2">
+              <span className={labelCls}>{custName(k)} — sipariş grubu</span>
+              <select className={inputCls} value={groupPick[k] || ''} onChange={e => setGroupPick(g => ({ ...g, [k]: e.target.value }))}>
+                <option value="">Yeni grup (otomatik: {preview[k] || '...'})</option>
+                {(existing[k] || []).map(no => <option key={no} value={no}>Mevcut gruba ekle: {no}</option>)}
+              </select>
             </div>
-          )}
+          ))}
 
           {!done && models.map(m => {
-            const sizes = sizesOf(m, charts);
+            const chartSizes = sizesOf(m, charts);
             return (
               <div key={m.id} className="border border-[#e6eaf2] rounded-2xl p-4 space-y-3">
                 <div className="flex items-center gap-3">
@@ -209,8 +235,15 @@ export default function OrderTransferModal({ models, charts, makeDraft, onClose,
                       <div className="space-y-1"><span className={labelCls}>Termin</span><input type="date" className={inputCls} value={l.due} onChange={e => setLine(m.id, l.key, { due: e.target.value })} /></div>
                       <div className="space-y-1"><span className={labelCls}>Fazla %</span><input type="number" className={inputCls} value={l.extra} onChange={e => setLine(m.id, l.key, { extra: e.target.value })} /></div>
                     </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className={labelCls}>Beden grubu:</span>
+                      <button onClick={() => setLine(m.id, l.key, { group: '' })} className={chipCls + (!l.group ? ' !bg-[#14213d] !text-white !border-transparent' : '')}>Modelin tablosu</button>
+                      {Object.keys(SIZE_GROUPS).map(g => (
+                        <button key={g} onClick={() => setLine(m.id, l.key, { group: g })} className={chipCls + (l.group === g ? ' !bg-[#14213d] !text-white !border-transparent' : '')}>{g}</button>
+                      ))}
+                    </div>
                     <div className="flex flex-wrap gap-2">
-                      {sizes.map(sz => (
+                      {(l.group ? SIZE_GROUPS[l.group] : chartSizes).map(sz => (
                         <div key={sz} className="w-16">
                           <span className="block text-center text-[9px] font-black text-[#8a93a6] uppercase">{sizeLabel(sz)}</span>
                           <input type="number" min="0" inputMode="numeric" className={inputCls + ' !px-1 text-center'} value={l.qty[sz] ?? ''} onChange={e => setQty(m.id, l.key, sz, e.target.value)} />
