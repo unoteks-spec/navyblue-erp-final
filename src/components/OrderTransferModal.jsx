@@ -40,7 +40,7 @@ const buildFabrics = (m, color) => {
     const num = (v) => String(v ?? '').trim().replace(',', '.');
     return {
       kind: x.title || '', color: color || '', content: x.fcontent || '', gsm: num(x.fgsm),
-      ...(isMain ? { width: num(x.fwidth) } : {}),
+      width: num(x.fwidth),
       type, unit: type === 'Dokuma' ? 'Mt' : 'Kg', perPieceKg: num(x.fper),
     };
   };

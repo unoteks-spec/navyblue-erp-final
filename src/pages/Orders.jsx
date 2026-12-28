@@ -79,7 +79,7 @@ const FabricCard = ({ id, label, isMain, register, watch, setValue, handleCapita
         </div>
         
         <Input label="GSM" type="number" {...register(`fabrics.${id}.gsm`)} />
-        {isMain && <Input label="En (cm)" type="number" {...register(`fabrics.${id}.width`)} />}
+        <Input label="En (cm)" type="number" {...register(`fabrics.${id}.width`)} />
       </div>
     </div>
   );
