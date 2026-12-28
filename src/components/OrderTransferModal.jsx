@@ -66,9 +66,15 @@ export default function OrderTransferModal({ models, charts, makeDraft, onClose,
     customers.forEach(async (k) => {
       const name = custName(k);
       if (!name) return;
-      const { data } = await supabase.from('orders').select('order_no').ilike('customer', name);
-      const nos = [...new Set((data || []).map(r => r.order_no).filter(Boolean))].sort().reverse();
+      let { data, error: qe } = await supabase.from('orders').select('order_no').ilike('customer', name).order('created_at', { ascending: false });
+      let nos;
+      if (qe) {
+        ({ data } = await supabase.from('orders').select('order_no').ilike('customer', name));
+        nos = [...new Set((data || []).map(r => r.order_no).filter(Boolean))].sort().reverse();
+      } else nos = [...new Set((data || []).map(r => r.order_no).filter(Boolean))];
       setExisting(e => ({ ...e, [k]: nos }));
+      // varsayılan: müşterinin son grubu
+      setGroupPick(g => (k in g ? g : { ...g, [k]: nos[0] || '' }));
       const nx = await nextNo(name);
       setPreview(p => ({ ...p, [k]: nx }));
     });
@@ -207,10 +213,13 @@ export default function OrderTransferModal({ models, charts, makeDraft, onClose,
           {!done && customers.map(k => (
             <div key={k} className="border border-[#e6eaf2] rounded-xl p-3 space-y-2">
               <span className={labelCls}>{custName(k)} — sipariş grubu</span>
+              <div className="flex gap-2">
               <select className={inputCls} value={groupPick[k] || ''} onChange={e => setGroupPick(g => ({ ...g, [k]: e.target.value }))}>
                 <option value="">Yeni grup (otomatik: {preview[k] || '...'})</option>
-                {(existing[k] || []).map(no => <option key={no} value={no}>Mevcut gruba ekle: {no}</option>)}
+                {(existing[k] || []).map((no, ix) => <option key={no} value={no}>{ix === 0 ? 'Son grup: ' : 'Mevcut grup: '}{no}</option>)}
               </select>
+              <button onClick={() => setGroupPick(g => ({ ...g, [k]: '' }))} className={chipCls + ' shrink-0 whitespace-nowrap' + (!groupPick[k] ? ' !bg-[#14213d] !text-white !border-transparent' : '')}>+ Yeni grup</button>
+              </div>
             </div>
           ))}
 
