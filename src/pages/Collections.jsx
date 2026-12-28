@@ -462,6 +462,7 @@ export default function Collections({ onOpenProduction }) {
     if (!form.materials.some(x => x.type === t)) setForm(f => ({ ...f, materials: [...f.materials, { ...emptyMaterial(), type: t }] }));
     setActiveMat(t);
   };
+  const addGarni = () => setForm(f => (f.materials.filter(x => x.type === 'Garni').length >= 4 ? f : { ...f, materials: [...f.materials, { ...emptyMaterial(), type: 'Garni' }] }));
   const addOtherMat = () => setForm(f => ({ ...f, materials: [...f.materials, { ...emptyMaterial(), type: 'Diğer' }] }));
   const removeMat = (i) => {
     const x = form.materials[i];
@@ -989,7 +990,7 @@ export default function Collections({ onOpenProduction }) {
                   return (
                     <div key={x.id || i} className="border border-[#14213d] rounded-xl p-3 space-y-3">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-black text-[#0b0f1a] uppercase tracking-widest">{labelOf(x)}</span>
+                        <span className="text-[11px] font-black text-[#0b0f1a] uppercase tracking-widest">{labelOf(x)}{x.type === 'Garni' && form.materials.filter(y => y.type === 'Garni').length > 1 ? ` ${form.materials.filter(y => y.type === 'Garni').indexOf(x) + 1}` : ''}</span>
                         <div className="flex items-center gap-2">
                           {savedMsg && <span className="text-[10px] font-black text-[#34a853] uppercase tracking-widest">{savedMsg}</span>}
                           <button onClick={() => persist(false)} disabled={saving} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest text-white disabled:opacity-50" style={{ background: NAVY }}>
@@ -998,6 +999,9 @@ export default function Collections({ onOpenProduction }) {
                           <button onClick={() => removeMat(i)} className="text-red-500 p-1" aria-label="Bölümü sil"><Trash2 size={14} /></button>
                         </div>
                       </div>
+                      {x.type === 'Garni' && form.materials.filter(y => y.type === 'Garni').indexOf(x) === form.materials.filter(y => y.type === 'Garni').length - 1 && form.materials.filter(y => y.type === 'Garni').length < 4 && (
+                        <button onClick={addGarni} className="self-start px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border bg-[#f3f5fa] text-[#374151] border-[#d9dfeb] hover:border-[#aab2c3]">+ Yeni Garni (en çok 4)</button>
+                      )}
                       {x.type === 'Diğer' && (
                         <div className="flex gap-2">
                           <input className={inputCls} value={x.typeLabel || ''} onChange={e => setMat(i, 'typeLabel', e.target.value)} placeholder="Bu kalemin adı (örn. Poşet etiketi, Askı, Kordon, Hangtag)" />
