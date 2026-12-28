@@ -508,7 +508,7 @@ export default function Collections({ onOpenProduction }) {
       target_price: num(form.target_price), est_cost: num(form.est_cost), currency: form.currency,
       size_chart_id: form.size_chart_id ? String(form.size_chart_id) : null,
       notes: form.notes.trim() || null, samples: form.samples,
-      materials: form.materials.filter(x => x.title || x.detail || imgsOf(x).length || x.note || x.position),
+      materials: form.materials.filter(x => x.title || x.detail || imgsOf(x).length || x.note || x.position || x.fcontent || x.fgsm || x.fwidth || x.fper || x.acc_per_piece || x.acc_per_box || x.supplier),
       updated_at: new Date().toISOString(),
     };
     let res;
@@ -574,7 +574,26 @@ export default function Collections({ onOpenProduction }) {
   };
 
   const toggleSel = (id) => setSel(p => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const startTransfer = (list) => { setError(''); setTransfer(list); };
+  const startTransfer = async (list) => {
+    setError('');
+    // silinmiş siparişlere ait eski bağlantıları temizle; hâlâ siparişi olanlar için uyar
+    const live = [];
+    for (const m of list) {
+      if (!m.order_no) continue;
+      const { data } = await supabase.from('orders').select('id').eq('order_no', m.order_no).ilike('model', m.model_name || '').limit(1);
+      if (data && data.length) live.push(m.model_name);
+      else {
+        await supabase.from('collection_models').update({ order_no: null }).eq('id', m.id);
+        if (m.production_file_id) {
+          const { data: pf } = await supabase.from('production_files').select('id').eq('id', m.production_file_id).limit(1);
+          if (!pf || !pf.length) await supabase.from('collection_models').update({ production_file_id: null }).eq('id', m.id);
+        }
+      }
+    }
+    if (live.length && !window.confirm(`${live.join(', ')} için sipariş zaten var. Yine de yeni sipariş açılsın mı?`)) return;
+    setTransfer(list.map(m => ({ ...m, order_no: null })));
+    load();
+  };
 
   const productionDraft = (m) => ({
     customer: m.customer, article: null, color: null, model: m.model_name, model_image: m.model_image,
@@ -750,7 +769,7 @@ export default function Collections({ onOpenProduction }) {
                     </button>
                   )}
                   <button onClick={() => { setTpError(''); setTpFor(m); }} className={chipCls(false)}>Tech Pack</button>
-                  {(m.stage === 'onay' || m.stage === 'uretim') && !m.order_no && <button onClick={() => startTransfer([m])} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest text-white" style={{ background: NAVY }}>Siparişe Aktar</button>}
+                  {(m.stage === 'onay' || m.stage === 'uretim') && <button onClick={() => startTransfer([m])} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest text-white" style={{ background: NAVY }}>{m.order_no ? 'Tekrar Aktar' : 'Siparişe Aktar'}</button>}
                   {m.stage !== 'onay' && m.stage !== 'uretim' && m.stage !== 'iptal' && <button onClick={() => setStage(m, 'onay')} className={chipCls(false)}>Onaylandı</button>}
                   <button onClick={() => openCopy(m)} className="p-2 rounded-lg border border-[#d9dfeb] text-[#374151] hover:bg-[#f3f5fa]" aria-label="Kopyala" title="Kopyala"><Copy size={14} /></button>
                   <button onClick={() => openEdit(m)} className="p-2 rounded-lg border border-[#d9dfeb] text-[#374151] hover:bg-[#f3f5fa]" aria-label="Düzenle"><Pencil size={14} /></button>

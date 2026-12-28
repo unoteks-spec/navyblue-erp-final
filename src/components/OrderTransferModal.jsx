@@ -37,10 +37,11 @@ const buildFabrics = (m, color) => {
   const mats = arr(m.materials);
   const mk = (x, isMain) => {
     const type = x.ftype || 'Örme';
+    const num = (v) => String(v ?? '').trim().replace(',', '.');
     return {
-      kind: x.title || '', color: color || '', content: x.fcontent || '', gsm: x.fgsm || '',
-      ...(isMain ? { width: x.fwidth || '' } : {}),
-      type, unit: type === 'Dokuma' ? 'Mt' : 'Kg', perPieceKg: x.fper || '',
+      kind: x.title || '', color: color || '', content: x.fcontent || '', gsm: num(x.fgsm),
+      ...(isMain ? { width: num(x.fwidth) } : {}),
+      type, unit: type === 'Dokuma' ? 'Mt' : 'Kg', perPieceKg: num(x.fper),
     };
   };
   const out = {};
@@ -122,8 +123,9 @@ export default function OrderTransferModal({ models, charts, makeDraft, onClose,
         let draftId = m.production_file_id || null;
         let base = null;
         if (draftId) {
-          const { data } = await supabase.from('production_files').select('*').eq('id', draftId).single();
+          const { data } = await supabase.from('production_files').select('*').eq('id', draftId).maybeSingle();
           base = data || null;
+          if (!base) draftId = null;
         }
         for (let i = 0; i < created.length; i++) {
           const { order, line } = created[i];
@@ -142,15 +144,15 @@ export default function OrderTransferModal({ models, charts, makeDraft, onClose,
         const accs = arr(m.materials).filter(x => ACC_TYPES.includes(x.type) && (x.title || x.detail));
         const orderIds = created.map(c => String(c.order.id));
         for (const x of accs) {
-          const isBox = x.type === 'Koli' && Number(x.acc_per_box) > 0;
+          const isBox = x.type === 'Koli' && parseFloat(String(x.acc_per_box).replace(',', '.')) > 0;
           const category = ACC_CATEGORIES.includes(x.type) ? x.type : 'Diğer';
           const nameParts = [x.type === 'Diğer' ? x.typeLabel : '', x.title, x.detail].filter(Boolean);
           const { error: e } = await supabase.from('accessories').insert([{
             category, name: nameParts.join(' - ') || null, unit: x.acc_unit || 'adet',
             order_id: orderIds[0], order_ids: orderIds,
             calc_mode: isBox ? 'per_box' : 'per_piece',
-            per_piece: isBox ? null : (Number(x.acc_per_piece) > 0 ? Number(x.acc_per_piece) : 1),
-            per_box: isBox ? Number(x.acc_per_box) : null,
+            per_piece: isBox ? null : (parseFloat(String(x.acc_per_piece).replace(',', '.')) > 0 ? parseFloat(String(x.acc_per_piece).replace(',', '.')) : 1),
+            per_box: isBox ? parseFloat(String(x.acc_per_box).replace(',', '.')) : null,
             waste_pct: 0, manual_qty: null, supplier: x.supplier || null,
             ordered_qty: 0, received_qty: 0, eta: null, status: 'ihtiyac', notes: `${m.model_name} koleksiyon modelinden aktarıldı`,
             image: imgFirst(x) || null,
