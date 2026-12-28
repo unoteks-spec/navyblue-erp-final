@@ -6,6 +6,7 @@ import { jsPDF } from 'jspdf';
 import { pdfFooters, pdfFileName } from '../utils/pdfStandard';
 import autoTable from 'jspdf-autotable';
 import TechPackModal from '../components/TechPackModal';
+import OrderTransferModal, { ACC_TYPES } from '../components/OrderTransferModal';
 import { buildTechPack } from '../utils/techPack';
 
 const NAVY = '#14213d';
@@ -362,6 +363,8 @@ export default function Collections({ onOpenProduction }) {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState('');
   const [pdfBusy, setPdfBusy] = useState('');
+  const [sel, setSel] = useState(() => new Set());
+  const [transfer, setTransfer] = useState(null);
   const [tpFor, setTpFor] = useState(null);
   const [tpSaving, setTpSaving] = useState(false);
   const [tpBusy, setTpBusy] = useState(false);
@@ -570,15 +573,20 @@ export default function Collections({ onOpenProduction }) {
     setTpBusy(false);
   };
 
+  const toggleSel = (id) => setSel(p => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const startTransfer = (list) => { setError(''); setTransfer(list); };
+
+  const productionDraft = (m) => ({
+    customer: m.customer, article: null, color: null, model: m.model_name, model_image: m.model_image,
+    size_chart_id: m.size_chart_id, collection_id: String(m.id), general_notes: m.notes, status: 'taslak',
+    placements: arr(m.materials).filter(x => PLACEMENT_KINDS.includes(x.type)).map(x => ({ type: x.type, title: x.title, position: x.position, size: x.size, note: [x.detail, x.note].filter(Boolean).join(' - '), images: imgItems(x) })),
+    materials: arr(m.materials).filter(x => !PLACEMENT_KINDS.includes(x.type)),
+  });
+
   const toProduction = async (m) => {
     if (m.production_file_id) { setInfo('Bu model için üretim dosyası zaten oluşturulmuş. Üretim Dosyası sayfasından açabilirsiniz.'); return; }
     if (!window.confirm(`${m.model_name} için üretim dosyası taslağı oluşturulsun mu?\nResim, ölçü tablosu, malzemeler, baskı/nakış yerleşimleri ve notlar taşınır; talimatları Üretim Dosyası sayfasında tamamlarsınız.`)) return;
-    const { data, error: e } = await supabase.from('production_files').insert([{
-      customer: m.customer, article: null, color: null, model: m.model_name, model_image: m.model_image,
-      size_chart_id: m.size_chart_id, collection_id: String(m.id), general_notes: m.notes, status: 'taslak',
-      placements: arr(m.materials).filter(x => PLACEMENT_KINDS.includes(x.type)).map(x => ({ type: x.type, title: x.title, position: x.position, size: x.size, note: [x.detail, x.note].filter(Boolean).join(' - '), images: imgItems(x) })),
-      materials: arr(m.materials).filter(x => !PLACEMENT_KINDS.includes(x.type)),
-    }]).select('id').single();
+    const { data, error: e } = await supabase.from('production_files').insert([productionDraft(m)]).select('id').single();
     if (e) { setError('Üretim dosyası oluşturulamadı: ' + e.message); return; }
     await supabase.from('collection_models').update({ production_file_id: String(data.id), stage: m.stage === 'onay' ? 'uretim' : m.stage, updated_at: new Date().toISOString() }).eq('id', m.id);
     setInfo('Üretim dosyası taslağı oluşturuldu. Üretim Dosyası sayfasında düzenleyip siparişe bağlayabilirsiniz.');
@@ -676,13 +684,26 @@ export default function Collections({ onOpenProduction }) {
           <Shirt className="mx-auto mb-3" size={22} /> Model yok
         </div>
       ) : (
+        <div className="space-y-3">
+        <div className="flex items-center gap-2 flex-wrap">
+          <button onClick={() => setSel(new Set(filtered.filter(x => x.stage === 'onay' && !x.order_no).map(x => x.id)))} className={chipCls(false)}>Onaylıları seç</button>
+          {sel.size > 0 && (
+            <>
+              <button onClick={() => startTransfer(items.filter(x => sel.has(x.id)))} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest text-white" style={{ background: NAVY }}>{sel.size} modeli siparişe aktar</button>
+              <button onClick={() => setSel(new Set())} className={chipCls(false)}>Seçimi temizle</button>
+            </>
+          )}
+        </div>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
           {filtered.map(m => {
             const st = stageOf(m.stage);
             const ls = lastSample(m);
             const lss = ls ? sampleStatusOf(ls.status) : null;
             return (
-              <div key={m.id} className="min-w-0 bg-white border border-[#e6eaf2] rounded-2xl p-4 flex flex-col md:flex-row md:items-center gap-4">
+              <div key={m.id} className={`min-w-0 bg-white border rounded-2xl p-4 flex flex-col md:flex-row md:items-center gap-4 ${sel.has(m.id) ? 'border-[#14213d]' : 'border-[#e6eaf2]'}`}>
+                {m.stage !== 'iptal' && (
+                  <input type="checkbox" checked={sel.has(m.id)} onChange={() => toggleSel(m.id)} className="w-5 h-5 shrink-0 accent-[#14213d] cursor-pointer self-start md:self-center" aria-label="Siparişe aktarmak için seç" />
+                )}
                 <div onClick={() => setDetailId(m.id)} className="flex items-start md:items-center gap-3 flex-1 min-w-0 cursor-pointer hover:opacity-80">
                 <div className="w-24 h-24 md:w-16 md:h-20 rounded-xl border border-[#e6eaf2] bg-white flex items-center justify-center overflow-hidden shrink-0">
                   {m.model_image ? <img src={m.model_image} className="w-full h-full object-contain" alt="" /> : <ImageIcon size={18} className="text-[#aab2c3]" />}
@@ -691,6 +712,7 @@ export default function Collections({ onOpenProduction }) {
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-black text-[#0b0f1a] uppercase tracking-tighter text-base">{m.model_name}</span>
                     <span className="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest text-white" style={{ background: st.color }}>{st.label}</span>
+                    {m.order_no && <span className="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest border border-[#d9dfeb] text-[#1e3160] bg-[#f3f5fa]">Sipariş: {m.order_no}</span>}
                   </div>
                   <div className="text-[9px] font-black text-[#8a93a6] uppercase tracking-wider mt-1">
                     {[m.customer, m.season, m.collection].filter(Boolean).join(' / ') || '-'}
@@ -728,6 +750,7 @@ export default function Collections({ onOpenProduction }) {
                     </button>
                   )}
                   <button onClick={() => { setTpError(''); setTpFor(m); }} className={chipCls(false)}>Tech Pack</button>
+                  {(m.stage === 'onay' || m.stage === 'uretim') && !m.order_no && <button onClick={() => startTransfer([m])} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest text-white" style={{ background: NAVY }}>Siparişe Aktar</button>}
                   {m.stage !== 'onay' && m.stage !== 'uretim' && m.stage !== 'iptal' && <button onClick={() => setStage(m, 'onay')} className={chipCls(false)}>Onaylandı</button>}
                   <button onClick={() => openCopy(m)} className="p-2 rounded-lg border border-[#d9dfeb] text-[#374151] hover:bg-[#f3f5fa]" aria-label="Kopyala" title="Kopyala"><Copy size={14} /></button>
                   <button onClick={() => openEdit(m)} className="p-2 rounded-lg border border-[#d9dfeb] text-[#374151] hover:bg-[#f3f5fa]" aria-label="Düzenle"><Pencil size={14} /></button>
@@ -736,6 +759,7 @@ export default function Collections({ onOpenProduction }) {
               </div>
             );
           })}
+        </div>
         </div>
       )}
 
@@ -968,6 +992,30 @@ export default function Collections({ onOpenProduction }) {
                         {isPl && <input className={inputCls} value={x.size} onChange={e => setMat(i, 'size', e.target.value)} placeholder="Ölçü (örn. 8 x 5 cm)" />}
                         <input className={inputCls + (isPl ? ' sm:col-span-2' : '')} value={x.note} onChange={e => setMat(i, 'note', e.target.value)} placeholder="Not" />
                       </div>
+                      {(x.type === 'Kumaş' || x.type === 'Garni') && (
+                        <div className="rounded-xl bg-[#f3f5fa] border border-[#d9dfeb] p-3 space-y-2">
+                          <p className={labelCls}>Kumaş bilgisi (siparişe aktarılır)</p>
+                          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                            <div className="space-y-1"><span className={labelCls}>Tip</span>
+                              <select className={inputCls} value={x.ftype || 'Örme'} onChange={e => setMat(i, 'ftype', e.target.value)}><option>Örme</option><option>Dokuma</option></select></div>
+                            <div className="space-y-1 sm:col-span-2"><span className={labelCls}>İçerik</span><input className={inputCls} value={x.fcontent || ''} onChange={e => setMat(i, 'fcontent', e.target.value)} placeholder="%100 Pamuk" /></div>
+                            <div className="space-y-1"><span className={labelCls}>GSM</span><input className={inputCls} value={x.fgsm || ''} onChange={e => setMat(i, 'fgsm', e.target.value)} /></div>
+                            {x.type === 'Kumaş' && <div className="space-y-1"><span className={labelCls}>En (cm)</span><input className={inputCls} value={x.fwidth || ''} onChange={e => setMat(i, 'fwidth', e.target.value)} /></div>}
+                            <div className="space-y-1"><span className={labelCls}>Birim gider ({(x.ftype || 'Örme') === 'Dokuma' ? 'Mt' : 'Kg'}/adet)</span><input className={inputCls} inputMode="decimal" value={x.fper || ''} onChange={e => setMat(i, 'fper', e.target.value)} placeholder="0,35" /></div>
+                          </div>
+                          <p className="text-[9px] font-bold text-[#8a93a6]">Ad alanı kumaşın cinsi olarak (örn. Şardonlu Üç İplik) siparişe yazılır.</p>
+                        </div>
+                      )}
+                      {ACC_TYPES.includes(x.type) && (
+                        <div className="rounded-xl bg-[#f3f5fa] border border-[#d9dfeb] p-3 space-y-2">
+                          <p className={labelCls}>Aksesuar sipariş bilgisi (Aksesuar sayfasına otomatik açılır)</p>
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <div className="space-y-1"><span className={labelCls}>{x.type === 'Koli' ? 'Koliye adet' : 'Ürün başına'}</span><input className={inputCls} inputMode="decimal" value={(x.type === 'Koli' ? x.acc_per_box : x.acc_per_piece) || ''} onChange={e => setMat(i, x.type === 'Koli' ? 'acc_per_box' : 'acc_per_piece', e.target.value)} placeholder={x.type === 'Koli' ? '12' : '1'} /></div>
+                            <div className="space-y-1"><span className={labelCls}>Birim</span><input className={inputCls} value={x.acc_unit || ''} onChange={e => setMat(i, 'acc_unit', e.target.value)} placeholder="adet / mt" /></div>
+                            <div className="space-y-1 col-span-2"><span className={labelCls}>Tedarikçi</span><input className={inputCls} value={x.supplier || ''} onChange={e => setMat(i, 'supplier', e.target.value)} /></div>
+                          </div>
+                        </div>
+                      )}
                       <ImagePicker items={imgItems(x)} busy={uploading === 'm' + i} onAdd={(fl) => addMatImages(i, fl)} onRemove={(k) => delMatImage(i, k)} onCaption={(k, v) => capMatImage(i, k, v)} />
                     </div>
                   );
@@ -1037,6 +1085,10 @@ export default function Collections({ onOpenProduction }) {
             </div>
           </div>
         </div>
+      )}
+
+      {transfer && (
+          <OrderTransferModal models={transfer} charts={charts} makeDraft={productionDraft} onClose={() => setTransfer(null)} onDone={(msg) => { setInfo(msg); setSel(new Set()); load(); }} />
       )}
 
       {tpFor && (
